@@ -19,6 +19,12 @@ PYTHON_URL = "https://www.python.org/downloads/"
 MIN_PYTHON = (3, 10)
 CANDIDATES = ["python", "py -3", "python3"]
 REPOSITORY = "https://github.com/IGNF-Xavier/qgis_gopro_panoramax"
+DOCS_URL = REPOSITORY + "/blob/main/docs/"
+
+
+def doc_url(page: str = "guide-utilisateur.md", anchor: str = "") -> str:
+    """Adresse d'une page de la documentation du projet (guide utilisateur par defaut)."""
+    return DOCS_URL + page + ("#" + anchor if anchor else "")
 
 
 def install_target() -> str:

@@ -1,5 +1,9 @@
 # Guide utilisateur
 
+Dans QGIS, le bouton **Documentation** de l'assistant ouvre la page qui correspond à l'onglet affiché ; le menu
+*Extensions > Panoramax GoPro > Documentation* ouvre ce guide, et chaque algorithme Processing renvoie vers la page des
+algorithmes (lien d'aide de sa fenêtre).
+
 ## 1. Installer
 
 ### L'extension QGIS

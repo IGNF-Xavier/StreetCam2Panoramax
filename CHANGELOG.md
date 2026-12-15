@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.1 - 2026-12-15
+
+Extension QGIS seule (l'outil `gopro2panoramax` reste en 0.1.0).
+
+- Documentation accessible depuis QGIS : bouton « Documentation » de l'assistant (ouvre la page de l'onglet affiché), entrée de menu, lien d'aide de chaque algorithme Processing
+
 ## 0.1.0 - 2026-12-08
 
 Première version, expérimentale.

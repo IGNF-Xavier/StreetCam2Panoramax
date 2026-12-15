@@ -122,6 +122,10 @@ class PanoramaxDialog(QDialog):
         top.addWidget(self.instance, 1)
         self.who = QLabel("")
         top.addWidget(self.who, 2)
+        bhelp = QPushButton("Documentation")
+        bhelp.setToolTip("Ouvre la page du guide qui correspond a l'onglet affiche")
+        bhelp.clicked.connect(self.open_help)
+        top.addWidget(bhelp)
         lay.addLayout(top)
         self.tabs = QTabWidget()
         lay.addWidget(self.tabs, 1)
@@ -195,6 +199,13 @@ class PanoramaxDialog(QDialog):
 
     def goto(self, tab):
         self.tabs.setCurrentIndex(tab)
+
+    def open_help(self):
+        """Ouvre la page du guide qui correspond a l'onglet affiche."""
+        anchor = {TAB_CONFIG: "1-installer", TAB_VIDEO: "4-extraire-les-images-onglet-1-vidéo",
+                  TAB_IMAGES: "5-contrôler-les-images-onglet-2-images", TAB_SEND: "6-envoyer-onglet-3-envoi",
+                  TAB_UPLOADS: "7-suivre-ses-envois-onglet-4-mes-envois"}.get(self.tabs.currentIndex(), "")
+        QDesktopServices.openUrl(QUrl(external.doc_url("guide-utilisateur.md", anchor)))
 
     def run_task(self, title, func, on_done, progress=True, on_claim=None):
         if self._busy is not None:

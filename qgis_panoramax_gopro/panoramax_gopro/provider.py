@@ -24,6 +24,11 @@ class PanoramaxProvider(QgsProcessingProvider):
     def icon(self):
         return QIcon(os.path.join(os.path.dirname(__file__), "icon.svg"))
 
+    def helpId(self):
+        from .external import doc_url
+
+        return doc_url("algorithmes.md")
+
     def loadAlgorithms(self):
         for cls in ALGORITHMS:
             self.addAlgorithm(cls())

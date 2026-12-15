@@ -28,8 +28,23 @@ class PanoramaxGoproPlugin:
         self.action.triggered.connect(self.show)
         self.iface.addToolBarIcon(self.action)
         self.iface.addPluginToMenu("Panoramax GoPro", self.action)
+        self.help_action = QAction("Documentation", self.iface.mainWindow())
+        self.help_action.triggered.connect(self.open_help)
+        self.iface.addPluginToMenu("Panoramax GoPro", self.help_action)
+
+    def open_help(self):
+        from qgis.PyQt.QtCore import QUrl
+        from qgis.PyQt.QtGui import QDesktopServices
+
+        from .external import doc_url
+
+        QDesktopServices.openUrl(QUrl(doc_url()))
 
     def unload(self):
+        if getattr(self, "help_action", None) is not None:
+            self.iface.removePluginMenu("Panoramax GoPro", self.help_action)
+            self.help_action.deleteLater()
+            self.help_action = None
         if self.provider is not None:
             from qgis.core import QgsApplication
 

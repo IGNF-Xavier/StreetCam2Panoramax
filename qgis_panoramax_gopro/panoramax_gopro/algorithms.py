@@ -89,6 +89,11 @@ class PanoramaxAlgorithm(QgsProcessingAlgorithm):
     def shortHelpString(self):
         return self.HELP
 
+    def helpUrl(self):
+        from .external import doc_url
+
+        return doc_url("algorithmes.md")
+
     def tags(self):
         return ["panoramax", "gopro", "photo360", "street-level"]
 
