@@ -20,3 +20,6 @@ __pycache__/
 # copie generee du coeur dans le plugin (python sync_core.py)
 qgis_panoramax_gopro/panoramax_gopro/core/
 site/
+DCIM/
+MISC/
+*.sav
