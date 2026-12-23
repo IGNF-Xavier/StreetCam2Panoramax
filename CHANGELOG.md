@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.2 - 2026-12-23
+
+- Le bouton « Documentation », le menu et les liens d'aide ouvrent le [site de documentation](https://ignf-xavier.github.io/qgis_gopro_panoramax/)
+- Windows : l'outil d'extraction est lancé avec le Python du système, et non plus avec celui de QGIS
+- Message GPS corrigé : une vidéo lancée sans position peut en obtenir une en cours d'enregistrement
+- Extension et outil `gopro2panoramax` passent tous deux en 0.1.2
+
 ## 0.1.1 - 2026-12-15
 
 Extension QGIS seule (l'outil `gopro2panoramax` reste en 0.1.0).

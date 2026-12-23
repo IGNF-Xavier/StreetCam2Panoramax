@@ -27,7 +27,7 @@ class PanoramaxProvider(QgsProcessingProvider):
     def helpId(self):
         from .external import doc_url
 
-        return doc_url("algorithmes.md")
+        return doc_url("algorithmes/")
 
     def loadAlgorithms(self):
         for cls in ALGORITHMS:

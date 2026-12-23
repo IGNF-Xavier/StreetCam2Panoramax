@@ -46,9 +46,9 @@ Variables facultatives pour les essais sur des données réelles : `PANO_TEST_VI
 ## Publier une version
 
 L'extension (`metadata.txt`) et l'outil (`gopro2panoramax/pyproject.toml` et `src/gopro2panoramax/__init__.py`) ont
-chacun leur version. Mettre à jour `CHANGELOG.md`, puis joindre à la release `panoramax_gopro.zip`. Si l'outil change,
-joindre aussi la roue `gopro2panoramax-<version>-py3-none-any.whl` : l'extension construit l'adresse d'installation à
-partir de la version de l'outil, qui doit donc exister dans les releases.
+chacun leur version. Mettre à jour `CHANGELOG.md`, puis joindre à la release `panoramax_gopro.zip`. Si l'outil change, joindre aussi la
+roue `gopro2panoramax-<version>-py3-none-any.whl` à la release `v<version>` : l'extension construit l'adresse
+d'installation à partir de la version de l'outil.
 
 ## Site de documentation
 

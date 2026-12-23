@@ -6,7 +6,7 @@ Extension QGIS et outil en ligne de commande pour passer **d'une vidéo GoPro à
 [Panoramax](https://panoramax.fr)** : lecture du GPS, extraction d'images géolocalisées, tri des images floues,
 envoi, puis suivi de ses envois sur la carte.
 
-> **Version expérimentale (0.1.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (0.1.2), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -36,7 +36,7 @@ Dans QGIS, tout est disponible de deux façons :
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "gopro2panoramax[extract] @ https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/download/v0.1.0/gopro2panoramax-0.1.0-py3-none-any.whl"
+python -m pip install "gopro2panoramax[extract] @ https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/download/v0.1.2/gopro2panoramax-0.1.2-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

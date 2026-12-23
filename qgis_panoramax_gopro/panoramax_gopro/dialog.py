@@ -202,10 +202,10 @@ class PanoramaxDialog(QDialog):
 
     def open_help(self):
         """Ouvre la page du guide qui correspond a l'onglet affiche."""
-        anchor = {TAB_CONFIG: "1-installer", TAB_VIDEO: "4-extraire-les-images-onglet-1-vidéo",
-                  TAB_IMAGES: "5-contrôler-les-images-onglet-2-images", TAB_SEND: "6-envoyer-onglet-3-envoi",
-                  TAB_UPLOADS: "7-suivre-ses-envois-onglet-4-mes-envois"}.get(self.tabs.currentIndex(), "")
-        QDesktopServices.openUrl(QUrl(external.doc_url("guide-utilisateur.md", anchor)))
+        page, anchor = {TAB_CONFIG: ("installation/", ""), TAB_VIDEO: ("guide/assistant/", "vidéo"),
+                        TAB_IMAGES: ("guide/assistant/", "images"), TAB_SEND: ("guide/assistant/", "envoi"),
+                        TAB_UPLOADS: ("guide/envois/", "")}.get(self.tabs.currentIndex(), ("", ""))
+        QDesktopServices.openUrl(QUrl(external.doc_url(page, anchor)))
 
     def run_task(self, title, func, on_done, progress=True, on_claim=None):
         if self._busy is not None:

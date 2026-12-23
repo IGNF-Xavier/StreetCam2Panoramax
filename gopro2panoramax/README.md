@@ -85,8 +85,7 @@ python -m unittest discover -s tests
 
 1. **Pas de QuikCapture** : allumer avec le bouton lateral (Mode/Alimentation), sinon la camera filme avant d'avoir capte les satellites.
 2. **Attendre l'icone GPS allumee** avant de filmer (balayer l'ecran arriere vers le bas ; 30 s a 2 min, dehors).
-   Si la video demarre sans position verrouillee, aucune donnee GPS n'est enregistree pour tout le clip, meme si le signal
-   arrive ensuite (cas observe : horloge presente, aucune position).
+   Une video lancee sans position verrouillee reste sans GPS au debut, parfois pendant tout le clip.
 3. **Antenne degagee** : elle est sur le dessus, pres du bouton d'enregistrement ; pas de camera a l'envers, de boitier
    metallique ni de Media Mod si la precision compte.
 4. **Rester immobile** pendant l'acquisition : beaucoup plus rapide qu'en mouvement.

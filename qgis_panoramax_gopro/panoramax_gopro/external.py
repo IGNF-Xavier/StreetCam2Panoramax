@@ -7,6 +7,7 @@ avancement et recuperer le resultat.
 """
 from __future__ import annotations
 
+import os
 import re
 import shlex
 import sys
@@ -19,11 +20,11 @@ PYTHON_URL = "https://www.python.org/downloads/"
 MIN_PYTHON = (3, 10)
 CANDIDATES = ["python", "py -3", "python3"]
 REPOSITORY = "https://github.com/IGNF-Xavier/qgis_gopro_panoramax"
-DOCS_URL = REPOSITORY + "/blob/main/docs/"
+DOCS_URL = "https://ignf-xavier.github.io/qgis_gopro_panoramax/"
 
 
-def doc_url(page: str = "guide-utilisateur.md", anchor: str = "") -> str:
-    """Adresse d'une page de la documentation du projet (guide utilisateur par defaut)."""
+def doc_url(page: str = "", anchor: str = "") -> str:
+    """Adresse d'une page du site de documentation (accueil par defaut)."""
     return DOCS_URL + page + ("#" + anchor if anchor else "")
 
 
@@ -61,6 +62,55 @@ def split_command(text: str) -> List[str]:
     return shlex.split(text)
 
 
+def qgis_root() -> str:
+    """Dossier d'installation de QGIS sous Windows (chaine vide ailleurs : le Python du systeme est alors partage)."""
+    if sys.platform != "win32":
+        return ""
+    root = os.environ.get("OSGEO4W_ROOT", "")
+    if not root and os.path.basename(os.path.dirname(sys.prefix)).lower() == "apps":
+        root = os.path.dirname(os.path.dirname(sys.prefix))
+    return os.path.normcase(os.path.abspath(root)) if root else ""
+
+
+def search_path() -> List[str]:
+    """Dossiers du PATH de l'utilisateur (registre Windows, comme dans un terminal), puis du processus."""
+    folders: List[str] = []
+    try:
+        import winreg
+
+        for hive, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+                          (winreg.HKEY_CURRENT_USER, "Environment")):
+            try:
+                with winreg.OpenKey(hive, key) as k:
+                    folders += os.path.expandvars(winreg.QueryValueEx(k, "Path")[0]).split(os.pathsep)
+            except OSError:
+                pass
+    except ImportError:
+        pass
+    folders += os.environ.get("PATH", "").split(os.pathsep)
+    return [f.strip('"') for f in folders if f.strip('"')]
+
+
+def command(python_cmd: str) -> List[str]:
+    """Commande a lancer pour `python_cmd`. Vide si introuvable.
+
+    Dans QGIS sous Windows, le PATH met le Python de QGIS en tete : un nom sans chemin (`python`, `py -3`) est donc
+    cherche hors de l'installation de QGIS, comme dans le terminal de l'utilisateur.
+    """
+    parts = split_command(python_cmd)
+    root = qgis_root()
+    if not parts or not root or os.path.dirname(parts[0]):
+        return parts
+    name = parts[0] if parts[0].lower().endswith(".exe") else parts[0] + ".exe"
+    for folder in search_path():
+        if os.path.normcase(os.path.abspath(folder)).startswith(root):
+            continue
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            return [path] + parts[1:]
+    return []
+
+
 def clean_env(extra: Optional[dict] = None) -> QProcessEnvironment:
     """Environnement du Python externe : celui de QGIS (PYTHONHOME, PYTHONPATH...) ne doit pas fuiter dedans."""
     env = QProcessEnvironment.systemEnvironment()
@@ -75,7 +125,7 @@ def clean_env(extra: Optional[dict] = None) -> QProcessEnvironment:
 
 def probe(python_cmd: str, timeout_ms: int = 15000, env: Optional[dict] = None) -> Optional[str]:
     """Version de l'outil si `python_cmd` sait importer gopro2panoramax, av et Pillow ; sinon None."""
-    parts = split_command(python_cmd)
+    parts = command(python_cmd)
     if not parts:
         return None
     p = QProcess()
@@ -106,7 +156,7 @@ def inspect_python(python_cmd: str, timeout_ms: int = 15000, env: Optional[dict]
     """Etat d'un interpreteur : version de Python et presence de gopro2panoramax, av, Pillow. None si inutilisable."""
     import json
 
-    parts = split_command(python_cmd)
+    parts = command(python_cmd)
     if not parts:
         return None
     p = QProcess()
@@ -151,7 +201,6 @@ def run_blocking(python_cmd: str, args: List[str], on_line=lambda t: None, on_pr
 
     Retourne (code, dernieres_lignes). code = None si annule. Sans Qt : utilise subprocess.
     """
-    import os
     import subprocess
 
     penv = os.environ.copy()
@@ -159,7 +208,10 @@ def run_blocking(python_cmd: str, args: List[str], on_line=lambda t: None, on_pr
         penv.pop(var, None)
     penv.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
     penv.update(env or {})
-    cmd = split_command(python_cmd) + ["-u", "-m", "gopro2panoramax"] + list(args)
+    exe = command(python_cmd)
+    if not exe:
+        return 1, ["Python introuvable : %s" % python_cmd]
+    cmd = exe + ["-u", "-m", "gopro2panoramax"] + list(args)
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=tempfile.gettempdir(), env=penv,
                             creationflags=flags)

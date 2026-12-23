@@ -37,6 +37,10 @@ from qgis.core import QgsProcessingFeedback  # noqa: E402
 from panoramax_gopro.provider import PanoramaxProvider  # noqa: E402
 from panoramax_gopro import external  # noqa: E402
 
+_exe = external.command("python")
+assert not _exe or not external.qgis_root() or not os.path.normcase(_exe[0]).startswith(external.qgis_root()), _exe
+print("python de l'outil :", _exe[:1])
+
 Processing.initialize()
 provider = PanoramaxProvider()
 QgsApplication.processingRegistry().addProvider(provider)
