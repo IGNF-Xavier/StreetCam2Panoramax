@@ -1,6 +1,6 @@
 # Ligne de commande `gopro2panoramax`
 
-Utilisable seule, sans QGIS. Installation : voir le [guide utilisateur](guide-utilisateur.md#loutil-dextraction-vidéo-seulement-si-vous-partez-dune-vidéo).
+Utilisable seule, sans QGIS. Installation : voir le [guide utilisateur](installation.md#loutil-dextraction-vidéo).
 
 ## Parcours
 

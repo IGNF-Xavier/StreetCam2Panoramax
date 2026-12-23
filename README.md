@@ -1,5 +1,7 @@
 # Panoramax GoPro
 
+**[Documentation en ligne](https://ignf-xavier.github.io/qgis_gopro_panoramax/)** : installation, tutoriels, guide et référence.
+
 Extension QGIS et outil en ligne de commande pour passer **d'une vidéo GoPro à des images publiées sur
 [Panoramax](https://panoramax.fr)** : lecture du GPS, extraction d'images géolocalisées, tri des images floues,
 envoi, puis suivi de ses envois sur la carte.
@@ -41,10 +43,12 @@ L'onglet *Configuration* de l'assistant vérifie cette installation étape par �
 
 ## Documentation
 
-- [Guide utilisateur](docs/guide-utilisateur.md) : de l'installation à la publication, GPS de la HERO11, dépannage
-- [Algorithmes Processing](docs/algorithmes.md) : paramètres et sorties
-- [Ligne de commande](docs/ligne-de-commande.md) : l'outil `gopro2panoramax`
-- [Développement](docs/developpement.md) : architecture, construction, tests
+Site : <https://ignf-xavier.github.io/qgis_gopro_panoramax/> (sources dans [`docs/`](docs)).
+
+- [Installation](https://ignf-xavier.github.io/qgis_gopro_panoramax/installation/)
+- [Tutoriel : de la vidéo à Panoramax](https://ignf-xavier.github.io/qgis_gopro_panoramax/tutoriels/video-vers-panoramax/)
+- [Algorithmes Processing](https://ignf-xavier.github.io/qgis_gopro_panoramax/algorithmes/)
+- [Ligne de commande](https://ignf-xavier.github.io/qgis_gopro_panoramax/ligne-de-commande/)
 - [Journal des modifications](CHANGELOG.md)
 
 ## Vie privée

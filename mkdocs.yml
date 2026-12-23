@@ -1,0 +1,88 @@
+site_name: Panoramax GoPro
+site_description: D'une vidéo GoPro à des images géolocalisées publiées sur Panoramax, depuis QGIS
+site_url: https://ignf-xavier.github.io/qgis_gopro_panoramax/
+repo_url: https://github.com/IGNF-Xavier/qgis_gopro_panoramax
+repo_name: IGNF-Xavier/qgis_gopro_panoramax
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: site
+copyright: Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+
+theme:
+  name: material
+  language: fr
+  font: false
+  logo: images/icon.svg
+  favicon: images/icon.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Thème sombre
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Thème clair
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.footer
+    - navigation.top
+    - toc.follow
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+    - search.suggest
+
+extra_css:
+  - stylesheets/site.css
+
+plugins:
+  - search:
+      lang: fr
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds: {case: lower}
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Accueil: index.md
+  - Démarrer:
+      - Installation: installation.md
+      - Vue d'ensemble: guide-utilisateur.md
+  - Tutoriels:
+      - De la vidéo à Panoramax: tutoriels/video-vers-panoramax.md
+      - Images d'un autre appareil: tutoriels/images-et-gpx.md
+      - Avec les traitements QGIS: tutoriels/traitements.md
+  - Guide:
+      - Filmer avec une HERO11: guide/filmer.md
+      - L'assistant, onglet par onglet: guide/assistant.md
+      - Gérer ses envois: guide/envois.md
+      - Dépannage: depannage.md
+  - Référence:
+      - Algorithmes Processing: algorithmes.md
+      - Ligne de commande: ligne-de-commande.md
+  - Projet:
+      - Développement: developpement.md
+      - Journal des modifications: journal.md

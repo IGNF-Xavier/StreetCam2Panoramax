@@ -49,3 +49,13 @@ L'extension (`metadata.txt`) et l'outil (`gopro2panoramax/pyproject.toml` et `sr
 chacun leur version. Mettre à jour `CHANGELOG.md`, puis joindre à la release `panoramax_gopro.zip`. Si l'outil change,
 joindre aussi la roue `gopro2panoramax-<version>-py3-none-any.whl` : l'extension construit l'adresse d'installation à
 partir de la version de l'outil, qui doit donc exister dans les releases.
+
+## Site de documentation
+
+Le site est construit avec MkDocs Material à partir de `docs/` et `mkdocs.yml`, puis publié sur la branche `gh-pages`.
+
+```
+python -m pip install -r requirements-docs.txt
+mkdocs serve          # aperçu local
+mkdocs gh-deploy      # publication sur GitHub Pages
+```

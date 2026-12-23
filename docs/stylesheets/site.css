@@ -1,0 +1,19 @@
+/* Captures d'écran : cadre léger, centrées */
+.md-typeset img[src$=".png"] {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: .3rem;
+  box-shadow: 0 .1rem .5rem rgba(0, 0, 0, .08);
+}
+
+.md-typeset .etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: .8rem;
+}
+
+.md-typeset .etapes > div {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-top: .2rem solid var(--md-primary-fg-color);
+  border-radius: .3rem;
+  padding: 0 .8rem;
+}
