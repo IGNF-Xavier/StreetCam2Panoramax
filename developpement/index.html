@@ -1209,9 +1209,9 @@ python -m pip wheel --no-deps -w dist ./gopro2panoramax
 <code>PANO_TEST_IMAGES</code>. L'extraction réelle demande l'outil installé dans le Python du système.</p>
 <h2 id="publier-une-version">Publier une version<a class="headerlink" href="#publier-une-version" title="Permanent link">&para;</a></h2>
 <p>L'extension (<code>metadata.txt</code>) et l'outil (<code>gopro2panoramax/pyproject.toml</code> et <code>src/gopro2panoramax/__init__.py</code>) ont
-chacun leur version. Mettre à jour <code>CHANGELOG.md</code>, puis joindre à la release <code>panoramax_gopro.zip</code>. Si l'outil change,
-joindre aussi la roue <code>gopro2panoramax-&lt;version&gt;-py3-none-any.whl</code> : l'extension construit l'adresse d'installation à
-partir de la version de l'outil, qui doit donc exister dans les releases.</p>
+chacun leur version. Mettre à jour <code>CHANGELOG.md</code>, puis joindre à la release <code>panoramax_gopro.zip</code>. Si l'outil change, joindre aussi la
+roue <code>gopro2panoramax-&lt;version&gt;-py3-none-any.whl</code> à la release <code>v&lt;version&gt;</code> : l'extension construit l'adresse
+d'installation à partir de la version de l'outil.</p>
 <h2 id="site-de-documentation">Site de documentation<a class="headerlink" href="#site-de-documentation" title="Permanent link">&para;</a></h2>
 <p>Le site est construit avec MkDocs Material à partir de <code>docs/</code> et <code>mkdocs.yml</code>, puis publié sur la branche <code>gh-pages</code>.</p>
 <div class="highlight"><pre><span></span><code>python -m pip install -r requirements-docs.txt
