@@ -1,59 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/algorithmes/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/algorithmes/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/depannage/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/depannage/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/developpement/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/developpement/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/guide-utilisateur/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/guide-utilisateur/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/installation/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/installation/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/journal/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/journal/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/ligne-de-commande/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/ligne-de-commande/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/guide/assistant/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/guide/assistant/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/guide/envois/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/guide/cameras/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/guide/filmer/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/guide/envois/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/tutoriels/images-et-gpx/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/guide/filmer/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/tutoriels/traitements/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/tutoriels/images-et-gpx/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
-         <loc>https://ignf-xavier.github.io/qgis_gopro_panoramax/tutoriels/video-vers-panoramax/</loc>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/tutoriels/traitements/</loc>
+         <lastmod>2026-12-24</lastmod>
+    </url>
+    <url>
+         <loc>https://ignf-xavier.github.io/StreetCam2Panoramax/tutoriels/video-vers-panoramax/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
 </urlset>
