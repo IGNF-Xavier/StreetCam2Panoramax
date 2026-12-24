@@ -383,6 +383,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(us["id"], "US1")
         sent = json.loads(tr.calls[0][3])
         self.assertEqual(sent["semantics"], [{"key": "k", "value": "v", "action": "add"}])
+
         with tempfile.TemporaryDirectory() as d:
             a, b = os.path.join(d, "a.jpg"), os.path.join(d, "b.jpg")
             for p in (a, b):
@@ -394,6 +395,49 @@ class ApiTests(unittest.TestCase):
         client.complete_upload_set("US1")
         self.assertTrue(client.wait_ready("US1", poll=0)["ready"])
         self.assertTrue(all(c[2].get("Authorization") == "Bearer JWT123" for c in tr.calls))
+
+    def test_catalog(self):
+        from gopro2panoramax import catalog, tags
+
+        for category, objects in catalog.CATALOG.items():
+            for name in objects:
+                found = catalog.object_tags(category, name, {})
+                self.assertEqual(tags.parse_tags(tags.format_tags(found)), found)
+        bench = catalog.object_tags("Mobilier urbain", "Banc", {"backrest": "yes", "seats": " "})
+        self.assertEqual(tags.format_tags(bench), "osm|amenity=bench ; osm|backrest=yes")
+        shop = catalog.object_tags("Commerces et services", "Commerce", {"shop": "bakery"})
+        self.assertEqual(shop, [{"key": "osm|shop", "value": "bakery"}])
+
+    def test_review_without_duplicates(self):
+        from gopro2panoramax import review
+
+        sign = {"key": "osm|traffic_sign", "value": "FR:B1"}
+        auto = {"key": "detection_model[osm|traffic_sign=FR:B1]", "value": "m/1"}
+        square = [[[10, 10], [50, 10], [50, 50], [10, 50], [10, 10]]]
+        items = {"features": [{"id": "P1", "properties": {"original_file:name": "a.jpg", "annotations": [
+            {"id": "A1", "shape": {"type": "Polygon", "coordinates": square}, "semantics": [sign, auto]}]}}]}
+        found = review.server_objects(items, "C1")
+        self.assertEqual((found[0]["tags"], found[0]["source"], found[0]["box"]),
+                         ("osm|traffic_sign=FR:B1", "auto", [10, 10, 50, 50]))
+        new = [{"key": "osm|traffic_sign", "value": "FR:B6d"}]
+        self.assertIs(review.same_object(found, [12, 12, 52, 52], new), found[0])
+        self.assertIsNone(review.same_object(found, [200, 200, 240, 240], new))  # ailleurs
+        other = [{"key": "osm|natural", "value": "tree"}]
+        self.assertIsNone(review.same_object(found, [12, 12, 52, 52], other))  # autre nature
+        changes = review.correction(found[0]["semantics"], new)
+        self.assertEqual([(c["action"], c["value"]) for c in changes],
+                         [("delete", "FR:B1"), ("delete", "m/1"), ("add", "FR:B6d")])
+        self.assertEqual(review.correction(found[0]["semantics"], [sign]), [])
+
+    def test_tag_syntax(self):
+        from gopro2panoramax import tags
+
+        got = tags.parse_tags("osm|amenity=bench ; detection_model[osm|traffic_sign=yes]=m/1")
+        self.assertEqual(got[1], {"key": "detection_model[osm|traffic_sign=yes]", "value": "m/1"})
+        self.assertEqual(tags.sequence_tags("bike", "transport=car"), [{"key": "transport", "value": "bike"}])
+        for bad in ("bench", "=x", "k="):
+            with self.assertRaises(ValueError):
+                tags.parse_tags(bad)
 
     def test_error_is_raised(self):
         client = PanoramaxClient("ign", token="x", transport=FakeTransport())

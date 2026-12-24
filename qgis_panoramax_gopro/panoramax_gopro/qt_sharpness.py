@@ -26,7 +26,7 @@ def qt_sharpness_of_file(path: str, crop_bottom: float = DEFAULT_CROP_BOTTOM, wi
     img = reader.read()
     if img.isNull():
         raise OSError("image illisible : %s (%s)" % (path, reader.errorString()))
-    img = img.convertToFormat(QImage.Format_Grayscale8)
+    img = img.convertToFormat(QImage.Format.Format_Grayscale8)
     w, h, bpl = img.width(), img.height(), img.bytesPerLine()
     ptr = img.constBits()
     ptr.setsize(h * bpl)

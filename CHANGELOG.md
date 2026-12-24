@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.1.3 - 2026-12-24
+
+- Saisie assistée des objets : formulaire par type (mobilier, éclairage, voirie, végétation, commerces) et cadres sur la photo
+- Relecture après envoi des objets du serveur : confirmer, corriger, supprimer ou ajouter un oubli, sans doublon avec la détection automatique
+- Tags Panoramax : mode de déplacement et tags libres sur la séquence, tags sur les photos, cadres autour d'objets
+- Réglage de l'orientation de la caméra (avant, droite, arrière, gauche) pour le cap des images
+- Compatibilité QGIS 4 (Qt6) : réseau, fenêtre et chargement des couches
+- La fenêtre reste utilisable pendant les traitements : on change d'onglet, on consulte ses envois, on peut la fermer sans rien interrompre
+- Barre d'avancement et bouton « Annuler » visibles depuis tous les onglets
+- « Mes envois » suit seul le traitement par le serveur (colonne « Avancement ») et signale quand un lot est prêt
+
 ## 0.1.2 - 2026-12-23
 
 - Le bouton « Documentation », le menu et les liens d'aide ouvrent le [site de documentation](https://ignf-xavier.github.io/qgis_gopro_panoramax/)

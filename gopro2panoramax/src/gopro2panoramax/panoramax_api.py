@@ -77,13 +77,19 @@ class UrllibTransport(Transport):
             return Response(e.code, {k.lower(): v for k, v in e.headers.items()}, e.read())
 
 
-def build_multipart(fields: Dict[str, str], file_field: str, filename: str, content: bytes, content_type: str):
+def build_multipart(fields: Dict[str, str], file_field: str, filename: str, content: bytes, content_type: str,
+                    json_fields: Optional[dict] = None):
     """Corps multipart/form-data. Retourne (corps, valeur de l'en-tete Content-Type)."""
     boundary = "----gopro2panoramax" + uuid.uuid4().hex
     parts: List[bytes] = []
     for name, value in fields.items():
         parts.append(
             ('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (boundary, name, value)).encode("utf-8")
+        )
+    for name, value in (json_fields or {}).items():  # parties JSON : tags et cadres de la photo
+        parts.append(
+            ('--%s\r\nContent-Disposition: form-data; name="%s"\r\nContent-Type: application/json\r\n\r\n%s\r\n'
+             % (boundary, name, json.dumps(value))).encode("utf-8")
         )
     safe = filename.replace('"', "")
     parts.append(
@@ -156,13 +162,15 @@ class PanoramaxClient:
         body.update({k: v for k, v in extra.items() if v is not None})
         return self._call("POST", "/api/upload_sets", json_body=body).json()
 
-    def add_file(self, upload_set_id: str, path: str, is_blurred: bool = False, retries: int = 3) -> Optional[dict]:
+    def add_file(self, upload_set_id: str, path: str, is_blurred: bool = False, retries: int = 3,
+                 semantics: Optional[List[dict]] = None, annotations: Optional[List[dict]] = None) -> Optional[dict]:
         """Envoie un JPEG. Retourne None si le serveur le connait deja (409)."""
         with open(path, "rb") as f:
             content = f.read()
         ctype = mimetypes.guess_type(path)[0] or "image/jpeg"
         body, header = build_multipart({"isBlurred": "true" if is_blurred else "false"}, "file",
-                                       os.path.basename(path), content, ctype)
+                                       os.path.basename(path), content, ctype,
+                                       {k: v for k, v in (("semantics", semantics), ("annotations", annotations)) if v})
         delay = 2.0
         for attempt in range(retries):
             try:
@@ -256,6 +264,18 @@ class PanoramaxClient:
 
     def patch_collection(self, collection_id: str, **fields) -> dict:
         return self._call("PATCH", "/api/collections/%s" % collection_id, json_body=fields).json()
+
+    # -- cadres apres envoi ---------------------------------------------------
+    def add_annotation(self, collection_id: str, item_id: str, shape: List[int], semantics: List[dict]) -> dict:
+        return self._call("POST", "/api/collections/%s/items/%s/annotations" % (collection_id, item_id),
+                          json_body={"shape": shape, "semantics": semantics}).json()
+
+    def patch_annotation(self, annotation_id: str, semantics: List[dict]) -> None:
+        """`semantics` : liste de {key, value, action}. Un cadre sans tag est supprime par le serveur."""
+        self._call("PATCH", "/api/annotations/%s" % annotation_id, json_body={"semantics": semantics})
+
+    def delete_annotation(self, annotation_id: str) -> None:
+        self._call("DELETE", "/api/annotations/%s" % annotation_id)
 
     # -- lecture (retour dans QGIS) -------------------------------------------
     def collection_items(self, collection_id: str, limit: int = 1000) -> dict:

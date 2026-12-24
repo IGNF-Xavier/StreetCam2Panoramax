@@ -10,11 +10,14 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 |---|---|---|---|
 | `login` | se connecter (ouvre le navigateur) | `INSTANCE` | `USER` |
 | `inspect_video` | vérifier le GPS d'une vidéo | `VIDEO`, `GPX`, `OFFSET_MS` | `TRACK` (ligne), `REPORT`, `DISTANCE_M` |
-| `extract_video` | extraire des images (outil externe) | `VIDEOS`, `GPX`, `EVERY` (5 m), `OFFSET_MS`, `BLUR_FILTER`, `PYTHON`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `COUNT` |
+| `extract_video` | extraire des images (outil externe) | `VIDEOS`, `GPX`, `EVERY` (5 m), `OFFSET_MS`, `HEADING_OFFSET`, `BLUR_FILTER`, `PYTHON`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `COUNT` |
+| `tag_pictures` | ajouter des tags à des photos | `FOLDER`, `FILES` (noms ou `*`), `TAGS`, `CLEAR` | `COUNT` |
 | `filter_blur` | écarter les images floues | `FOLDER`, `MIN_SCORE` (80), `RATIO` (0,5), `DRY_RUN` | `TOTAL`, `REJECTED` |
 | `geotag` | positionner des images avec un GPX | `FOLDER`, `GPX`, `TZ`, `CLOCK_OFFSET`, `OVERWRITE`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `TAGGED`, `OUTSIDE` |
-| `upload` | envoyer un dossier de JPEG | `FOLDER`, `TITLE`, `VISIBILITY` (0 défaut, 1 moi seul, 2 connectés, 3 public) | `UPLOAD_SET` |
+| `upload` | envoyer un dossier de JPEG | `FOLDER`, `TITLE`, `VISIBILITY` (0 défaut, 1 moi seul, 2 connectés, 3 public), `TRANSPORT`, `TAGS` | `UPLOAD_SET` |
 | `list_uploads` | lister ses envois | | `OUTPUT` (table) |
+| `list_objects` | lister les objets d'un envoi sur le serveur | `UPLOAD_SET` | `OUTPUT` (points), `COUNT` |
+| `edit_object` | ajouter, corriger ou supprimer un objet | `ACTION`, `COLLECTION`, `PICTURE`, `ANNOTATION`, `SHAPE`, `TAGS`, `CONFIRM` | `MESSAGE` |
 | `set_visibility` | changer la visibilité | `UPLOAD_SET`, `VISIBILITY` (0 moi seul, 1 connectés, 2 public), `CONFIRM` (exigé pour public) | |
 | `delete_upload` | supprimer un envoi | `UPLOAD_SET`, `CONFIRM` (obligatoire) | |
 | `load_sequence` | charger une séquence envoyée | `UPLOAD_SET` (lot ou séquence) | `OUTPUT` (points) |

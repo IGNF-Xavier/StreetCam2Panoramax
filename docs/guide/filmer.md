@@ -18,7 +18,7 @@ Par sécurité, enregistrez en parallèle une **trace GPX** avec votre télépho
 
 - Filmer de jour : de nuit, la plupart des images sont floues.
 - Fixer solidement la caméra ; une fixation qui vibre dégrade toutes les images.
-- Orienter la caméra vers l'avant, à l'horizontale : le cap des images est calculé d'après la direction du
+- Orienter la caméra vers l'avant, à l'horizontale (sinon, indiquer son orientation à l'extraction) : le cap des images est calculé d'après la direction du
   déplacement.
 - Éviter qu'un guidon ou un capot occupe une grande partie de l'image.
 

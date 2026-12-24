@@ -49,10 +49,17 @@ from test_manage import FakeServer  # noqa: E402
 fake = FakeServer()
 
 
+DELAY = [0]
+bodies = []
+
+
 class H(BaseHTTPRequestHandler):
     def _go(self):
+        __import__("time").sleep(DELAY[0])
         n = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(n) if n else None
+        if body and self.command == "POST":
+            bodies.append(body)
         from gopro2panoramax.panoramax_api import Response  # noqa: F401
 
         r = fake.request(self.command, "http://127.0.0.1:%d%s" % (self.server.server_port, self.path),
@@ -161,7 +168,7 @@ dlg.instance.setCurrentText(BASE)
 check("fenetre : connecte", "Connecte" in dlg.who.text(), dlg.who.text())
 dlg.refresh_uploads()
 wait(lambda: dlg.table.rowCount() == 1, 20)
-check("fenetre : tableau rempli", dlg.table.rowCount() == 1 and dlg.table.item(0, 5).text() == "US2", dlg.table.rowCount())
+check("fenetre : tableau rempli", dlg.table.rowCount() == 1 and dlg.table.item(0, 6).text() == "US2", dlg.table.rowCount())
 
 # 5) couches
 from panoramax_gopro import layers  # noqa: E402
@@ -209,7 +216,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 
 # 8) fournisseur Processing : les algorithmes tournent comme dans la boite a outils / le modeleur / qgis_process
 ids = sorted(a.id() for a in provider.algorithms())
-check("10 algorithmes enregistres", len(ids) == 10, ids)
+check("13 algorithmes enregistres", len(ids) == 13, ids)
 
 
 def run(alg, params, feedback=None):
@@ -277,7 +284,7 @@ dlg.folder.setFilePath(src)
 dlg.tag_gpx.setFilePath(gpx)
 dlg.tag_tz.setValue(1.0)
 dlg.do_geotag()
-wait(lambda: dlg._busy is None and dlg.folder.filePath().endswith("_geotagues"), 30)
+wait(lambda: "job" not in dlg._jobs and dlg.folder.filePath().endswith("_geotagues"), 30)
 check("assistant : positionnement GPX", dlg.folder.filePath().endswith("_geotagues")
       and bool(QgsProject.instance().mapLayersByName("Images positionnees (photos_geotagues)")), dlg.folder.filePath())
 if os.path.exists(VID) and os.path.exists(GPX):
@@ -287,10 +294,143 @@ if os.path.exists(VID) and os.path.exists(GPX):
     dlg.every.setValue(50)
     dlg.out_dir.setFilePath(os.path.join(tmp, "dlg_extract"))
     dlg.do_extract()
-    wait(lambda: dlg._busy is None, 240)
+    wait(lambda: "job" not in dlg._jobs, 240)
     lyrs = QgsProject.instance().mapLayersByName("Images (dlg_extract)")
     check("assistant : extraction video + couche chargee", bool(lyrs) and lyrs[0].featureCount() > 20
           and dlg.folder.filePath().endswith("dlg_extract"), dlg.folder.filePath())
+
+# 9bis) tags : photo, cadre, sequence ; recus par le serveur avec l'envoi
+from panoramax_gopro.core import tags as pano_tags  # noqa: E402
+from panoramax_gopro.tag_dialog import PhotoTagger  # noqa: E402
+
+lot3 = os.path.join(tmp, "lot3")
+os.makedirs(lot3)
+for n in ("p.jpg", "q.jpg"):
+    Image.new("RGB", (200, 100), (90, 90, 90)).save(os.path.join(lot3, n))
+run("tag_pictures", {"FOLDER": lot3, "FILES": "q.jpg", "TAGS": "osm|amenity=bench", "CLEAR": False})
+tagger = PhotoTagger(lot3)
+tagger.form.tag.setText("osm|highway=street_lamp")
+tagger.add_to_photo()
+tagger.view.resize(800, 400)
+tagger.add_box([10, 10, 60, 80])
+tagger.form.tag.setText("")
+tagger.form.category.setCurrentText("Mobilier urbain")
+tagger.form.object.setCurrentText("Banc")
+tagger.form.inputs["backrest"].setCurrentText("oui")
+tagger.form.inputs["seats"].setCurrentText("3")
+tagger.add_box([100, 10, 150, 60])
+got = pano_tags.load(lot3)["p.jpg"]["annotations"]
+check("formulaire : tags de l'objet", pano_tags.format_tags(got[1]["semantics"])
+      == "osm|amenity=bench ; osm|backrest=yes ; osm|seats=3", got)
+tagger.items.setCurrentRow(2)
+tagger.remove_selected()
+check("retrait d'un seul cadre", len(pano_tags.load(lot3)["p.jpg"]["annotations"]) == 1)
+tagger.form.category.setCurrentText("Voirie et circulation")
+names = [tagger.form.object.itemText(i) for i in range(tagger.form.object.count())]
+check("panneaux non proposes avant envoi", "Panneau de signalisation" not in names, names)
+tagger.form.category.setCurrentIndex(0)
+tagger.form.tag.setText("osm|highway=street_lamp")
+tagger.show_photo(0)
+tagger.grab()
+saved = pano_tags.load(lot3)
+check("tags et cadre enregistres", saved["p.jpg"]["annotations"][0]["shape"] == [10, 10, 60, 80]
+      and saved["q.jpg"]["semantics"][0]["value"] == "bench", saved)
+check("cadre : coordonnees ecran -> image", abs(tagger.view.to_image(tagger.view.to_widget(100, 50))[0] - 100) < 2)
+bodies[:] = []
+r = run("upload", dict(api, FOLDER=lot3, TITLE="tags", VISIBILITY=1, TRANSPORT=2, TAGS="osm|highway=cycleway"))
+sent = b"".join(bodies)
+check("envoi : tag de sequence", b'"transport"' in sent and b'"bike"' in sent and b"cycleway" in sent)
+check("envoi : tags et cadres des photos", b'name="semantics"' in sent and b'name="annotations"' in sent
+      and b"street_lamp" in sent and b"bench" in sent and b"application/json" in sent)
+
+# 9ter) relecture des objets du serveur, sans doublon
+from panoramax_gopro.review_dialog import Reviewer  # noqa: E402
+
+us3 = r["UPLOAD_SET"]
+col = fake.sets[us3]["associated_collections"][0]["id"]
+B1 = {"key": "osm|traffic_sign", "value": "FR:B1"}
+fake.items[col] = [{"id": "PIC1", "geometry": {"type": "Point", "coordinates": [2.0, 48.0]}, "properties": {
+    "original_file:name": "p.jpg", "annotations": [{"id": "A1", "shape": [20, 20, 60, 60], "semantics": [
+        B1, {"key": "detection_model[osm|traffic_sign=FR:B1]", "value": "m/1"}]}]}}]
+DELAY[0] = 0
+asked = []
+
+
+def run_now(name, params, title, on_done=None, load=True):
+    asked.append(name)
+    ctx = __import__("qgis.core").core.QgsProcessingContext()
+    alg = QgsApplication.processingRegistry().algorithmById("panoramax_gopro:" + name).create()
+    res, ok = alg.run(dict(params, TOKEN="TOK"), ctx, QgsProcessingFeedback())  # comme la tache de l'assistant
+    assert ok, (name, params)
+    if on_done:
+        on_done(res, ctx)
+
+
+from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
+
+QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
+rev = Reviewer(lot3, BASE, us3, run_now)
+check("relecture : detection lue", len(rev.objects) == 1 and rev.objects[0]["source"] == "auto", rev.objects)
+annots = lambda: fake.items[col][0]["properties"]["annotations"]  # noqa: E731
+rev.form.tag.setText("osm|traffic_sign=FR:B6d")
+rev.add_box([22, 22, 62, 62])
+check("relecture : ajout superpose = cadre complete", len(annots()) == 1
+      and annots()[0]["semantics"] == [{"key": "osm|traffic_sign", "value": "FR:B6d"}], annots())
+rev.form.tag.setText("osm|natural=tree")
+rev.add_box([120, 20, 170, 90])
+check("relecture : objet oublie ajoute", len(annots()) == 2 and len(rev.objects) == 2, annots())
+rev.items.setCurrentRow(1)
+rev.confirm()
+check("relecture : confirmation memorisee", rev._seen() == {rev.objects[1]["annotation"]}, rev._seen())
+rev.items.setCurrentRow(1)
+rev.form.tag.setText("osm|natural=shrub")
+rev.correct()
+check("relecture : correction sur place", len(annots()) == 2 and annots()[1]["semantics"][0]["value"] == "shrub",
+      annots())
+rev.items.setCurrentRow(1)
+rev.remove()
+check("relecture : suppression", len(annots()) == 1 and len(rev.objects) == 1, annots())
+rev.grab()
+
+# 10) serveur lent : l'interface reste reactive, fermer la fenetre n'annule rien, le suivi est automatique
+import time  # noqa: E402
+
+beats = [time.time()]
+heart = QTimer()
+heart.timeout.connect(lambda: beats.append(time.time()))
+heart.start(50)
+DELAY[0] = 0.8
+dlg.folder.setFilePath(folder2)
+for n in ("x.jpg", "y.jpg"):
+    with open(os.path.join(folder2, n), "wb") as f:
+        f.write(b"\xff\xd8x")
+if os.path.exists(os.path.join(folder2, service.STATE_FILE)):
+    os.remove(os.path.join(folder2, service.STATE_FILE))
+from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
+
+QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
+beats[:] = [time.time()]
+dlg.do_upload()
+check("envoi lance", "job" in dlg._jobs, list(dlg._jobs))
+check("fenetre non verrouillee pendant l'envoi", dlg.tabs.isEnabled() and not dlg.btn_upload.isEnabled())
+dlg.refresh_uploads()
+check("liste consultable pendant l'envoi", "list_uploads" in dlg._jobs, list(dlg._jobs))
+dlg.reject()
+check("fermer la fenetre n'annule pas", "job" in dlg._jobs and not dlg._jobs["job"][1].isCanceled())
+wait(lambda: not dlg._jobs, 60)
+gap = max(b - a for a, b in zip(beats, beats[1:]))
+check("interface jamais bloquee (serveur a 0,8 s par requete)", gap < 0.5, "%.2f s" % gap)
+DELAY[0] = 0
+wait(lambda: not dlg._jobs, 20)
+target = dlg.rows[0]["id"]
+dlg.rows[0]["etat"] = "traitement 0/2"  # le faux serveur repond « pret » au premier suivi
+dlg._show_progress(0)
+check("barre d'avancement du traitement", dlg.table.cellWidget(0, 4) is not None)
+dlg._poll_timer.start(100)
+wait(lambda: not dlg._poll_timer.isActive(), 20)
+check("suivi automatique jusqu'a « pret »", dlg.rows[0]["id"] == target and dlg.rows[0]["etat"] == "pret"
+      and dlg.table.cellWidget(0, 4).value() == dlg.table.cellWidget(0, 4).maximum(), dlg.rows[0])
+heart.stop()
 
 print("\n%d/%d OK" % (sum(results), len(results)))
 srv.shutdown()

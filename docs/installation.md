@@ -2,7 +2,7 @@
 
 ## L'extension QGIS
 
-Prérequis : QGIS 3.28 ou plus.
+Prérequis : QGIS 3.28 ou plus, y compris QGIS 4.
 
 1. Télécharger `panoramax_gopro.zip` depuis la
    [dernière release](https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/latest).
@@ -25,7 +25,7 @@ une fois dans un Python du système (pas celui de QGIS) ; l'extension le lance e
 2. Dans un terminal :
 
     ```powershell
-    python -m pip install "gopro2panoramax[extract] @ https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/download/v0.1.2/gopro2panoramax-0.1.2-py3-none-any.whl"
+    python -m pip install "gopro2panoramax[extract] @ https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/download/v0.1.3/gopro2panoramax-0.1.3-py3-none-any.whl"
     ```
 
 3. Dans l'assistant, onglet *Configuration*, cliquer sur « Vérifier l'installation » : les trois lignes doivent être

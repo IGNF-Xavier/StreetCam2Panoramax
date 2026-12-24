@@ -30,7 +30,7 @@ La trace est ajoutée à la carte : vérifiez qu'elle suit bien votre trajet.
 1. Garder « Une image tous les 5 m », ou espacer davantage sur route.
 2. Cliquer sur **Extraire les images**.
 
-L'extraction tourne en arrière-plan : QGIS reste utilisable et le bouton **Annuler** l'interrompt. À la fin, les
+L'extraction tourne en arrière-plan : QGIS reste utilisable, la fenêtre peut être fermée sans rien interrompre et le bouton **Annuler** arrête le traitement. À la fin, les
 images apparaissent sur la carte sous forme de flèches orientées selon la direction de prise de vue.
 
 ![Images sur la carte](../images/carte.png)
@@ -57,7 +57,7 @@ Si la connexion coupe, relancez sur le même dossier : l'envoi reprend où il s'
 
 ## Étape 5 : vérifier, puis publier
 
-1. Onglet **4. Mes envois**, **Actualiser** : attendez la fin du traitement par le serveur (dont le floutage).
+1. Onglet **4. Mes envois** : la colonne **Avancement** suit le traitement par le serveur (dont le floutage) ; un message signale quand le lot est prêt.
 2. **Voir la séquence dans QGIS** pour la comparer à votre trace, et contrôlez les images sur le site de l'instance.
 3. Si tout est bon : **Changer la visibilité...** vers « Tout le monde ».
 

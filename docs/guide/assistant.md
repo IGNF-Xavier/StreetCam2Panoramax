@@ -24,6 +24,7 @@ L'icône **Panoramax GoPro** ouvre l'assistant. En haut : l'instance, l'état de
 | Vidéo(s) | un ou plusieurs `.MP4` | |
 | Trace GPX de secours | utilisée si le GPS de la caméra est mauvais | facultative |
 | Une image tous les | distance entre deux images | 5 m |
+| Caméra tournée | corrige le cap si la caméra ne regarde pas vers l'avant | vers l'avant |
 | Décalage trace/vidéo | positif = plus tard (options avancées) | 0 ms |
 | Écarter les images floues | tri après extraction (options avancées) | coché |
 | Vérifier le GPS | trace et compte rendu, sans l'outil externe | |
@@ -36,6 +37,7 @@ L'icône **Panoramax GoPro** ouvre l'assistant. En haut : l'instance, l'état de
 - **Voir sur la carte** : charge `track.geojson` et `images.geojson` du dossier.
 - **Écarter les images floues** : déplace les images floues dans `_flous` ; `sharpness.csv` donne le score de chacune.
   Rien n'est supprimé.
+- **Décrire les objets des photos...** : voir [Décrire les objets](#decrire-les-objets).
 - **Images prises autrement** : voir le [tutoriel photos + GPX](../tutoriels/images-et-gpx.md).
 
 ## Envoi
@@ -45,12 +47,46 @@ L'icône **Panoramax GoPro** ouvre l'assistant. En haut : l'instance, l'état de
 Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. La visibilité est réglée sur
 **Moi seul** par défaut. Une confirmation est demandée avant l'envoi.
 
+**Mode de déplacement** (à pied, à vélo, en voiture) et **Tags de la séquence** s'appliquent à toutes les images.
+
 | Visibilité | Qui voit les images |
 |---|---|
 | Par défaut | le réglage du compte ou de l'instance |
 | Moi seul | vous |
 | Utilisateurs connectés | les personnes connectées à l'instance |
 | Tout le monde | public |
+
+## Décrire les objets
+
+**Images → Décrire les objets des photos...** (avant l'envoi)
+
+1. Choisissez une famille et un objet (banc, lampadaire, passage piéton, arbre, commerce...), puis renseignez ses
+   champs : matériau, type, état... Les tags correspondants s'affichent sous le formulaire.
+2. Tracez un **cadre** autour de l'objet sur la photo, ou **Ajouter à toute la photo**.
+3. Pour un tronçon, sélectionnez ses points sur la carte puis **Ajouter aux points sélectionnés**.
+
+**Autres tags** accepte toute saisie `clé=valeur` ([syntaxe](https://docs.panoramax.fr/tags/)). La saisie est gardée dans
+`panoramax_tags.json`, à côté des images, et part avec elles.
+
+Les panneaux de signalisation ne sont pas proposés à cette étape : le serveur les détecte lui-même, les saisir avant
+l'envoi créerait des doublons. Ils se relisent après l'envoi.
+
+## Relire les objets
+
+**Mes envois → Relire les objets...** (après l'envoi)
+
+La fenêtre affiche les objets enregistrés sur le serveur, détections automatiques (`auto`) et saisies (`saisie`).
+
+| Bouton | Effet |
+|---|---|
+| Confirmer | note l'objet comme relu (sur votre poste) |
+| Corriger | remplace sa description par celle du formulaire, sur le même cadre |
+| Supprimer... | retire le cadre du serveur ; une nouvelle détection pourrait le recréer |
+| Photo suivante à relire | saute à la prochaine photo qui a des objets non relus |
+| Relire le serveur | actualise la liste |
+
+Pour un objet oublié, tracez son cadre : s'il recouvre un cadre de même nature, celui-ci est complété au lieu d'en créer
+un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.
 
 ## Mes envois
 

@@ -5,6 +5,7 @@ import json
 import os
 from typing import Callable, List, Optional
 
+from . import tags
 from .history import UploadHistory
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -115,13 +116,15 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
             json.dump({"api_url": client.base_url, "upload_set_id": us_id}, f)
         history.add(client.base_url, us_id, title, folder, len(files))
         log("Lot cree : %s" % us_id)
+    picture_tags = tags.load(folder)
     done = {x["file_name"] for x in client.list_files(us_id)}
     todo = [p for p in files if os.path.basename(p) not in done]
     log("%d deja envoyees, %d a envoyer" % (len(done), len(todo)))
     for i, path in enumerate(todo, 1):
         if should_cancel():
             raise Cancelled("Envoi interrompu : relancez pour reprendre.")
-        client.add_file(us_id, path)
+        entry = picture_tags.get(os.path.basename(path), {})
+        client.add_file(us_id, path, semantics=entry.get("semantics"), annotations=entry.get("annotations"))
         progress(i, len(todo))
     client.complete_upload_set(us_id)
     history.update(client.base_url, us_id, status="envoye")

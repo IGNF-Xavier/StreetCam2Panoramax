@@ -9,8 +9,9 @@ Sélectionnez une ligne, puis :
 
 | Bouton | Effet |
 |---|---|
-| Actualiser | relit la liste et l'état des lots |
+| Actualiser | relit toute la liste (inutile pour suivre un envoi : la liste se met à jour seule) |
 | Voir la séquence dans QGIS | charge les images telles qu'elles sont sur le serveur (1000 premières) |
+| Relire les objets... | confirmer, corriger ou supprimer les objets détectés ou saisis ([détail](assistant.md#relire-les-objets)) |
 | Changer la visibilité... | moi seul, connectés ou tout le monde ; rendre public demande une confirmation |
 | Supprimer le lot... | supprime le lot, ses images et ses séquences sur le serveur |
 

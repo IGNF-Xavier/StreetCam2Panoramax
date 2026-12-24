@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import List, Optional
 
+from . import tags
 from . import __version__
 from .auth import AuthError, FileTokenStore, login, login_with_token
 from .export import frames_geojson, quality_summary, track_geojson
@@ -265,7 +266,10 @@ def cmd_upload(args) -> int:
     _out("Visibilite : %s. Le flou des visages et plaques est applique par le serveur."
          % (args.visibility or "celle par defaut de votre compte/instance"))
     _confirm("Envoyer ?", args.yes)
-    semantics = [dict(zip(("key", "value"), s.split("=", 1))) for s in args.semantic]
+    try:
+        semantics = tags.sequence_tags(args.transport or "", "\n".join(args.semantic))
+    except ValueError as e:
+        raise SystemExit(str(e))
     title = args.title or os.path.basename(os.path.abspath(folder))
     try:
         us_id = service.upload_folder(
@@ -520,7 +524,8 @@ def build_parser() -> argparse.ArgumentParser:
     api_opts(s)
     s.add_argument("--title")
     s.add_argument("--visibility", choices=["anyone", "logged-only", "owner-only"])
-    s.add_argument("--semantic", action="append", default=[], metavar="CLE=VALEUR")
+    s.add_argument("--semantic", action="append", default=[], metavar="CLE=VALEUR", help="tag de la sequence")
+    s.add_argument("--transport", choices=tags.TRANSPORTS, help="mode de deplacement (tag transport)")
     s.add_argument("--wait", action="store_true", help="attendre la fin du traitement serveur")
     s.add_argument("--yes", action="store_true", help="ne pas demander de confirmation")
     s.set_defaults(func=cmd_upload)

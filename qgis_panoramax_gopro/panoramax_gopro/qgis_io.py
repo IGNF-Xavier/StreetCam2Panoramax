@@ -32,7 +32,7 @@ class QgisTransport(Transport):
         for k, v in headers.items():
             req.setRawHeader(k.encode("utf-8"), v.encode("utf-8"))
         try:
-            req.setAttribute(QNetworkRequest.RedirectPolicyAttribute, QNetworkRequest.NoLessSafeRedirectPolicy)
+            req.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute, QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
         except AttributeError:  # Qt6 : enumeration deplacee
             pass
         loop = QEventLoop()
@@ -49,7 +49,7 @@ class QgisTransport(Transport):
             if timed_out:
                 reply.abort()
                 raise OSError("delai depasse (%d s) : %s %s" % (timeout, method, url))
-            status = reply.attribute(QNetworkRequest.HttpStatusCodeAttribute)
+            status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
             if status is None:
                 raise OSError("reseau : %s" % reply.errorString())
             hdrs = {bytes(k).decode("utf-8", "replace").lower(): bytes(v).decode("utf-8", "replace")

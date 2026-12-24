@@ -16,8 +16,12 @@ class FuncTask(QgsTask):
     message = pyqtSignal(str)
     claim = pyqtSignal(str)  # adresse a ouvrir dans le navigateur (connexion)
 
-    def __init__(self, description: str, func: Callable, on_done: Callable, on_message: Callable = None):
-        super().__init__(description, QgsTask.CanCancel)
+    def __init__(self, description: str, func: Callable, on_done: Callable, on_message: Callable = None,
+                 silent: bool = False):
+        flags = QgsTask.Flag.CanCancel
+        if silent:  # suivi periodique : ni notification ni ligne dans le gestionnaire de taches
+            flags |= getattr(QgsTask, "Hidden", 0) | getattr(QgsTask, "Silent", 0)
+        super().__init__(description, flags)
         self._func, self._on_done = func, on_done
         self.result, self.error = None, None
         if on_message:

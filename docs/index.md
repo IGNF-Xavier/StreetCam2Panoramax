@@ -49,7 +49,7 @@ Liste des envois, visibilité, suppression, affichage des séquences.
 
 ## Ce dont vous avez besoin
 
-- QGIS 3.28 ou plus ;
+- QGIS 3.28 ou plus, y compris QGIS 4 ;
 - une vidéo GoPro (`.MP4`) **ou** un dossier de photos JPEG et, si elles ne sont pas positionnées, une trace GPX ;
 - un compte sur une instance Panoramax (IGN ou OpenStreetMap France) ;
 - pour les vidéos seulement : Python 3.10 ou plus, pour [l'outil d'extraction](installation.md#loutil-dextraction-vidéo).

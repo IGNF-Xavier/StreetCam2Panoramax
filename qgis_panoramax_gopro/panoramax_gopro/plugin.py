@@ -56,6 +56,7 @@ class PanoramaxGoproPlugin:
             self.action.deleteLater()
             self.action = None
         if self.dialog is not None:
+            self.dialog.shutdown()
             self.dialog.close()
             self.dialog = None
 

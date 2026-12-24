@@ -18,6 +18,7 @@ class FakeServer(Transport):
     def __init__(self):
         self.sets, self.cols, self.files, self.n = {}, {}, {}, 0
         self.filters = []
+        self.items = {}  # sequence -> photos (avec leurs cadres)
         self.reject_or_filter = False
 
     def _json(self, code, obj=None):
@@ -78,6 +79,31 @@ class FakeServer(Transport):
                 del self.sets[parts[2]]
                 return self._json(204)
             return self._json(200, us)
+        if parts[:2] == ["api", "annotations"] and len(parts) == 3:
+            for item in [i for items in self.items.values() for i in items]:
+                for a in item["properties"]["annotations"]:
+                    if a["id"] != parts[2]:
+                        continue
+                    for t in data.get("semantics", []):
+                        tag = {"key": t["key"], "value": t["value"]}
+                        if t["action"] == "delete":
+                            a["semantics"].remove(tag)
+                        else:
+                            a["semantics"].append(tag)
+                    if method == "DELETE" or not a["semantics"]:
+                        item["properties"]["annotations"].remove(a)
+                        return self._json(204)
+                    return self._json(200, a)
+            return self._json(404, {"message": "not found"})
+        if parts[:2] == ["api", "collections"] and len(parts) >= 4 and parts[3] == "items":
+            items = self.items.get(parts[2], [])
+            if len(parts) == 4:
+                return self._json(200, {"features": items})
+            item = next(i for i in items if i["id"] == parts[4])
+            self.n += 1
+            a = {"id": "AN%d" % self.n, "shape": data["shape"], "semantics": data["semantics"]}
+            item["properties"]["annotations"].append(a)
+            return self._json(200, a)
         if parts[:2] == ["api", "collections"] and len(parts) == 3:
             col = self.cols.get(parts[2])
             if col is None:
