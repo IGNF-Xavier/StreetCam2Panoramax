@@ -16,7 +16,7 @@
         <link rel="prev" href="../assistant/">
       
       
-        <link rel="next" href="../../depannage/">
+        <link rel="next" href="../modeles/">
       
       
         
@@ -454,6 +454,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tutoriels/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    En vidéo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tutoriels/video-vers-panoramax/" class="md-nav__link">
         
   
@@ -662,7 +690,7 @@
   <span class="md-ellipsis">
     
   
-    L'assistant, onglet par onglet
+    Le panneau, onglet par onglet
   
 
     
@@ -807,6 +835,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modeles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Les trois modèles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1194,9 +1250,9 @@
 
 
 <h1 id="gérer-ses-envois">Gérer ses envois<a class="headerlink" href="#gérer-ses-envois" title="Permanent link">&para;</a></h1>
-<p>Onglet <strong>4. Mes envois</strong>. La liste réunit les lots connus du serveur et le journal local de l'extension (qui retient
+<p>Onglet <strong>4. Suivi</strong>. La liste réunit les lots connus du serveur et le journal local de l'extension (qui retient
 le dossier d'origine).</p>
-<p><img alt="Liste des envois" src="../../images/mes-envois.png" /></p>
+<p><img alt="Onglet Suivi" src="../../images/mes-envois.png" /></p>
 <p>Sélectionnez une ligne, puis :</p>
 <table>
 <thead>
@@ -1207,24 +1263,24 @@ le dossier d'origine).</p>
 </thead>
 <tbody>
 <tr>
-<td>Actualiser</td>
-<td>relit toute la liste (inutile pour suivre un envoi : la liste se met à jour seule)</td>
-</tr>
-<tr>
-<td>Voir la séquence dans QGIS</td>
-<td>charge les images telles qu'elles sont sur le serveur (1000 premières)</td>
+<td>Voir les photos et publier</td>
+<td>charge les images telles qu'elles sont sur le serveur (1000 premières) et ouvre la fenêtre « Photos », d'où l'on publie</td>
 </tr>
 <tr>
 <td>Relire les objets...</td>
 <td>confirmer, corriger ou supprimer les objets détectés ou saisis (<a href="../assistant/#relire-les-objets">détail</a>)</td>
 </tr>
 <tr>
-<td>Changer la visibilité...</td>
+<td>Visibilité du lot...</td>
 <td>moi seul, connectés ou tout le monde ; rendre public demande une confirmation</td>
 </tr>
 <tr>
+<td>Actualiser</td>
+<td>relit toute la liste (inutile pour suivre un envoi : la liste se met à jour seule)</td>
+</tr>
+<tr>
 <td>Supprimer le lot...</td>
-<td>supprime le lot, ses images et ses séquences sur le serveur</td>
+<td>à l'écart des autres boutons : supprime le lot, ses images et ses séquences sur le serveur</td>
 </tr>
 </tbody>
 </table>
@@ -1235,12 +1291,12 @@ le dossier d'origine).</p>
 <h2 id="vérifier-avant-de-rendre-public">Vérifier avant de rendre public<a class="headerlink" href="#vérifier-avant-de-rendre-public" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Envoyez le lot en visibilité « moi seul ».</li>
-<li>Sélectionnez-le, puis <strong>Voir la séquence dans QGIS</strong>, et faites défiler les photos : ce sont les images du serveur,
+<li>Sélectionnez-le, puis <strong>Voir les photos et publier</strong>, et faites défiler les photos : ce sont les images du serveur,
    telles que le public les verrait. Contrôlez en particulier le floutage.</li>
-<li>Dans le panneau des photos, <strong>Rendre public...</strong>, puis confirmez (ou <strong>Changer la visibilité...</strong> dans « Mes envois »).</li>
+<li>Onglet <strong>Tri et publication</strong> de la fenêtre, <strong>Rendre public...</strong>, puis confirmez (ou <strong>Visibilité du lot...</strong> dans « Suivi »).</li>
 </ol>
 <h3 id="une-photo-une-sélection-ou-tout-le-lot">Une photo, une sélection ou tout le lot<a class="headerlink" href="#une-photo-une-sélection-ou-tout-le-lot" title="Permanent link">&para;</a></h3>
-<p>Sous la photo, choisissez la portée puis <strong>Rendre public...</strong> ou <strong>Retirer du public...</strong> :</p>
+<p>Dans l'onglet <strong>Tri et publication</strong>, choisissez la portée puis <strong>Rendre public...</strong> ou <strong>Retirer du public...</strong> :</p>
 <table>
 <thead>
 <tr>
@@ -1266,8 +1322,7 @@ le dossier d'origine).</p>
 <p>Quand le lot n'est pas encore public, publier une partie de ses photos <strong>masque d'abord les autres</strong> (visibles de
 vous seul), puis publie le lot. Si ce masquage échoue, rien n'est publié.</p>
 <h2 id="images-refusées">Images refusées<a class="headerlink" href="#images-refusées" title="Permanent link">&para;</a></h2>
-<p>Quand l'état d'un lot indique des erreurs, sélectionnez sa ligne : le motif de chaque image refusée s'affiche sous la
-liste, par exemple une image déjà envoyée dans un envoi précédent.</p>
+<p>Les motifs de refus s'affichent sous la liste. Sélectionnez une ligne pour avoir le détail de chaque image, par exemple une image déjà envoyée dans un envoi précédent.</p>
 <h2 id="après-lenvoi">Après l'envoi<a class="headerlink" href="#après-lenvoi" title="Permanent link">&para;</a></h2>
 <p>Le serveur traite les images (dont le floutage des visages et des plaques) avant qu'elles soient consultables.
 Actualisez la liste pour suivre l'état.</p>
@@ -1308,7 +1363,7 @@ Actualisez la liste pour suivre l'état.</p>
       <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
         
           
-          <a href="../assistant/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: L&#39;assistant, onglet par onglet">
+          <a href="../assistant/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: Le panneau, onglet par onglet">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1318,20 +1373,20 @@ Actualisez la liste pour suivre l'état.</p>
                 Précédent
               </span>
               <div class="md-ellipsis">
-                L'assistant, onglet par onglet
+                Le panneau, onglet par onglet
               </div>
             </div>
           </a>
         
         
           
-          <a href="../../depannage/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Dépannage">
+          <a href="../modeles/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Les trois modèles">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Suivant
               </span>
               <div class="md-ellipsis">
-                Dépannage
+                Les trois modèles
               </div>
             </div>
             <div class="md-footer__button md-icon">

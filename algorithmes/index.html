@@ -454,6 +454,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tutoriels/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    En vidéo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tutoriels/video-vers-panoramax/" class="md-nav__link">
         
   
@@ -662,7 +690,7 @@
   <span class="md-ellipsis">
     
   
-    L'assistant, onglet par onglet
+    Le panneau, onglet par onglet
   
 
     
@@ -691,6 +719,34 @@
     
   
     Gérer ses envois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/modeles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Les trois modèles
   
 
     
@@ -1139,7 +1195,7 @@
 
 <h1 id="algorithmes-processing">Algorithmes Processing<a class="headerlink" href="#algorithmes-processing" title="Permanent link">&para;</a></h1>
 <p>Fournisseur <strong>StreetCam2Panoramax</strong> (<code>streetcam2panoramax</code>). Les algorithmes sont disponibles dans la boîte à outils, le
-modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assistant les utilise aussi.</p>
+modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assistant s'appuie sur eux.</p>
 <p>Paramètres communs aux algorithmes qui parlent au serveur : <code>INSTANCE</code> (<code>ign</code>, <code>osm-fr</code> ou URL) et, en paramètre avancé,
 <code>TOKEN</code> (sinon : le jeton enregistré dans QGIS).</p>
 <table>
@@ -1167,8 +1223,26 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <tr>
 <td><code>extract_video</code></td>
 <td>extraire des images (outil externe)</td>
-<td><code>VIDEOS</code>, <code>GPX</code>, <code>EVERY</code> (5 m), <code>OFFSET_MS</code>, <code>HEADING_OFFSET</code>, <code>MAX_DOP</code>, <code>START</code>, <code>BLUR_FILTER</code>, <code>PYTHON</code>, <code>OUTPUT_FOLDER</code></td>
+<td><code>VIDEOS</code>, <code>GPX</code>, <code>EVERY</code> (5 m), <code>OFFSET_MS</code>, <code>HEADING_OFFSET</code>, <code>MAX_DOP</code>, <code>START</code>, <code>BLUR_FILTER</code>, <code>TRIM_START</code>, <code>TRIM_END</code>, <code>MAKE</code>, <code>MODEL</code>, <code>PYTHON</code>, <code>OUTPUT_FOLDER</code></td>
 <td>dossier, <code>IMAGES</code> (points), <code>COUNT</code></td>
+</tr>
+<tr>
+<td><code>sync_offset</code></td>
+<td>caler une trace : où une image a-t-elle été prise ?</td>
+<td><code>GPX</code>, <code>TIME</code> (UTC), <code>POINT</code>, <code>OFFSET_MS</code></td>
+<td><code>NEW_OFFSET_MS</code></td>
+</tr>
+<tr>
+<td><code>remove_photos</code></td>
+<td>retirer des photos de l'envoi, ou les remettre</td>
+<td><code>FOLDER</code>, <code>FILES</code> (séparés par <code>;</code>), <code>START_M</code>, <code>END_M</code>, <code>RESTORE</code></td>
+<td><code>COUNT</code>, <code>FILES_MOVED</code>, dossier</td>
+</tr>
+<tr>
+<td><code>add_coverage</code></td>
+<td>afficher la couverture Panoramax</td>
+<td><code>INSTANCE</code></td>
+<td><code>URL</code></td>
 </tr>
 <tr>
 <td><code>tag_pictures</code></td>
@@ -1263,7 +1337,7 @@ défaut et ne publient jamais : la publication reste une action séparée.</p>
 <tbody>
 <tr>
 <td><code>video_vers_panoramax</code></td>
-<td>extraire, envoyer, attendre le serveur, charger la séquence</td>
+<td>extraire (départ et arrivée coupés au choix), envoyer, attendre le serveur, charger la séquence</td>
 </tr>
 <tr>
 <td><code>photos_gpx_vers_panoramax</code></td>
@@ -1278,6 +1352,8 @@ défaut et ne publient jamais : la publication reste une action séparée.</p>
 <p>Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, <em>Exécuter comme processus de lot</em>. Pour les
 adapter, ouvrez le fichier <code>.model3</code> (dossier <code>models</code> de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de les lancer.</p>
+<p>Les trois fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
+<p>Schémas et paramètres : <a href="../guide/modeles/">les trois modèles</a>.</p>
 <h2 id="exemple-avec-la-console-python-de-qgis">Exemple avec la console Python de QGIS<a class="headerlink" href="#exemple-avec-la-console-python-de-qgis" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">processing</span>
 
