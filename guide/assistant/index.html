@@ -731,6 +731,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#décrire-les-objets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Décrire les objets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relire-les-objets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relire les objets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mes-envois" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1118,6 +1140,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#décrire-les-objets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Décrire les objets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#relire-les-objets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relire les objets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mes-envois" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1215,6 +1259,11 @@
 <td>5 m</td>
 </tr>
 <tr>
+<td>Caméra tournée</td>
+<td>corrige le cap si la caméra ne regarde pas vers l'avant</td>
+<td>vers l'avant</td>
+</tr>
+<tr>
 <td>Décalage trace/vidéo</td>
 <td>positif = plus tard (options avancées)</td>
 <td>0 ms</td>
@@ -1242,12 +1291,14 @@
 <li><strong>Voir sur la carte</strong> : charge <code>track.geojson</code> et <code>images.geojson</code> du dossier.</li>
 <li><strong>Écarter les images floues</strong> : déplace les images floues dans <code>_flous</code> ; <code>sharpness.csv</code> donne le score de chacune.
   Rien n'est supprimé.</li>
+<li><strong>Décrire les objets des photos...</strong> : voir <a href="#decrire-les-objets">Décrire les objets</a>.</li>
 <li><strong>Images prises autrement</strong> : voir le <a href="../../tutoriels/images-et-gpx/">tutoriel photos + GPX</a>.</li>
 </ul>
 <h2 id="envoi">Envoi<a class="headerlink" href="#envoi" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Envoi" src="../../images/envoi.png" /></p>
 <p>Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. La visibilité est réglée sur
 <strong>Moi seul</strong> par défaut. Une confirmation est demandée avant l'envoi.</p>
+<p><strong>Mode de déplacement</strong> (à pied, à vélo, en voiture) et <strong>Tags de la séquence</strong> s'appliquent à toutes les images.</p>
 <table>
 <thead>
 <tr>
@@ -1274,6 +1325,53 @@
 </tr>
 </tbody>
 </table>
+<h2 id="décrire-les-objets">Décrire les objets<a class="headerlink" href="#décrire-les-objets" title="Permanent link">&para;</a></h2>
+<p><strong>Images → Décrire les objets des photos...</strong> (avant l'envoi)</p>
+<ol>
+<li>Choisissez une famille et un objet (banc, lampadaire, passage piéton, arbre, commerce...), puis renseignez ses
+   champs : matériau, type, état... Les tags correspondants s'affichent sous le formulaire.</li>
+<li>Tracez un <strong>cadre</strong> autour de l'objet sur la photo, ou <strong>Ajouter à toute la photo</strong>.</li>
+<li>Pour un tronçon, sélectionnez ses points sur la carte puis <strong>Ajouter aux points sélectionnés</strong>.</li>
+</ol>
+<p><strong>Autres tags</strong> accepte toute saisie <code>clé=valeur</code> (<a href="https://docs.panoramax.fr/tags/">syntaxe</a>). La saisie est gardée dans
+<code>panoramax_tags.json</code>, à côté des images, et part avec elles.</p>
+<p>Les panneaux de signalisation ne sont pas proposés à cette étape : le serveur les détecte lui-même, les saisir avant
+l'envoi créerait des doublons. Ils se relisent après l'envoi.</p>
+<h2 id="relire-les-objets">Relire les objets<a class="headerlink" href="#relire-les-objets" title="Permanent link">&para;</a></h2>
+<p><strong>Mes envois → Relire les objets...</strong> (après l'envoi)</p>
+<p>La fenêtre affiche les objets enregistrés sur le serveur, détections automatiques (<code>auto</code>) et saisies (<code>saisie</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Bouton</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmer</td>
+<td>note l'objet comme relu (sur votre poste)</td>
+</tr>
+<tr>
+<td>Corriger</td>
+<td>remplace sa description par celle du formulaire, sur le même cadre</td>
+</tr>
+<tr>
+<td>Supprimer...</td>
+<td>retire le cadre du serveur ; une nouvelle détection pourrait le recréer</td>
+</tr>
+<tr>
+<td>Photo suivante à relire</td>
+<td>saute à la prochaine photo qui a des objets non relus</td>
+</tr>
+<tr>
+<td>Relire le serveur</td>
+<td>actualise la liste</td>
+</tr>
+</tbody>
+</table>
+<p>Pour un objet oublié, tracez son cadre : s'il recouvre un cadre de même nature, celui-ci est complété au lieu d'en créer
+un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.</p>
 <h2 id="mes-envois">Mes envois<a class="headerlink" href="#mes-envois" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Mes envois" src="../../images/mes-envois.png" /></p>
 <p>Voir <a href="../envois/">Gérer ses envois</a>.</p>

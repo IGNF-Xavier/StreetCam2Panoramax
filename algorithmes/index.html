@@ -1117,8 +1117,14 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <tr>
 <td><code>extract_video</code></td>
 <td>extraire des images (outil externe)</td>
-<td><code>VIDEOS</code>, <code>GPX</code>, <code>EVERY</code> (5 m), <code>OFFSET_MS</code>, <code>BLUR_FILTER</code>, <code>PYTHON</code>, <code>OUTPUT_FOLDER</code></td>
+<td><code>VIDEOS</code>, <code>GPX</code>, <code>EVERY</code> (5 m), <code>OFFSET_MS</code>, <code>HEADING_OFFSET</code>, <code>BLUR_FILTER</code>, <code>PYTHON</code>, <code>OUTPUT_FOLDER</code></td>
 <td>dossier, <code>IMAGES</code> (points), <code>COUNT</code></td>
+</tr>
+<tr>
+<td><code>tag_pictures</code></td>
+<td>ajouter des tags à des photos</td>
+<td><code>FOLDER</code>, <code>FILES</code> (noms ou <code>*</code>), <code>TAGS</code>, <code>CLEAR</code></td>
+<td><code>COUNT</code></td>
 </tr>
 <tr>
 <td><code>filter_blur</code></td>
@@ -1135,7 +1141,7 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <tr>
 <td><code>upload</code></td>
 <td>envoyer un dossier de JPEG</td>
-<td><code>FOLDER</code>, <code>TITLE</code>, <code>VISIBILITY</code> (0 défaut, 1 moi seul, 2 connectés, 3 public)</td>
+<td><code>FOLDER</code>, <code>TITLE</code>, <code>VISIBILITY</code> (0 défaut, 1 moi seul, 2 connectés, 3 public), <code>TRANSPORT</code>, <code>TAGS</code></td>
 <td><code>UPLOAD_SET</code></td>
 </tr>
 <tr>
@@ -1143,6 +1149,18 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <td>lister ses envois</td>
 <td></td>
 <td><code>OUTPUT</code> (table)</td>
+</tr>
+<tr>
+<td><code>list_objects</code></td>
+<td>lister les objets d'un envoi sur le serveur</td>
+<td><code>UPLOAD_SET</code></td>
+<td><code>OUTPUT</code> (points), <code>COUNT</code></td>
+</tr>
+<tr>
+<td><code>edit_object</code></td>
+<td>ajouter, corriger ou supprimer un objet</td>
+<td><code>ACTION</code>, <code>COLLECTION</code>, <code>PICTURE</code>, <code>ANNOTATION</code>, <code>SHAPE</code>, <code>TAGS</code>, <code>CONFIRM</code></td>
+<td><code>MESSAGE</code></td>
 </tr>
 <tr>
 <td><code>set_visibility</code></td>
