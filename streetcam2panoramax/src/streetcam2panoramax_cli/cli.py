@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import List, Optional
 
+from .curation import trim_ends
 from . import tags
 from . import __version__
 from .auth import AuthError, FileTokenStore, login, login_with_token
@@ -68,20 +69,20 @@ def cmd_inspect(args) -> int:
         for note in r.notes:
             _out("  - " + note)
         if r.source == "camera":
-            _out("  echantillons : %d, utilisables : %d (%.1f %%)" % (q["samples"], q["kept"], q["kept_pct"]))
+            _out("  échantillons : %d, utilisables : %d (%.1f %%)" % (q["samples"], q["kept"], q["kept_pct"]))
         else:
-            _out("  points GPX dans la video : %d (%d apres interpolation)" % (q["samples"], q["kept"]))
+            _out("  points GPX dans la vidéo : %d (%d après interpolation)" % (q["samples"], q["kept"]))
         _out("  distance parcourue : %.0f m" % q["length_m"])
         if q["start_utc"]:
-            _out("  de %s a %s (UTC)" % (q["start_utc"], q["end_utc"]))
+            _out("  de %s à %s (UTC)" % (q["start_utc"], q["end_utc"]))
         if r.source == "camera" and q["kept_pct"] < 80:
             _out("  ATTENTION : moins de 80 % de points utilisables, trace peu fiable.")
         if r.source == "GPX" and r.why:
-            _out("  (GPS camera ecarte : " + r.why.split("\n")[0].rstrip(":") + ")")
+            _out("  (GPS caméra écarte : " + r.why.split("\n")[0].rstrip(":") + ")")
         if args.geojson:
             with open(args.geojson, "w", encoding="utf-8") as f:
                 json.dump(track_geojson(r.points, os.path.basename(video)), f)
-            _out("  trace ecrite : %s" % args.geojson)
+            _out("  trace écrite : %s" % args.geojson)
     return rc
 
 
@@ -103,11 +104,15 @@ def cmd_extract(args) -> int:
         pts, device = r.points, r.device
         for note in r.notes:
             _out("  - " + note)
+        if args.trim_start or args.trim_end:
+            pts = trim_ends(pts, args.trim_start, args.trim_end)
+            _out("  - départ et arrivée coupes (%g m, %g m) : %d points gardes"
+                 % (args.trim_start, args.trim_end, len(pts)))
         plans = select_frames(pts, every_m=args.every, min_speed=args.min_speed)
-        _out("%s : trace %s, %d points, %d images prevues (1 tous les %g m)"
+        _out("%s : trace %s, %d points, %d images prévues (1 tous les %g m)"
              % (os.path.basename(video), r.source, len(pts), len(plans), args.every))
         if not plans:
-            raise SystemExit("%s : aucune image prevue (immobile ? essayez --min-speed 0.2)." % os.path.basename(video))
+            raise SystemExit("%s : aucune image prévue (immobile ? essayez --min-speed 0.2)." % os.path.basename(video))
         all_kept.extend(pts)
         if args.dry_run:
             all_items.extend((p, "plan_%06d.jpg" % (index + i)) for i, p in enumerate(plans))
@@ -120,7 +125,8 @@ def cmd_extract(args) -> int:
                 _out("  %d / %d images" % (done, total))
 
         written = extract_frames(video, plans, args.output, start_index=index, quality=args.quality,
-                                 make=r.make, model=args.model or (device.replace("GoPro", "").strip() if r.make else ""),
+                                 make=args.make or r.make,
+                                 model=args.model or (device.replace("GoPro", "").strip() if r.make else ""),
                                  heading_offset=args.heading_offset, progress=progress)
         index += len(written)
         all_items.extend(written)
@@ -129,7 +135,7 @@ def cmd_extract(args) -> int:
     with open(os.path.join(args.output, "images.geojson"), "w", encoding="utf-8") as f:
         json.dump(frames_geojson(all_items), f)
     _out("%s %d images. Couches QGIS : track.geojson et images.geojson dans %s"
-         % ("Prevu :" if args.dry_run else "Ecrit :", len(all_items), args.output))
+         % ("Prévu :" if args.dry_run else "Écrit :", len(all_items), args.output))
     if not args.dry_run and not args.no_blur_filter and all_items:
         _filter_folder(args.output, args.blur_ratio, args.min_sharpness, 7, apply=True)
     return 0
@@ -153,10 +159,10 @@ def cmd_geotag(args) -> int:
         raise SystemExit(str(e))
     for n in res.notes:
         _out("  - " + n)
-    _out("Images : %d. Geotaguees : %d, deja positionnees : %d, hors de la trace : %d, sans heure : %d."
+    _out("Images : %d. Géotaguées : %d, déjà positionnées : %d, hors de la trace : %d, sans heure : %d."
          % (res.total, len(res.tagged), len(res.already_gps), len(res.outside_track), len(res.no_time)))
     if res.outside_track:
-        _out("  Hors trace (verifiez --tz et --clock-offset) : %s%s" % (", ".join(res.outside_track[:5]),
+        _out("  Hors trace (vérifiez --tz et --clock-offset) : %s%s" % (", ".join(res.outside_track[:5]),
                                                                        " ..." if len(res.outside_track) > 5 else ""))
     if res.tagged:
         with open(os.path.join(out, "images.geojson"), "w", encoding="utf-8") as f:
@@ -164,7 +170,7 @@ def cmd_geotag(args) -> int:
         with open(os.path.join(out, "track.geojson"), "w", encoding="utf-8") as f:
             json.dump(track_geojson([p for p in points if res.tagged[0][0].point.utc.timestamp() - 600 <= p.t
                                      <= res.tagged[-1][0].point.utc.timestamp() + 600], "trace"), f)
-    _out("Copies ecrites dans %s (originaux intacts). Ensuite : upload \"%s\"" % (out, out))
+    _out("Copies écrites dans %s (originaux intacts). Ensuite : upload \"%s\"" % (out, out))
     return 0 if res.tagged or res.already_gps else 1
 
 
@@ -186,13 +192,13 @@ def _filter_folder(folder: str, ratio: float, min_score: float, window: int, app
     if not service.jpeg_files(folder):
         raise SystemExit("Aucun JPEG dans %s." % folder)
     res = service.filter_folder(folder, ratio, min_score, window, apply,
-                                progress=lambda i, n: _out("  nettete mesuree : %d / %d" % (i, n)) if i % 100 == 0 else None)
+                                progress=lambda i, n: _out("  netteté mesurée : %d / %d" % (i, n)) if i % 100 == 0 else None)
     n, bad = res["total"], res["rejected"]
-    _out("Nettete : %d images, %d jugees floues (%.0f %%). Detail : %s" % (n, len(bad), 100.0 * len(bad) / n, SHARPNESS_CSV))
+    _out("Netteté : %d images, %d jugées floues (%.0f %%). Détail : %s" % (n, len(bad), 100.0 * len(bad) / n, SHARPNESS_CSV))
     if not apply:
-        _out("Simulation : rien n'a ete deplace (relancez sans --dry-run).")
+        _out("Simulation : rien n'a été déplacé (relancez sans --dry-run).")
     elif bad:
-        _out("Images floues deplacees dans %s (remettez-en dans le dossier pour les envoyer quand meme)." % REJECT_DIR)
+        _out("Images floues déplacées dans %s (remettez-en dans le dossier pour les envoyer quand même)." % REJECT_DIR)
     return 0
 
 
@@ -217,7 +223,7 @@ def cmd_login(args) -> int:
         if args.token:
             user = login_with_token(client, store, args.token)
         else:
-            _out("Ouverture du navigateur pour valider la connexion a %s ..." % client.base_url)
+            _out("Ouverture du navigateur pour valider la connexion à %s ..." % client.base_url)
 
             def open_browser(url):
                 _out("Si rien ne s'ouvre, allez sur : %s" % url)
@@ -226,21 +232,21 @@ def cmd_login(args) -> int:
             user = login(client, store, open_browser,
                          on_wait=lambda s: None if int(s) % 20 else _out("  en attente de la validation (%d s)..." % s))
     except (AuthError, ApiError) as e:
-        raise SystemExit("Echec de la connexion : %s" % e)
-    _out("Connecte en tant que %s." % user.get("name", "?"))
+        raise SystemExit("Échec de la connexion : %s" % e)
+    _out("Connecté en tant que %s." % user.get("name", "?"))
     return 0
 
 
 def cmd_logout(args) -> int:
     FileTokenStore().delete(normalize_url(args.api_url))
-    _out("Jeton local supprime (il reste valide cote serveur tant qu'il n'est pas revoque sur votre profil).")
+    _out("Jeton local supprimé (il reste valide côté serveur tant qu'il n'est pas revoque sur votre profil).")
     return 0
 
 
 def cmd_whoami(args) -> int:
     client = _client(args)
     if not client.token:
-        raise SystemExit("Non connecte : lancez `login`.")
+        raise SystemExit("Non connecté : lancez `login`.")
     try:
         me = client.me()
     except ApiError as e:
@@ -258,15 +264,15 @@ def cmd_upload(args) -> int:
         raise SystemExit("Aucun JPEG dans %s." % folder)
     client = _client(args)
     if not client.token:
-        raise SystemExit("Non connecte : lancez `login --api-url %s` d'abord." % args.api_url)
+        raise SystemExit("Non connecté : lancez `login --api-url %s` d'abord." % args.api_url)
     licence = licence_for(client.base_url)
     _out("Instance : %s" % client.base_url)
     _out("Images : %d (dans %s)" % (len(files), folder))
     if not os.path.exists(os.path.join(folder, SHARPNESS_CSV)):
-        _out("Note : nettete non verifiee (pas de %s) ; `filter %s` ecarte les images floues." % (SHARPNESS_CSV, folder))
-    _out("Licence appliquee par l'instance : %s" % (licence or "inconnue - verifiez les conditions du site"))
-    _out("Visibilite : %s. Le flou des visages et plaques est applique par le serveur."
-         % (args.visibility or "celle par defaut de votre compte/instance"))
+        _out("Note : netteté non vérifiée (pas de %s) ; `filter %s` écarte les images floues." % (SHARPNESS_CSV, folder))
+    _out("Licence appliquée par l'instance : %s" % (licence or "inconnue - vérifiez les conditions du site"))
+    _out("Visibilité : %s. Le flou des visages et plaques est appliqué par le serveur."
+         % (args.visibility or "celle par défaut de votre compte/instance"))
     _confirm("Envoyer ?", args.yes)
     try:
         semantics = tags.sequence_tags(args.transport or "", "\n".join(args.semantic))
@@ -279,10 +285,10 @@ def cmd_upload(args) -> int:
             log=_out, progress=lambda i, n: _out("  %d / %d" % (i, n)) if i % 10 == 0 or i == n else None)
         _out("Envoi termine. Traitement par le serveur...")
         if args.wait:
-            st = client.wait_ready(us_id, on_status=lambda s: _out("  pret : %s, %s" % (s.get("ready"), s.get("items_status"))))
+            st = client.wait_ready(us_id, on_status=lambda s: _out("  prêt : %s, %s" % (s.get("ready"), s.get("items_status"))))
             _out("Termine." if st.get("ready") else "Traitement encore en cours : suivez avec `status %s`." % us_id)
     except ApiError as e:
-        raise SystemExit("Erreur API : %s (relancez la meme commande pour reprendre)." % e)
+        raise SystemExit("Erreur API : %s (relancez la même commande pour reprendre)." % e)
     _out("Suivi : python -m streetcam2panoramax_cli status %s --api-url %s" % (us_id, args.api_url))
     return 0
 
@@ -294,9 +300,9 @@ def cmd_status(args) -> int:
     except ApiError as e:
         raise SystemExit("Erreur API : %s" % e)
     _out("Lot %s : pret=%s, images=%s" % (st.get("id"), st.get("ready"), st.get("nb_items")))
-    _out("Etats : %s" % json.dumps(st.get("items_status"), ensure_ascii=False))
+    _out("États : %s" % json.dumps(st.get("items_status"), ensure_ascii=False))
     for c in st.get("associated_collections", []):
-        _out("Sequence : %s/api/collections/%s (%s images)" % (client.base_url, c.get("id"), c.get("nb_items")))
+        _out("Séquence : %s/api/collections/%s (%s images)" % (client.base_url, c.get("id"), c.get("nb_items")))
     return 0
 
 
@@ -318,7 +324,7 @@ def _confirm(question: str, yes: bool) -> None:
 def _need_token(args) -> PanoramaxClient:
     client = _client(args)
     if not client.token:
-        raise SystemExit("Non connecte : lancez `login --api-url %s` d'abord." % args.api_url)
+        raise SystemExit("Non connecté : lancez `login --api-url %s` d'abord." % args.api_url)
     return client
 
 
@@ -335,11 +341,11 @@ def cmd_list(args) -> int:
     if not rows:
         _out("Aucun envoi.")
         return 0
-    _out("%-36s  %-16s  %-22s  %6s  %-18s  %s" % ("ID du lot", "Cree (UTC)", "Titre", "Images", "Etat", "Visibilite"))
+    _out("%-36s  %-16s  %-22s  %6s  %-18s  %s" % ("ID du lot", "Créé (UTC)", "Titre", "Images", "État", "Visibilité"))
     for r in rows:
         _out("%-36s  %-16s  %-22s  %6s  %-18s  %s" % (r["id"], r["cree"], r["titre"][:22], r["images"], r["etat"], r["visibilite"]))
     _out("")
-    _out("Details : show <id>   Visibilite : visibility <id> <valeur>   Suppression : delete <id>")
+    _out("Détails : show <id>   Visibilité : visibility <id> <valeur>   Suppression : delete <id>")
     return 0
 
 
@@ -351,29 +357,29 @@ def cmd_show(args) -> int:
         raise SystemExit("Lot introuvable ou inaccessible : %s" % e)
     _out("Lot : %s" % us.get("id"))
     _out("Titre : %s" % us.get("title"))
-    _out("Cree le : %s" % us.get("created_at"))
-    _out("Etat : %s (images : %s, visibilite : %s)" % (_state_label(us), us.get("nb_items"), us.get("visibility") or "defaut"))
+    _out("Créé le : %s" % us.get("created_at"))
+    _out("État : %s (images : %s, visibilité : %s)" % (_state_label(us), us.get("nb_items"), us.get("visibility") or "defaut"))
     _out("Statuts des images : %s" % json.dumps(us.get("items_status"), ensure_ascii=False))
     loc = UploadHistory().find(client.base_url, us.get("id", ""))
     if loc:
         _out("Dossier source : %s" % loc.get("folder"))
     for c in us.get("associated_collections") or []:
-        _out("Sequence : %s  (%s images)  %s/api/collections/%s" % (c.get("id"), c.get("nb_items"), client.base_url, c.get("id")))
+        _out("Séquence : %s  (%s images)  %s/api/collections/%s" % (c.get("id"), c.get("nb_items"), client.base_url, c.get("id")))
     try:
         rejected = [f for f in client.list_files(us["id"]) if f.get("rejected")]
     except ApiError:
         rejected = []
     if rejected:
-        _out("Images refusees : %d" % len(rejected))
+        _out("Images refusées : %d" % len(rejected))
         for f in rejected[:10]:
             r = f["rejected"]
             _out("  %s : %s (%s)" % (f.get("file_name"), r.get("message") or r.get("reason"), r.get("severity")))
     _out("")
     _out("Actions possibles :")
     _out("  visibility %s anyone|logged-only|owner-only" % us.get("id"))
-    _out("  delete %s            (supprime le lot, ses images et ses sequences)" % us.get("id"))
+    _out("  delete %s            (supprime le lot, ses images et ses séquences)" % us.get("id"))
     for c in us.get("associated_collections") or []:
-        _out("  delete-sequence %s   (supprime seulement cette sequence)" % c.get("id"))
+        _out("  delete-sequence %s   (supprime seulement cette séquence)" % c.get("id"))
     return 0
 
 
@@ -390,8 +396,8 @@ def cmd_visibility(args) -> int:
         for c in us.get("associated_collections") or []:
             client.patch_collection(c["id"], visibility=args.visibility)
     except ApiError as e:
-        raise SystemExit("Modification refusee : %s" % e)
-    _out("Visibilite : %s (lot et %d sequence(s))." % (args.visibility, len(us.get("associated_collections") or [])))
+        raise SystemExit("Modification refusée : %s" % e)
+    _out("Visibilité : %s (lot et %d séquence(s))." % (args.visibility, len(us.get("associated_collections") or [])))
     return 0
 
 
@@ -417,14 +423,14 @@ def cmd_delete(args) -> int:
     except ApiError as e:
         raise SystemExit("Lot introuvable ou inaccessible : %s" % e)
     cols = us.get("associated_collections") or []
-    _out("Lot : %s  \"%s\"  (%s images, %d sequence(s))" % (us.get("id"), us.get("title"), us.get("nb_items"), len(cols)))
-    _confirm("Supprimer DEFINITIVEMENT ce lot, ses images et ses sequences sur %s ? (irreversible)" % client.base_url, args.yes)
+    _out("Lot : %s  \"%s\"  (%s images, %d séquence(s))" % (us.get("id"), us.get("title"), us.get("nb_items"), len(cols)))
+    _confirm("Supprimer DÉFINITIVEMENT ce lot, ses images et ses séquences sur %s ? (irréversible)" % client.base_url, args.yes)
     try:
         client.delete_upload_set(us["id"])
     except ApiError as e:
-        raise SystemExit("Suppression refusee : %s" % e)
+        raise SystemExit("Suppression refusée : %s" % e)
     _forget_local_state(UploadHistory(), client.base_url, us["id"])
-    _out("Lot supprime. Les images disparaissent de la carte ; l'effacement definitif des fichiers est asynchrone.")
+    _out("Lot supprime. Les images disparaissent de la carte ; l'effacement définitif des fichiers est asynchrone.")
     return 0
 
 
@@ -433,83 +439,86 @@ def cmd_delete_sequence(args) -> int:
     try:
         col = client.get_collection(args.collection_id)
     except ApiError as e:
-        raise SystemExit("Sequence introuvable ou inaccessible : %s" % e)
+        raise SystemExit("Séquence introuvable ou inaccessible : %s" % e)
     n = (col.get("stats:items") or {}).get("count", "?")
-    _out("Sequence : %s  \"%s\"  (%s images)" % (args.collection_id, col.get("title"), n))
-    _confirm("Supprimer DEFINITIVEMENT cette sequence et ses images sur %s ? (irreversible)" % client.base_url, args.yes)
+    _out("Séquence : %s  \"%s\"  (%s images)" % (args.collection_id, col.get("title"), n))
+    _confirm("Supprimer DÉFINITIVEMENT cette séquence et ses images sur %s ? (irréversible)" % client.base_url, args.yes)
     try:
         client.delete_collection(args.collection_id)
     except ApiError as e:
-        raise SystemExit("Suppression refusee : %s" % e)
-    _out("Sequence supprimee (images masquees tout de suite, effacees ensuite).")
+        raise SystemExit("Suppression refusée : %s" % e)
+    _out("Séquence supprimée (images masquées tout de suite, effacées ensuite).")
     return 0
 
 
 # --------------------------------------------------------------------- main --
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="streetcam2panoramax", description="Videos GoPro -> images geolocalisees -> Panoramax")
+    p = argparse.ArgumentParser(prog="streetcam2panoramax", description="Vidéos GoPro -> images géolocalisées -> Panoramax")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def track_opts(sp):
-        sp.add_argument("--max-dop", type=float, default=5.0, help="DOP maximal accepte (defaut 5)")
+        sp.add_argument("--max-dop", type=float, default=5.0, help="DOP maximal accepte (défaut 5)")
         sp.add_argument("--offset-ms", type=float, default=0.0,
-                        help="decale la trace dans la video, en ms (positif = plus tard ; defaut 0)")
-        sp.add_argument("--gpx", help="trace GPX de secours (ex. telephone), utilisee si le GPS camera est mauvais")
+                        help="décale la trace dans la vidéo, en ms (positif = plus tard ; défaut 0)")
+        sp.add_argument("--gpx", help="trace GPX de secours (ex. téléphone), utilisée si le GPS caméra est mauvais")
         sp.add_argument("--gps-source", choices=["auto", "camera", "gpx"], default="auto",
-                        help="auto : camera si >= 80 %% de points valides, sinon le GPX (defaut) ; "
-                             "gpx : forcer le GPX ; camera : ignorer le GPX")
-        sp.add_argument("--start", help="heure UTC de debut de la video pour caler le GPX "
-                                        "(defaut : deduite de l'horloge de la camera)")
+                        help="auto : caméra si >= 80 %% de points valides, sinon le GPX (défaut) ; "
+                             "gpx : forcer le GPX ; caméra : ignorer le GPX")
+        sp.add_argument("--start", help="heure UTC de début de la vidéo pour caler le GPX "
+                                        "(défaut : déduite de l'horloge de la caméra)")
 
-    s = sub.add_parser("inspect", help="verifier la telemetrie GPS d'une ou plusieurs videos")
+    s = sub.add_parser("inspect", help="vérifier la télémétrie GPS d'une ou plusieurs vidéos")
     s.add_argument("videos", nargs="+")
-    s.add_argument("--geojson", help="ecrire la trace en GeoJSON")
+    s.add_argument("--geojson", help="écrire la trace en GeoJSON")
     track_opts(s)
     s.set_defaults(func=cmd_inspect)
 
-    s = sub.add_parser("extract", help="extraire des images geotaguees")
+    s = sub.add_parser("extract", help="extraire des images géotaguées")
     s.add_argument("videos", nargs="+")
     s.add_argument("-o", "--output", required=True, help="dossier de sortie")
-    s.add_argument("--every", type=float, default=5.0, help="une image tous les N metres (defaut 5)")
-    s.add_argument("--min-speed", type=float, default=0.5, help="vitesse mini en m/s pour avancer (defaut 0.5)")
-    s.add_argument("--quality", type=int, default=92, help="qualite JPEG (defaut 92)")
-    s.add_argument("--heading-offset", type=float, default=0.0, help="correction du cap en degres")
-    s.add_argument("--model", help="modele de camera ecrit dans l'EXIF (defaut : lu dans la video)")
+    s.add_argument("--every", type=float, default=5.0, help="une image tous les N mètres (défaut 5)")
+    s.add_argument("--min-speed", type=float, default=0.5, help="vitesse mini en m/s pour avancer (défaut 0.5)")
+    s.add_argument("--quality", type=int, default=92, help="qualité JPEG (défaut 92)")
+    s.add_argument("--heading-offset", type=float, default=0.0, help="correction du cap en degrés")
+    s.add_argument("--model", help="modèle de caméra écrit dans l'EXIF (défaut : lu dans la vidéo)")
+    s.add_argument("--make", help="marque de la caméra écrite dans l'EXIF (défaut : GoPro pour une vidéo GoPro)")
+    s.add_argument("--trim-start", type=float, default=0.0, help="ne rien extraire sur les premiers N mètres")
+    s.add_argument("--trim-end", type=float, default=0.0, help="ne rien extraire sur les derniers N mètres")
     s.add_argument("--dry-run", action="store_true", help="planifier sans extraire d'images")
-    s.add_argument("--no-blur-filter", action="store_true", help="ne pas ecarter les images floues")
+    s.add_argument("--no-blur-filter", action="store_true", help="ne pas écarter les images floues")
     s.add_argument("--blur-ratio", type=float, default=0.5,
-                   help="ecarter une image dont la nettete < ratio x celle de ses voisines (defaut 0.5)")
+                   help="écarter une image dont la netteté < ratio x celle de ses voisines (défaut 0.5)")
     s.add_argument("--min-sharpness", type=float, default=80.0,
-                   help="seuil absolu de nettete (defaut 80 ; 0 = desactive)")
+                   help="seuil absolu de netteté (défaut 80 ; 0 = désactivé)")
     track_opts(s)
     s.set_defaults(func=cmd_extract)
 
-    s = sub.add_parser("geotag", help="geotaguer des images d'une autre source avec un GPX (copies, originaux intacts)")
+    s = sub.add_parser("geotag", help="géotaguer des images d'une autre source avec un GPX (copies, originaux intacts)")
     s.add_argument("folder", help="dossier de JPEG avec heure de prise de vue (EXIF)")
     s.add_argument("--gpx", required=True, help="trace GPX couvrant la prise de vue")
-    s.add_argument("-o", "--output", help="dossier de sortie (defaut : <dossier>_geotagues)")
-    s.add_argument("--tz", type=float, help="decalage horaire de l'heure EXIF par rapport a UTC, en heures "
-                                            "(defaut : EXIF OffsetTime, sinon fuseau de cet ordinateur)")
+    s.add_argument("-o", "--output", help="dossier de sortie (défaut : <dossier>_geotagues)")
+    s.add_argument("--tz", type=float, help="décalage horaire de l'heure EXIF par rapport à UTC, en heures "
+                                            "(défaut : EXIF OffsetTime, sinon fuseau de cet ordinateur)")
     s.add_argument("--clock-offset", type=float, default=0.0,
-                   help="avance de l'horloge de l'appareil sur l'heure reelle, en secondes (defaut 0)")
-    s.add_argument("--max-gap", type=float, default=30.0, help="trou maximal tolere dans la trace, en s (defaut 30)")
-    s.add_argument("--overwrite-gps", action="store_true", help="recalculer aussi les images deja positionnees")
+                   help="avance de l'horloge de l'appareil sur l'heure réelle, en secondes (défaut 0)")
+    s.add_argument("--max-gap", type=float, default=30.0, help="trou maximal toléré dans la trace, en s (défaut 30)")
+    s.add_argument("--overwrite-gps", action="store_true", help="recalculer aussi les images déjà positionnées")
     s.set_defaults(func=cmd_geotag)
 
-    s = sub.add_parser("filter", help="ecarter les images floues d'un dossier (a faire avant l'envoi)")
+    s = sub.add_parser("filter", help="écarter les images floues d'un dossier (à faire avant l'envoi)")
     s.add_argument("folder")
     s.add_argument("--blur-ratio", type=float, default=0.5)
     s.add_argument("--min-sharpness", type=float, default=80.0)
-    s.add_argument("--window", type=int, default=7, help="voisines comparees de chaque cote (defaut 7)")
-    s.add_argument("--dry-run", action="store_true", help="mesurer et ecrire sharpness.csv sans rien deplacer")
+    s.add_argument("--window", type=int, default=7, help="voisines comparées de chaque côté (défaut 7)")
+    s.add_argument("--dry-run", action="store_true", help="mesurer et écrire sharpness.csv sans rien déplacer")
     s.set_defaults(func=cmd_filter)
 
     def api_opts(sp):
         sp.add_argument("--api-url", default=DEFAULT_API,
-                        help="instance : %s ou une URL (defaut %s)" % (", ".join(KNOWN_INSTANCES), DEFAULT_API))
-        sp.add_argument("--token", help="jeton (sinon : variable PANORAMAX_TOKEN ou connexion enregistree)")
+                        help="instance : %s ou une URL (défaut %s)" % (", ".join(KNOWN_INSTANCES), DEFAULT_API))
+        sp.add_argument("--token", help="jeton (sinon : variable PANORAMAX_TOKEN ou connexion enregistrée)")
 
     s = sub.add_parser("login", help="se connecter (ouvre le navigateur)")
     api_opts(s)
@@ -517,7 +526,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("logout", help="oublier le jeton local")
     api_opts(s)
     s.set_defaults(func=cmd_logout)
-    s = sub.add_parser("whoami", help="verifier la connexion")
+    s = sub.add_parser("whoami", help="vérifier la connexion")
     api_opts(s)
     s.set_defaults(func=cmd_whoami)
 
@@ -526,13 +535,13 @@ def build_parser() -> argparse.ArgumentParser:
     api_opts(s)
     s.add_argument("--title")
     s.add_argument("--visibility", choices=["anyone", "logged-only", "owner-only"])
-    s.add_argument("--semantic", action="append", default=[], metavar="CLE=VALEUR", help="tag de la sequence")
-    s.add_argument("--transport", choices=tags.TRANSPORTS, help="mode de deplacement (tag transport)")
+    s.add_argument("--semantic", action="append", default=[], metavar="CLE=VALEUR", help="tag de la séquence")
+    s.add_argument("--transport", choices=tags.TRANSPORTS, help="mode de déplacement (tag transport)")
     s.add_argument("--wait", action="store_true", help="attendre la fin du traitement serveur")
     s.add_argument("--yes", action="store_true", help="ne pas demander de confirmation")
     s.set_defaults(func=cmd_upload)
 
-    s = sub.add_parser("status", help="etat d'un lot envoye")
+    s = sub.add_parser("status", help="état d'un lot envoyé")
     s.add_argument("upload_set_id")
     api_opts(s)
     s.set_defaults(func=cmd_status)
@@ -544,25 +553,25 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_list)
 
-    s = sub.add_parser("show", help="detail d'un lot et actions possibles")
+    s = sub.add_parser("show", help="détail d'un lot et actions possibles")
     s.add_argument("upload_set_id")
     api_opts(s)
     s.set_defaults(func=cmd_show)
 
-    s = sub.add_parser("visibility", help="changer la visibilite d'un lot")
+    s = sub.add_parser("visibility", help="changer la visibilité d'un lot")
     s.add_argument("upload_set_id")
     s.add_argument("visibility", choices=VISIBILITIES)
     api_opts(s)
     s.add_argument("--yes", action="store_true")
     s.set_defaults(func=cmd_visibility)
 
-    s = sub.add_parser("delete", help="supprimer un lot (images et sequences comprises)")
+    s = sub.add_parser("delete", help="supprimer un lot (images et séquences comprises)")
     s.add_argument("upload_set_id")
     api_opts(s)
     s.add_argument("--yes", action="store_true")
     s.set_defaults(func=cmd_delete)
 
-    s = sub.add_parser("delete-sequence", help="supprimer une sequence")
+    s = sub.add_parser("delete-sequence", help="supprimer une séquence")
     s.add_argument("collection_id")
     api_opts(s)
     s.add_argument("--yes", action="store_true")

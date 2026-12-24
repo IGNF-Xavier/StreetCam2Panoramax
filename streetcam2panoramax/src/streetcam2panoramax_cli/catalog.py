@@ -132,7 +132,7 @@ def to_rows(data: Optional[dict] = None) -> List[list]:
 
 def _check(where: str, key: str, value: Optional[str] = None) -> None:
     if not KEY_RE.match(key):
-        raise ValueError("%s : « %s » n'est pas une cle OSM (minuscules, chiffres, _ : -)." % (where, key))
+        raise ValueError("%s : « %s » n'est pas une clé OSM (minuscules, chiffres, _ : -)." % (where, key))
     if value is not None and (not value or "|" in value):
         raise ValueError("%s : valeur OSM vide ou contenant « | »." % where)
 
@@ -148,16 +148,16 @@ def from_rows(rows: List[list]) -> dict:
         if not category or not name:
             raise ValueError("%s : indiquez la famille et l'objet." % where)
         if "=" not in tag:
-            raise ValueError("%s : le tag de l'objet s'ecrit cle=valeur (ex. amenity=bench)." % where)
+            raise ValueError("%s : le tag de l'objet s'écrit cle=valeur (ex. amenity=bench)." % where)
         tag_key, tag_value = (v.strip() for v in tag.split("=", 1))
         _check(where, tag_key, tag_value)
         tag = "%s=%s" % (tag_key, tag_value)
         entry = data.setdefault(category, {}).setdefault(name, (tag, []))
         if entry[0] != tag:
-            raise ValueError("%s : « %s » a deux tags differents (%s et %s)." % (where, name, entry[0], tag))
+            raise ValueError("%s : « %s » a deux tags différents (%s et %s)." % (where, name, entry[0], tag))
         if not key:
             if label or choices:
-                raise ValueError("%s : indiquez la cle OSM du champ." % where)
+                raise ValueError("%s : indiquez la clé OSM du champ." % where)
             continue
         _check(where, key)
         values = []

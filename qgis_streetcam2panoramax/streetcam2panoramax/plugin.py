@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import os
 
+from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction
+from qgis.PyQt.QtWidgets import QAction, QDockWidget
 
 
 class PanoramaxGoproPlugin:
@@ -59,14 +60,28 @@ class PanoramaxGoproPlugin:
             self.action = None
         if self.dialog is not None:
             self.dialog.shutdown()
-            self.dialog.close()
+            self.iface.removeDockWidget(self.dialog.dock)
+            self.dialog.dock.deleteLater()
             self.dialog = None
+
+    def _make_room(self, dock):
+        """Dans une colonne deja chargee, le panneau n'aurait que quelques lignes : on l'agrandit a l'ouverture."""
+        window = self.iface.mainWindow()
+        if window is None or dock.isFloating() or dock.height() >= 700:
+            return
+        window.resizeDocks([dock], [int(window.height() * 0.75)], Qt.Orientation.Vertical)
+        window.resizeDocks([dock], [480], Qt.Orientation.Horizontal)
 
     def show(self):
         from .dialog import PanoramaxDialog  # import tardif : le plugin se charge meme si un module manque
 
         if self.dialog is None:
-            self.dialog = PanoramaxDialog(self.iface, self.iface.mainWindow())
-        self.dialog.show()
-        self.dialog.raise_()
-        self.dialog.activateWindow()
+            dock = QDockWidget("StreetCam2Panoramax", self.iface.mainWindow())
+            dock.setObjectName("StreetCam2PanoramaxDock")
+            self.dialog = PanoramaxDialog(self.iface)
+            self.dialog.dock = dock
+            dock.setWidget(self.dialog)
+            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+            QTimer.singleShot(0, lambda: self._make_room(dock))
+        self.dialog.dock.show()
+        self.dialog.dock.raise_()

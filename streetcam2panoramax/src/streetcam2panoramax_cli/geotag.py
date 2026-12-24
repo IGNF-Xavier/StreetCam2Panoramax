@@ -128,7 +128,7 @@ def geotag_folder(
     from .service import Cancelled, jpeg_files
 
     if os.path.abspath(src) == os.path.abspath(dst):
-        raise ValueError("Le dossier de sortie doit etre different du dossier source (les originaux ne sont pas modifies).")
+        raise ValueError("Le dossier de sortie doit être different du dossier source (les originaux ne sont pas modifiés).")
     files = jpeg_files(src)
     res = GeotagResult(total=len(files))
     os.makedirs(dst, exist_ok=True)
@@ -136,7 +136,7 @@ def geotag_folder(
     first_t0 = None
     for n, path in enumerate(files, 1):
         if should_cancel():
-            raise Cancelled("Geotaguage interrompu.")
+            raise Cancelled("Géotaguage interrompu.")
         name = os.path.basename(path)
         out = os.path.join(dst, name)
         info = read_image_info(path)
@@ -169,8 +169,8 @@ def geotag_folder(
             first_t0 = t
         res.tagged.append((FramePlan(t=t - first_t0, point=pt, heading=heading), out))
     if res.tagged:
-        res.notes.append("premiere image geotaguee : %s UTC" % res.tagged[0][0].point.utc.strftime("%Y-%m-%d %H:%M:%S"))
+        res.notes.append("premiere image géotaguée : %s UTC" % res.tagged[0][0].point.utc.strftime("%Y-%m-%d %H:%M:%S"))
     if points:
-        res.notes.append("trace GPX : de %s a %s (UTC)" % (points[0].utc.strftime("%Y-%m-%d %H:%M:%S"),
+        res.notes.append("trace GPX : de %s à %s (UTC)" % (points[0].utc.strftime("%Y-%m-%d %H:%M:%S"),
                                                          points[-1].utc.strftime("%Y-%m-%d %H:%M:%S")))
     return res

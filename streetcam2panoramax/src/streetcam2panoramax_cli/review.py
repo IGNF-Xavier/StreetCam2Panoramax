@@ -5,7 +5,7 @@ d'en creer un second ; les tags qualifiant une valeur retiree (`detection_model[
 """
 from __future__ import annotations
 
-from typing import List, Optional, Sequence
+from typing import Iterable, List, Optional, Sequence
 
 from .tags import format_tags
 
@@ -75,12 +75,21 @@ def same_object(objects: Sequence[dict], box: Sequence[int], new: Sequence[dict]
     return max(found, key=lambda f: f[0])[1] if found else None
 
 
-def correction(current: Sequence[dict], new: Sequence[dict]) -> List[dict]:
-    """Modifications (add / delete) pour que le cadre porte `new`. Les cles non saisies sont conservees."""
+def correction(current: Sequence[dict], new: Sequence[dict], type_keys: Iterable[str] = ()) -> List[dict]:
+    """Modifications (add / delete) pour que le cadre porte `new`. Les cles non saisies sont conservees.
+
+    `type_keys` : cles qui disent ce qu'est l'objet (`barrier`, `natural`...). Si la saisie en porte une, les autres
+    sont retirees : un objet corrige change de type au lieu d'en cumuler deux.
+    """
     wanted = {}
     for t in new:
         wanted.setdefault(t["key"], set()).add(t["value"])
     removed = [t for t in current if t["key"] in wanted and t["value"] not in wanted[t["key"]]]
+    types = set(type_keys)
+    bare = lambda key: key.split("|", 1)[-1]  # noqa: E731
+    if any(bare(k) in types for k in wanted):
+        removed += [t for t in current if t["key"] not in wanted and not is_qualifier(t["key"])
+                    and bare(t["key"]) in types]
     gone = tuple("[%s=%s]" % (t["key"], t["value"]) for t in removed)
     removed += [t for t in current if gone and is_qualifier(t["key"]) and t["key"].endswith(gone)]
     have = {(t["key"], t["value"]) for t in current}

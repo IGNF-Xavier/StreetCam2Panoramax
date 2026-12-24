@@ -43,7 +43,7 @@ def _messages(data: bytes):
             continue
         local = (header >> 5) & 0x03 if compressed else header & 0x0F
         if local not in definitions:
-            raise ValueError("fichier FIT incoherent")
+            raise ValueError("fichier FIT incohérent")
         order, number, fields, extra = definitions[local]
         values = {}
         for num, size in fields:

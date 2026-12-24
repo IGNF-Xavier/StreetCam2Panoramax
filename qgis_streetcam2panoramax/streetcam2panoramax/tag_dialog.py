@@ -33,6 +33,7 @@ class PhotoView(QWidget):
         super().__init__()
         self.image = QImage()
         self.boxes = []  # [(shape, texte)]
+        self.scale = 1.0  # image affichee / photo d'origine (une image du serveur est plus petite)
         self._start = self._end = None
         self.setMinimumSize(640, 360)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -54,15 +55,16 @@ class PhotoView(QWidget):
         return QRect(QPoint((self.width() - size.width()) // 2, (self.height() - size.height()) // 2), QSize(size))
 
     def to_image(self, point):
+        """Point du widget -> pixels de la photo d'origine."""
         r = self.target()
         x = (point.x() - r.x()) * self.image.width() / max(1, r.width())
         y = (point.y() - r.y()) * self.image.height() / max(1, r.height())
-        return (min(max(x, 0), self.image.width()), min(max(y, 0), self.image.height()))
+        return (min(max(x, 0), self.image.width()) / self.scale, min(max(y, 0), self.image.height()) / self.scale)
 
     def to_widget(self, x, y):
         r = self.target()
-        return QPoint(int(r.x() + x * r.width() / max(1, self.image.width())),
-                      int(r.y() + y * r.height() / max(1, self.image.height())))
+        return QPoint(int(r.x() + x * self.scale * r.width() / max(1, self.image.width())),
+                      int(r.y() + y * self.scale * r.height() / max(1, self.image.height())))
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -123,8 +125,9 @@ class ObjectForm(QGroupBox):
     """Famille, objet, champs de l'objet et tags libres. `hide_detected` : sans les objets que le serveur detecte."""
 
     def __init__(self, hide_detected=False):
-        super().__init__("Objet a decrire")
+        super().__init__("Objet à décrire")
         self.hide_detected = hide_detected
+        self.on_lists = None  # appele apres une modification des listes
         self.inputs = {}  # cle du champ -> liste deroulante
         lay = QVBoxLayout(self)
         choice = QFormLayout()
@@ -139,13 +142,14 @@ class ObjectForm(QGroupBox):
         lay.addWidget(box)
         lay.addWidget(QLabel("Autres tags :"))
         self.tag = QLineEdit()
-        self.tag.setPlaceholderText("cle=valeur ; cle=valeur (facultatif)")
+        self.tag.setPlaceholderText("clé=valeur ; clé=valeur (facultatif)")
         lay.addWidget(self.tag)
         self.preview = QLabel("")
         self.preview.setWordWrap(True)
         self.preview.setStyleSheet("color: gray")
         lay.addWidget(self.preview)
-        lay.addWidget(_button("Modifier les listes...", self.edit_lists))
+        self.lists_button = _button("Modifier les listes...", self.edit_lists)
+        lay.addWidget(self.lists_button)
         self.category.currentTextChanged.connect(self._fill_objects)
         self.object.currentTextChanged.connect(self._fill_fields)
         self.tag.textChanged.connect(self._preview)
@@ -164,13 +168,16 @@ class ObjectForm(QGroupBox):
     def edit_lists(self):
         if ListsDialog(self).exec():
             self.reload_lists()
+            if self.on_lists:
+                self.on_lists()
 
     def _fill_objects(self, *_):
         self.object.clear()
         category = self.category.currentText()
         names = catalog.CATALOG.get(category, {})
         self.object.addItems([n for n in names
-                              if not (self.hide_detected and catalog.server_detected(category, n))])
+                              if "*" not in names[n][0]  # un motif sert au classement, pas a la saisie
+                              and not (self.hide_detected and catalog.server_detected(category, n))])
         self.object.setEnabled(self.object.count() > 0)
         self._fill_fields()
 
@@ -208,145 +215,3 @@ class ObjectForm(QGroupBox):
             self.preview.setText(tags.format_tags(self.current_tags(), "\n"))
         except ValueError as e:
             self.preview.setText(str(e))
-
-
-class PhotoBrowser(QDialog):
-    """Base commune : photo et navigation a gauche, panneau de saisie a droite, ligne d'etat en bas."""
-
-    def __init__(self, files, title, help_text, parent=None):
-        super().__init__(parent)
-        self.files = files
-        self.setWindowTitle(title)
-        self.resize(1200, 760)
-        lay = QVBoxLayout(self)
-        help_label = QLabel(help_text)
-        help_label.setWordWrap(True)
-        lay.addWidget(help_label)
-        middle = QHBoxLayout()
-        lay.addLayout(middle, 1)
-        left = QVBoxLayout()
-        middle.addLayout(left, 1)
-        self.view = PhotoView()
-        left.addWidget(self.view, 1)
-        nav = QHBoxLayout()
-        self.slider = QSlider(Qt.Orientation.Horizontal)
-        self.slider.setRange(0, max(0, len(self.files) - 1))
-        self.slider.valueChanged.connect(self.show_photo)
-        self.btn_prev = _button("\u25C0 Precedente", lambda: self.slider.setValue(self.slider.value() - 1))
-        self.btn_next = _button("Suivante \u25B6", lambda: self.slider.setValue(self.slider.value() + 1))
-        QShortcut(QKeySequence(Qt.Key.Key_PageUp), self, self.btn_prev.click)
-        QShortcut(QKeySequence(Qt.Key.Key_PageDown), self, self.btn_next.click)
-        self.name = QLabel("")
-        for w, stretch in ((self.btn_prev, 0), (self.slider, 1), (self.btn_next, 0), (self.name, 0)):
-            nav.addWidget(w, stretch)
-        left.addLayout(nav)
-        panel = QWidget()
-        panel.setFixedWidth(360)
-        self.side = QVBoxLayout(panel)
-        self.side.setContentsMargins(0, 0, 0, 0)
-        middle.addWidget(panel)
-        self.status = QLabel("")
-        self.status.setWordWrap(True)
-        lay.addWidget(self.status)
-
-    def current_name(self):
-        return os.path.basename(self.files[self.slider.value()]) if self.files else None
-
-    def show_name(self):
-        self.name.setText("%s  (%d / %d)" % (self.current_name(), self.slider.value() + 1, len(self.files)))
-
-    def form_tags(self):
-        try:
-            found = self.form.current_tags()
-        except ValueError as e:
-            self.status.setText(str(e))
-            return None
-        if not found:
-            self.status.setText("Choisissez d'abord un objet, ou saisissez un tag (cle=valeur).")
-            return None
-        return found
-
-
-class PhotoTagger(PhotoBrowser):
-    """Saisie avant envoi : les cadres sont gardes a cote des images et partent avec elles."""
-
-    def __init__(self, folder, parent=None):
-        self.folder = folder
-        super().__init__(
-            service.jpeg_files(folder), "Objets des photos - %s" % os.path.basename(os.path.normpath(folder)),
-            "1. Choisissez l'objet et renseignez ce que vous voyez. 2. Tracez un cadre autour de lui sur la photo (ou "
-            "ajoutez-le a toute la photo). Tout part avec les photos a l'envoi. Les panneaux ne sont pas proposes : le "
-            "serveur les detecte, relisez-les apres l'envoi (« Mes envois »).", parent)
-        self.form = ObjectForm(hide_detected=True)
-        self.side.addWidget(self.form)
-        self.side.addWidget(_button("Ajouter a toute la photo", self.add_to_photo))
-        self.side.addWidget(_button("Ajouter aux points selectionnes sur la carte", self.add_to_selection))
-        self.side.addWidget(QLabel("Deja saisi sur cette photo :"))
-        self.items = QListWidget()
-        self.items.setWordWrap(True)
-        self.side.addWidget(self.items, 1)
-        remove = QHBoxLayout()
-        remove.addWidget(_button("Retirer la ligne", self.remove_selected))
-        remove.addWidget(_button("Tout retirer", self.clear_photo))
-        self.side.addLayout(remove)
-        self._keys = []  # pour chaque ligne de la liste : None (photo) ou rang du cadre
-        self.view.drawn.connect(self.add_box)
-        self.show_photo(0)
-
-    def show_photo(self, index):
-        if not self.files:
-            return
-        name = os.path.basename(self.files[index])
-        entry = tags.load(self.folder).get(name, {})
-        annotations = entry.get("annotations") or []
-        self.view.set_photo(self.files[index], [(a["shape"], str(i + 1)) for i, a in enumerate(annotations)])
-        self.show_name()
-        self.items.clear()
-        self._keys = []
-        if entry.get("semantics"):
-            self.items.addItem("Photo : " + tags.format_tags(entry["semantics"]))
-            self._keys.append(None)
-        for i, a in enumerate(annotations):
-            self.items.addItem("Cadre %d : %s" % (i + 1, tags.format_tags(a["semantics"])))
-            self._keys.append(i)
-
-    def _done(self, message):
-        self.status.setText(message)
-        self.show_photo(self.slider.value())
-
-    def add_to_photo(self):
-        found = self.form_tags()
-        if found and self.files:
-            tags.add_tags(self.folder, [self.current_name()], found)
-            self._done("Ajoute a la photo.")
-
-    def add_box(self, shape):
-        found = self.form_tags()
-        if found and self.files:
-            tags.add_annotation(self.folder, self.current_name(), shape, found)
-            self._done("Cadre ajoute.")
-
-    def add_to_selection(self):
-        found = self.form_tags()
-        if not found:
-            return
-        names = map_selection(self.folder)
-        if not names:
-            self.status.setText("Aucune photo de ce dossier n'est selectionnee : affichez les points (« Voir sur la "
-                                "carte »), puis selectionnez-les avec l'outil de selection de QGIS.")
-            return
-        tags.add_tags(self.folder, names, found)
-        self._done("Ajoute a %d photo(s) selectionnee(s)." % len(names))
-
-    def remove_selected(self):
-        row = self.items.currentRow()
-        if row < 0 or not self.files:
-            self.status.setText("Selectionnez d'abord une ligne.")
-            return
-        tags.remove_item(self.folder, self.current_name(), self._keys[row])
-        self._done("Ligne retiree.")
-
-    def clear_photo(self):
-        if self.files:
-            tags.clear(self.folder, [self.current_name()])
-            self._done("Tags et cadres de la photo retires.")

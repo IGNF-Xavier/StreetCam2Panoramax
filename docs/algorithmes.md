@@ -1,7 +1,7 @@
 # Algorithmes Processing
 
 Fournisseur **StreetCam2Panoramax** (`streetcam2panoramax`). Les algorithmes sont disponibles dans la boîte à outils, le
-modeleur graphique, le traitement par lots et `qgis_process`. L'assistant les utilise aussi.
+modeleur graphique, le traitement par lots et `qgis_process`. L'assistant s'appuie sur eux.
 
 Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, `osm-fr` ou URL) et, en paramètre avancé,
 `TOKEN` (sinon : le jeton enregistré dans QGIS).
@@ -10,7 +10,10 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 |---|---|---|---|
 | `login` | se connecter (ouvre le navigateur) | `INSTANCE` | `USER` |
 | `inspect_video` | vérifier le GPS d'une vidéo | `VIDEO`, `GPX` (ou FIT), `OFFSET_MS`, `MAX_DOP`, `START` | `TRACK` (ligne), `REPORT`, `DISTANCE_M` |
-| `extract_video` | extraire des images (outil externe) | `VIDEOS`, `GPX`, `EVERY` (5 m), `OFFSET_MS`, `HEADING_OFFSET`, `MAX_DOP`, `START`, `BLUR_FILTER`, `PYTHON`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `COUNT` |
+| `extract_video` | extraire des images (outil externe) | `VIDEOS`, `GPX`, `EVERY` (5 m), `OFFSET_MS`, `HEADING_OFFSET`, `MAX_DOP`, `START`, `BLUR_FILTER`, `TRIM_START`, `TRIM_END`, `MAKE`, `MODEL`, `PYTHON`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `COUNT` |
+| `sync_offset` | caler une trace : où une image a-t-elle été prise ? | `GPX`, `TIME` (UTC), `POINT`, `OFFSET_MS` | `NEW_OFFSET_MS` |
+| `remove_photos` | retirer des photos de l'envoi, ou les remettre | `FOLDER`, `FILES` (séparés par `;`), `START_M`, `END_M`, `RESTORE` | `COUNT`, `FILES_MOVED`, dossier |
+| `add_coverage` | afficher la couverture Panoramax | `INSTANCE` | `URL` |
 | `tag_pictures` | ajouter des tags à des photos | `FOLDER`, `FILES` (noms ou `*`), `TAGS`, `CLEAR` | `COUNT`, dossier |
 | `filter_blur` | écarter les images floues | `FOLDER`, `MIN_SCORE` (80), `RATIO` (0,5), `DRY_RUN` | `TOTAL`, `REJECTED`, dossier |
 | `load_folder` | charger les photos géolocalisées d'un dossier | `FOLDER` | `IMAGES` (points), `TRACK` (ligne), `COUNT` |
@@ -32,13 +35,17 @@ défaut et ne publient jamais : la publication reste une action séparée.
 
 | Modèle | Enchaînement |
 |---|---|
-| `video_vers_panoramax` | extraire, envoyer, attendre le serveur, charger la séquence |
+| `video_vers_panoramax` | extraire (départ et arrivée coupés au choix), envoyer, attendre le serveur, charger la séquence |
 | `photos_gpx_vers_panoramax` | positionner avec la trace, écarter les floues, envoyer, attendre, charger |
 | `dossier_vers_panoramax` | photos déjà géolocalisées : écarter les floues, envoyer, attendre, charger |
 
 Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, *Exécuter comme processus de lot*. Pour les
 adapter, ouvrez le fichier `.model3` (dossier `models` de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de les lancer.
+
+Les trois fichiers se téléchargent aussi séparément : [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/dossier_vers_panoramax.model3).
+
+Schémas et paramètres : [les trois modèles](guide/modeles.md).
 
 ## Exemple avec la console Python de QGIS
 

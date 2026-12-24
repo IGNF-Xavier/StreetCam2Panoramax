@@ -12,6 +12,8 @@
 ![Trace et images positionnées dans QGIS](images/carte.png)
 *La trace et les images, orientées selon la direction de prise de vue (données de démonstration).*
 
+[Voir le parcours en vidéo](tutoriels/videos.md)
+
 ## Le parcours
 
 <div class="etapes" markdown>
@@ -21,9 +23,9 @@
 Lecture du GPS de la caméra ou d'une trace GPX, puis une image tous les N mètres.
 </div>
 <div markdown>
-**2. Images**
+**2. Photos**
 
-Contrôle sur la carte, mise à l'écart des images floues, positionnement par GPX.
+Contrôle sur la carte, retrait de photos, mise à l'écart des images floues, positionnement par GPX.
 </div>
 <div markdown>
 **3. Envoi**
@@ -41,11 +43,11 @@ Liste des envois, visibilité, suppression, affichage des séquences.
 
 | | Pour qui | Où |
 |---|---|---|
-| **Assistant** | suivre le parcours pas à pas | [icône de la barre d'outils](guide/assistant.md) |
+| **Panneau** | suivre le parcours pas à pas | [icône de la barre d'outils](guide/assistant.md) |
 | **Traitements** | enchaîner, modéliser, traiter par lots | [boîte à outils Processing](tutoriels/traitements.md) |
 | **Ligne de commande** | sans QGIS | [`streetcam2panoramax`](ligne-de-commande.md) |
 
-![L'assistant, onglet Vidéo](images/video.png)
+![Le panneau, onglet Vidéo](images/video.png)
 
 ## Ce dont vous avez besoin
 

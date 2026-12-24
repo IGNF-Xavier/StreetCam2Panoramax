@@ -22,15 +22,15 @@ Attendre l'icône GPS avant de filmer. Voir [Filmer avec une HERO11](guide/filme
 Choisir la vidéo, vérifier le GPS, extraire une image tous les N mètres. Voir
 [l'onglet Vidéo](guide/assistant.md#vidéo) et le [tutoriel](tutoriels/video-vers-panoramax.md).
 
-## 5. Contrôler les images (onglet 2. Images)
+## 5. Contrôler les photos (onglet 2. Photos)
 
-Voir sur la carte, écarter les images floues, positionner avec un GPX. Voir
-[l'onglet Images](guide/assistant.md#images) et le [tutoriel photos + GPX](tutoriels/images-et-gpx.md).
+Voir sur la carte, retirer les photos gênantes, écarter les floues, positionner avec un GPX. Voir
+[l'onglet Photos](guide/assistant.md#photos) et le [tutoriel photos + GPX](tutoriels/images-et-gpx.md).
 
 ## 6. Envoyer (onglet 3. Envoi)
 
 Titre, visibilité, confirmation. Voir [l'onglet Envoi](guide/assistant.md#envoi).
 
-## 7. Suivre ses envois (onglet 4. Mes envois)
+## 7. Suivre ses envois (onglet 4. Suivi)
 
 État, visibilité, suppression. Voir [Gérer ses envois](guide/envois.md).

@@ -176,7 +176,7 @@ from streetcam2panoramax.dialog import PanoramaxDialog  # noqa: E402
 
 dlg = PanoramaxDialog(None)
 dlg.instance.setCurrentText(BASE)
-check("fenetre : connecte", "Connecte" in dlg.who.text(), dlg.who.text())
+check("fenetre : connecte", "Connecté" in dlg.who.text(), dlg.who.text())
 dlg.refresh_uploads()
 wait(lambda: dlg.table.rowCount() == 1, 20)
 check("fenetre : tableau rempli", dlg.table.rowCount() == 1 and dlg.table.item(0, 6).text() == "US2", dlg.table.rowCount())
@@ -228,7 +228,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 # 8) fournisseur Processing : les algorithmes tournent comme dans la boite a outils / le modeleur / qgis_process
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
-check("16 algorithmes et 3 modeles enregistres", len(ids) == 19 and all(m in ids for m in MODELS), ids)
+check("19 algorithmes et 3 modeles enregistres", len(ids) == 22 and all(m in ids for m in MODELS), ids)
 
 
 def run(alg, params, feedback=None):
@@ -293,7 +293,7 @@ def noise_folder(name, seed):
 
 def run_model(name, params):
     base = {"instance": BASE, "visibilite": 1, "deplacement": 0, "titre": name,
-            "sequence:Sequence": "TEMPORARY_OUTPUT"}
+            "sequence": "TEMPORARY_OUTPUT"}  # nom tire du libelle de la sortie
     before = set(fake.sets)
     res = processing.run("streetcam2panoramax:" + name, dict(base, **params))
     new = set(fake.sets) - before
@@ -307,12 +307,12 @@ for seed in (1, 5):
           len(new) == 1 and fake.sets[new.pop()]["visibility"] == "owner-only" and key is not None, res)
 res, new, key = run_model("photos_gpx_vers_panoramax", {
     "dossier": noise_folder("m9", 9), "gpx": gpx, "fuseau": 1.0,
-    "position:Dossier des copies": os.path.join(tmp, "m9_out")})
+    "dossier_des_copies": os.path.join(tmp, "m9_out")})
 check("modele photos + GPX", len(new) == 1 and key is not None, res)
 if os.path.exists(os.environ.get("PANO_TEST_VIDEO", "")):
     res, new, key = run_model("video_vers_panoramax", {
         "video": os.environ["PANO_TEST_VIDEO"], "gpx": os.environ.get("PANO_TEST_GPX", ""), "pas": 100.0,
-        "extraction:Dossier des images": os.path.join(tmp, "m_video")})
+        "dossier_des_images": os.path.join(tmp, "m_video")})
     check("modele video : extraction, envoi, sequence", len(new) == 1 and key is not None, res)
 r = run("load_folder", {"FOLDER": noise_folder("m12", 12), "IMAGES": "TEMPORARY_OUTPUT"})
 check("processing : chargement d'un dossier", r["COUNT"] == 2 and "IMAGES" in r, r)
@@ -375,7 +375,7 @@ dlg.tag_tz.setValue(1.0)
 dlg.do_geotag()
 wait(lambda: "job" not in dlg._jobs and dlg.folder.filePath().endswith("_geotagues"), 30)
 check("assistant : positionnement GPX", dlg.folder.filePath().endswith("_geotagues")
-      and bool(QgsProject.instance().mapLayersByName("Images positionnees (photos_geotagues)")), dlg.folder.filePath())
+      and bool(QgsProject.instance().mapLayersByName("Images positionnées (photos_geotagues)")), dlg.folder.filePath())
 if os.path.exists(VID) and os.path.exists(GPX):
     dlg.tool = external.diagnose("")
     dlg.video.setFilePath(VID)
@@ -390,14 +390,14 @@ if os.path.exists(VID) and os.path.exists(GPX):
 
 # 9bis) tags : photo, cadre, sequence ; recus par le serveur avec l'envoi
 from streetcam2panoramax.core import tags as pano_tags  # noqa: E402
-from streetcam2panoramax.tag_dialog import PhotoTagger  # noqa: E402
+from streetcam2panoramax.workshop import Workshop  # noqa: E402
 
 lot3 = os.path.join(tmp, "lot3")
 os.makedirs(lot3)
 for n in ("p.jpg", "q.jpg"):
     Image.new("RGB", (200, 100), (90, 90, 90)).save(os.path.join(lot3, n))
 run("tag_pictures", {"FOLDER": lot3, "FILES": "q.jpg", "TAGS": "osm|amenity=bench", "CLEAR": False})
-tagger = PhotoTagger(lot3)
+tagger = Workshop(lot3)
 tagger.form.tag.setText("osm|highway=street_lamp")
 tagger.add_to_photo()
 tagger.view.resize(800, 400)
@@ -411,9 +411,20 @@ tagger.add_box([100, 10, 150, 60])
 got = pano_tags.load(lot3)["p.jpg"]["annotations"]
 check("formulaire : tags de l'objet", pano_tags.format_tags(got[1]["semantics"])
       == "osm|amenity=bench ; osm|backrest=yes ; osm|seats=3", got)
-tagger.items.setCurrentRow(2)
-tagger.remove_selected()
+kinds = {o["kind"] for o in tagger.items}
+check("fenetre objets : types ranges par famille", "Banc" in kinds and tagger.tree.topLevelItemCount() >= 1, kinds)
+tagger.pick(120, 30)
+check("fenetre objets : un clic choisit le cadre", tagger.current()["kind"] == "Banc", tagger.current())
+tagger.show_view(1)
+tagger.grid.selectAll()
+tagger.load_thumbnails()
+check("fenetre objets : grille du type et vignette", tagger.grid.count() == 1 and not tagger.grid.item(0).icon().isNull())
+tagger.remove()
 check("retrait d'un seul cadre", len(pano_tags.load(lot3)["p.jpg"]["annotations"]) == 1)
+tagger.show_view(0)
+tagger.show_photo(1)
+check("avancement : photo pas saisie", tagger.status_of_photos()["q.jpg"][1] == "saisie"
+      and "Saisie" in tagger.photo_state.text(), tagger.status_of_photos())
 tagger.form.category.setCurrentText("Voirie et circulation")
 names = [tagger.form.object.itemText(i) for i in range(tagger.form.object.count())]
 check("panneaux non proposes avant envoi", "Panneau de signalisation" not in names, names)
@@ -433,8 +444,6 @@ check("envoi : tags et cadres des photos", b'name="semantics"' in sent and b'nam
       and b"street_lamp" in sent and b"bench" in sent and b"application/json" in sent)
 
 # 9ter) relecture des objets du serveur, sans doublon
-from streetcam2panoramax.review_dialog import Reviewer  # noqa: E402
-
 us3 = r["UPLOAD_SET"]
 col = fake.sets[us3]["associated_collections"][0]["id"]
 B1 = {"key": "osm|traffic_sign", "value": "FR:B1"}
@@ -445,7 +454,7 @@ DELAY[0] = 0
 asked = []
 
 
-def run_now(name, params, title, on_done=None, load=True):
+def run_now(name, params, title, on_done=None, load=True, on_error=None):
     asked.append(name)
     ctx = __import__("qgis.core").core.QgsProcessingContext()
     alg = QgsApplication.processingRegistry().algorithmById("streetcam2panoramax:" + name).create()
@@ -458,8 +467,31 @@ def run_now(name, params, title, on_done=None, load=True):
 from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
 
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
-rev = Reviewer(lot3, BASE, us3, run_now)
-check("relecture : detection lue", len(rev.objects) == 1 and rev.objects[0]["source"] == "auto", rev.objects)
+rev = Workshop(lot3, None, BASE, us3, run_now)
+check("avancement : detection a verifier", rev.status_of_photos()["p.jpg"][0] == "a verifier")
+rev.show_photo(0)
+rev.mark_checked()
+check("avancement : photo declaree verifiee", rev.status_of_photos()["p.jpg"][0] == "verifiee" and bool(rev._seen()))
+rev.undo()
+rev.mark_checked()
+rev.mark_checked()
+rev.undo()
+rev.show_photo(1)
+if rev.status_of_photos()["q.jpg"][1] == "pas saisie":
+    rev.mark_nothing()
+    check("avancement : rien a saisir", rev.status_of_photos()["q.jpg"][1] == "rien a saisir")
+    rev.mark_nothing()
+rev.photo_filter.setCurrentIndex(1)  # a verifier
+rev.show_photo(1)
+rev.step(-1)
+check("avancement : navigation filtree", rev.index == 0, rev.index)
+rev.photo_filter.setCurrentIndex(0)
+rev.loupe_on.setChecked(True)
+rev.show_photo(0)
+check("loupe : zone autour de l'objet", not rev.view.loupe_source().isEmpty(), rev.view.current)
+rev.grab()
+rev.loupe_on.setChecked(False)
+check("relecture : detection lue", len(rev.items) == 1 and rev.items[0]["state"] == "a relire", rev.items)
 annots = lambda: fake.items[col][0]["properties"]["annotations"]  # noqa: E731
 rev.form.tag.setText("osm|traffic_sign=FR:B6d")
 rev.add_box([22, 22, 62, 62])
@@ -467,18 +499,25 @@ check("relecture : ajout superpose = cadre complete", len(annots()) == 1
       and annots()[0]["semantics"] == [{"key": "osm|traffic_sign", "value": "FR:B6d"}], annots())
 rev.form.tag.setText("osm|natural=tree")
 rev.add_box([120, 20, 170, 90])
-check("relecture : objet oublie ajoute", len(annots()) == 2 and len(rev.objects) == 2, annots())
-rev.items.setCurrentRow(1)
+check("relecture : objet oublie ajoute", len(annots()) == 2 and len(rev.items) == 2, annots())
+rev.state.setCurrentIndex(1)  # tous les etats
+tree_obj = next(o for o in rev.items if "natural" in pano_tags.format_tags(o["semantics"]))
+rev.open_object(tree_obj["uid"])
 rev.confirm()
-check("relecture : confirmation memorisee", rev._seen() == {rev.objects[1]["annotation"]}, rev._seen())
-rev.items.setCurrentRow(1)
+check("relecture : confirmation memorisee", tree_obj["uid"] in rev._seen(), rev._seen())
+rev.undo()
+check("relecture : confirmation annulee", not rev._seen(), rev._seen())
+rev.open_object(tree_obj["uid"])
 rev.form.tag.setText("osm|natural=shrub")
 rev.correct()
 check("relecture : correction sur place", len(annots()) == 2 and annots()[1]["semantics"][0]["value"] == "shrub",
       annots())
-rev.items.setCurrentRow(1)
+rev.kind = None
+rev.show_view(1)
+rev.open_object(tree_obj["uid"], view=1)
+rev.grid.selectAll()
 rev.remove()
-check("relecture : suppression", len(annots()) == 1 and len(rev.objects) == 1, annots())
+check("relecture : suppression depuis la grille", len(annots()) == 1 and len(rev.items) == 1, annots())
 rev.grab()
 
 # 9quater) listes personnalisees, fond de plan, visualiseur
@@ -493,6 +532,14 @@ check("listes : ligne fausse refusee avec explication", "Ligne" in editor.status
 editor.fill(catalog.to_rows() + [["Divers", "Horloge", "amenity=clock", "Faces", "faces", ""]])
 editor.save()
 tagger.form.reload_lists()
+catalog.save(lists_path(), catalog.to_rows() + [["Mes panneaux", "Interdictions", "traffic_sign=FR:B*", "", "", ""]])
+tagger.form.reload_lists()
+tagger.form.category.setCurrentText("Mes panneaux")
+check("listes : un motif classe sans etre propose a la saisie", tagger.form.object.count() == 0)
+rev._lists_changed()
+check("listes : famille de l'utilisateur dans la relecture", rev.items[0]["family"] == "Mes panneaux", rev.items[0])
+rev.file_as((rev.items[0]["family"], rev.items[0]["kind"]), "Divers", "Sens interdit")
+check("listes : type range depuis la fenetre", rev.items[0]["kind"] == "Sens interdit", rev.items[0])
 tagger.form.category.setCurrentText("Divers")
 tagger.form.inputs["faces"].setCurrentText("2")
 check("listes : objet ajoute propose dans le formulaire", pano_tags.format_tags(tagger.form.current_tags()[:2])
@@ -545,25 +592,25 @@ layers.ensure_basemap()
 check("pas de second fond de plan", len(QgsProject.instance().mapLayers()) == 2)
 layers.show_basemap("ortho")
 shown = {n.name(): n.itemVisibilityChecked() for n in QgsProject.instance().layerTreeRoot().findLayers()}
-check("ortho IGN a la place du plan", shown["Photographies aeriennes IGN"] and not shown["Plan IGN"], shown)
+check("ortho IGN a la place du plan", shown["Photographies aériennes IGN"] and not shown["Plan IGN"], shown)
 viewer = dlg.viewer
-wait(lambda: not viewer.view.image.isNull(), 20)
-check("visualiseur : image lue sur le serveur", viewer.view.image.width() == 400, viewer.info.text())
-check("visualiseur : cadre remis a l'echelle", viewer.view.boxes == [([40.0, 40.0, 120.0, 120.0], "FR:B1")],
-      viewer.view.boxes)
-check("visualiseur : nom, heure et cap", "p.jpg" in viewer.info.text() and "90" in viewer.info.text(),
-      viewer.info.text())
-viewer.boxes_on.setChecked(False)
+wait(lambda: not viewer.view.image.isNull() and viewer.items and not dlg._jobs, 30)
+check("visualiseur : image lue sur le serveur", viewer.view.image.width() == 400, viewer.photo_info.text())
+check("visualiseur : cadre remis a l'echelle", viewer.view.boxes == [([20, 20, 60, 60], "")] and viewer.view.scale == 2.0,
+      (viewer.view.boxes, viewer.view.scale, viewer.items, viewer.state.currentText(), viewer.photo_info.text()))
+check("visualiseur : nom, heure et cap", "p.jpg" in viewer.photo_info.text() and "90" in viewer.photo_info.text(),
+      viewer.photo_info.text())
+viewer.bare.setChecked(True)
 check("visualiseur : cadres masquables", viewer.view.boxes == [])
 canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
-viewer.layer = None
-viewer.ids = []
+viewer.set_context()
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer  # noqa: E402
 
-viewer.pick(QgsPointXY(2.0, 48.0), 0.001)
-check("visualiseur : clic sur la carte", viewer.layer is photos and len(viewer.ids) == 1)
-viewer.pick(QgsPointXY(3.0, 49.0), 0.001)
-check("visualiseur : clic a cote", "Aucune photo" in viewer.info.text())
+viewer.pick_on_map(QgsPointXY(2.0, 48.0), 0.001)
+check("visualiseur : clic sur la carte", viewer.layer is photos and len(viewer.ids) == 1,
+      (viewer.layer, viewer.ids, viewer.status.text()))
+viewer.pick_on_map(QgsPointXY(3.0, 49.0), 0.001)
+check("visualiseur : clic a cote", "Aucune photo" in viewer.status.text())
 local = os.path.join(tmp, "locales")
 os.makedirs(local)
 Image.new("RGB", (64, 32), (0, 0, 0)).save(os.path.join(local, "p.jpg"))
@@ -589,14 +636,14 @@ photos.setCustomProperty(layers.UPLOAD_PROPERTY, us3)
 photos.setCustomProperty(layers.TITLE_PROPERTY, "tags")
 photos.setCustomProperty(layers.VISIBILITY_PROPERTY, "owner-only")
 viewer.refresh_actions()
-check("visualiseur : publication proposee", not viewer.publication.isHidden() and "privee" in viewer.state.text(),
-      viewer.state.text())
+check("visualiseur : publication proposee", not viewer.publication.isHidden() and "privée" in viewer.publish_state.text(),
+      viewer.publish_state.text())
 photos.setCustomProperty(layers.VISIBILITY_PROPERTY, "owner-only")
 asked_text = []
 QMessageBox.question = staticmethod(lambda *a, **k: asked_text.append(a[2]) or QMessageBox.StandardButton.No)
 viewer.public_button.click()
 check("publication refusee a la confirmation", fake.sets[us3]["visibility"] == "owner-only"
-      and "1 photo(s)" in asked_text[0] and "masquees" in asked_text[0], asked_text)
+      and "1 photo(s)" in asked_text[0] and "masquées" in asked_text[0], asked_text)
 viewer.scope.setCurrentIndex(1)
 check("aucune selection : boutons grises", not viewer.public_button.isEnabled())
 viewer.selected.setChecked(True)
@@ -605,14 +652,14 @@ check("photo selectionnee depuis le visualiseur", photos.selectedFeatureCount() 
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 dlg.instance.setCurrentText(BASE)
 viewer.public_button.click()
-wait(lambda: "job" not in dlg._jobs and "PUBLIQUE" in viewer.state.text(), 30)
-check("publication de la selection", fake.sets[us3]["visibility"] == "anyone" and "PUBLIQUE" in viewer.state.text(),
-      (fake.sets[us3]["visibility"], viewer.state.text()))
+wait(lambda: "job" not in dlg._jobs and "PUBLIQUE" in viewer.publish_state.text(), 30)
+check("publication de la selection", fake.sets[us3]["visibility"] == "anyone" and "PUBLIQUE" in viewer.publish_state.text(),
+      (fake.sets[us3]["visibility"], viewer.publish_state.text()))
 viewer.scope.setCurrentIndex(0)
 viewer.withdraw_button.click()
-wait(lambda: "job" not in dlg._jobs and "masquee" in viewer.state.text(), 30)
+wait(lambda: "job" not in dlg._jobs and "masquée" in viewer.publish_state.text(), 30)
 check("retrait d'une photo", fake.items[col][0]["properties"]["geovisio:visibility"] == "owner-only",
-      viewer.state.text())
+      viewer.publish_state.text())
 
 # 11) photos d'un autre appareil, deja positionnees ; 360
 from streetcam2panoramax.core.exif import mark_360  # noqa: E402
@@ -634,8 +681,8 @@ pos = next(shot.getFeatures()).geometry().asPoint()
 check("position et cap lus dans l'EXIF", abs(pos.x() + 2.33333) < 1e-4 and abs(pos.y() - 48.85) < 1e-4
       and next(shot.getFeatures())["heading"] == 99.0, (pos.x(), pos.y()))
 viewer.set_layer(shot)
-check("visualiseur : image de 10 560 pixels", viewer.view.image.width() == 2560, viewer.view.image.width())
-big = PhotoTagger(pano)
+check("visualiseur : image de 10 560 pixels", viewer.view.image.width() == 10560, viewer.view.image.width())
+big = Workshop(pano)
 check("saisie d'objets sur une 360 geante", big.view.image.width() == 10560, big.view.image.width())
 
 # 12) reprise des reglages de l'ancien nom
@@ -693,6 +740,85 @@ wait(lambda: not dlg._poll_timer.isActive(), 20)
 check("suivi automatique jusqu'a « pret »", dlg.rows[0]["id"] == target and dlg.rows[0]["etat"] == "pret"
       and dlg.table.cellWidget(0, 4).value() == dlg.table.cellWidget(0, 4).maximum(), dlg.rows[0])
 heart.stop()
+
+# 12) couper le trajet, retirer des photos, caler la trace, couverture, panneau ancre
+QgsProject.instance().clear()
+trip = os.path.join(tmp, "trajet")
+os.makedirs(trip)
+feats = []
+for i in range(5):  # environ 100 m entre deux photos
+    Image.new("RGB", (64, 32), (i * 40, 0, 0)).save(os.path.join(trip, "f%d.jpg" % i))
+    feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [2.0, 48.0 + i * 0.0009]},
+                  "properties": {"file": "f%d.jpg" % i, "heading": 0.0, "utc": "2026-12-03T08:00:%02d+00:00" % (i * 10)}})
+with open(os.path.join(trip, "images.geojson"), "w", encoding="utf-8") as f:
+    json.dump({"type": "FeatureCollection", "features": feats}, f)
+layers.load_folder(trip)
+road = QgsProject.instance().mapLayersByName("Images (trajet)")[0]
+r = run("remove_photos", {"FOLDER": trip, "START_M": 150.0})
+check("retrait des photos pres du depart", r["COUNT"] == 2 and r["FILES_MOVED"] == "f0.jpg;f1.jpg"
+      and len(service.jpeg_files(trip)) == 3, r)
+QgsProject.instance().removeMapLayer(road.id())
+layers.load_folder(trip)
+road = QgsProject.instance().mapLayersByName("Images (trajet)")[0]
+road.setCustomProperty(layers.FOLDER_PROPERTY, trip)
+check("photos retirees masquees sur la carte", road.featureCount() == 3, road.featureCount())
+r = run("remove_photos", {"FOLDER": trip, "RESTORE": True})
+dlg._apply_removed(trip)
+check("photos remises", r["COUNT"] == 2 and road.featureCount() == 5, (r["COUNT"], road.featureCount()))
+dlg.gpx.setFilePath("")
+dlg._show_layer(road, trip)
+viewer = dlg.viewer
+check("visualiseur : retrait propose, pas de calage sans trace", not viewer.local_actions.isHidden()
+      and viewer.sync_button.isHidden() and viewer.publication.isHidden())
+viewer.show_photo(2)
+viewer.show_view(2)
+viewer.load_album_thumbnails()
+check("tri : une vignette par photo", viewer.album.count() == 5, viewer.album.count())
+viewer.album.item(0).setSelected(True)
+viewer.album.item(1).setSelected(True)
+check("tri : la coche selectionne les points de la carte", road.selectedFeatureCount() == 2
+      and "2 photos" in viewer.remove_button.text(), viewer.remove_button.text())
+road.removeSelection()
+viewer.show_view(0)
+viewer.show_photo(2)
+viewer.remove_button.click()
+wait(lambda: not dlg._jobs and road.featureCount() == 4, 30)
+check("retrait depuis le visualiseur", os.path.exists(os.path.join(trip, "_retirees", "f2.jpg"))
+      and road.featureCount() == 4 and "f3.jpg" in viewer.photo_info.text(), viewer.photo_info.text())
+track_file = os.path.join(tmp, "calage.gpx")
+with open(track_file, "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0"?><gpx version="1.1" creator="t"><trk><trkseg>%s</trkseg></trk></gpx>' % "".join(
+        '<trkpt lat="%f" lon="2.0"><time>2026-12-03T08:00:%02dZ</time></trkpt>' % (48.0 + i * 0.00009, i)
+        for i in range(60)))
+r = run("sync_offset", {"GPX": track_file, "TIME": "2026-12-03T08:00:30+00:00", "POINT": "2.0,48.0018 [EPSG:4326]"})
+check("heures d'un GeoJSON relu lisibles", "2026-12-03 08:00:30 UTC" in viewer.photo_info.text(),
+      viewer.photo_info.text())
+check("calage de la trace par un point", r["NEW_OFFSET_MS"] == 10000, r)
+dlg.gpx.setFilePath(track_file)
+viewer.show_photo(0)
+check("visualiseur : calage propose avec une trace", not viewer.sync_button.isHidden())
+QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.No)
+dlg.apply_sync((track_file, True), "2026-12-03T08:00:25+00:00", 2.0, 48.0018)
+wait(lambda: not dlg._jobs, 20)
+check("decalage reporte dans l'onglet Video", dlg.offset_ms.value() == 5000 and dlg.tabs.currentIndex() == 1,
+      (dlg.offset_ms.value(), dlg.tabs.currentIndex()))
+dlg.instance.setCurrentText(BASE)
+dlg.do_coverage()
+wait(lambda: not dlg._jobs, 20)
+run("add_coverage", {"INSTANCE": BASE})
+cover = [l for l in QgsProject.instance().mapLayers().values() if l.customProperty(layers.COVERAGE_PROPERTY)]
+check("couverture Panoramax ajoutee une seule fois", len(cover) == 1 and cover[0].isValid()
+      and "/api/map/" in cover[0].source(), [l.name() for l in cover])
+
+from streetcam2panoramax.plugin import PanoramaxGoproPlugin  # noqa: E402
+
+holder = Iface()
+panel = PanoramaxGoproPlugin(holder)
+panel.show()
+check("panneau ancre a droite de la carte", holder.dock.widget() is panel.dialog
+      and holder.dock.windowTitle() == "StreetCam2Panoramax" and panel.dialog.tabs.count() == 5)
+panel.unload()
+check("panneau retire au dechargement", panel.dialog is None)
 
 print("\n%d/%d OK" % (sum(results), len(results)))
 srv.shutdown()

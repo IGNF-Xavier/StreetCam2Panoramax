@@ -12,7 +12,7 @@ from qgis.PyQt.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QMes
 
 from .core import catalog
 
-HEADERS = ["Famille", "Objet", "Tag OSM de l'objet", "Champ", "Cle OSM du champ", "Choix (libelle=valeur ; ...)"]
+HEADERS = ["Famille", "Objet", "Tag OSM de l'objet", "Champ", "Clé OSM du champ", "Choix (libelle=valeur ; ...)"]
 WIKI = "https://wiki.openstreetmap.org/wiki/"
 
 
@@ -27,7 +27,7 @@ def load_lists() -> str:
         return ""
     except (OSError, ValueError, KeyError, TypeError) as e:
         catalog.load("")  # listes d'origine
-        return "Vos listes (%s) sont illisibles, les listes d'origine sont utilisees : %s" % (lists_path(), e)
+        return "Vos listes (%s) sont illisibles, les listes d'origine sont utilisées : %s" % (lists_path(), e)
 
 
 class ListsDialog(QDialog):
@@ -37,9 +37,9 @@ class ListsDialog(QDialog):
         self.resize(1100, 640)
         lay = QVBoxLayout(self)
         help_label = QLabel(
-            "Une ligne par champ ; repetez famille, objet et tag pour les champs d'un meme objet (champ vide : objet "
-            "sans champ). Les tags suivent OpenStreetMap : « Aide OSM » ouvre la page de la cle choisie. Le champ "
-            "« Etat » est ajoute automatiquement a chaque objet.")
+            "Une ligne par champ ; répétez famille, objet et tag pour les champs d'un même objet (champ vide : objet "
+            "sans champ). Un tag avec « * » (ex. traffic_sign=FR:B*) regroupe les valeurs détectées. Les tags suivent OpenStreetMap : « Aide OSM » ouvre la page de la clé choisie. Le champ "
+            "« État » est ajouté automatiquement a chaque objet.")
         help_label.setWordWrap(True)
         lay.addWidget(help_label)
         self.table = QTableWidget(0, len(HEADERS))

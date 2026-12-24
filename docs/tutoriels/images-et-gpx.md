@@ -12,8 +12,8 @@ images. L'outil d'extraction vidéo n'est pas nécessaire.
 
 ## Positionner les images
 
-1. Onglet **2. Images** : choisir le dossier des photos.
-2. Déplier **Images prises autrement**.
+1. Onglet **2. Photos** : choisir le dossier des photos.
+2. Déplier **Photos sans position : les caler sur un GPX**.
 3. Indiquer la trace GPX.
 4. Régler le fuseau de l'heure des images (France : +1 h en hiver, +2 h en été) et l'avance de l'horloge de l'appareil.
 5. **Positionner les images (crée une copie)**.
@@ -30,7 +30,7 @@ Le message final indique le nombre d'images positionnées et le nombre d'images 
 | Constat sur la carte | Correction |
 |---|---|
 | Aucune image positionnée | le fuseau est probablement faux |
-| Images décalées vers l'avant ou l'arrière du trajet | ajuster l'avance de l'horloge |
+| Images décalées vers l'avant ou l'arrière du trajet | **Recaler la trace** sous une photo, puis relancer le positionnement |
 | Quelques images hors trace au début ou à la fin | prises avant le démarrage ou après l'arrêt de la trace |
 
 Cliquez ensuite sur **Écarter les images floues**, puis passez à [l'envoi](../guide/assistant.md#envoi).

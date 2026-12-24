@@ -1,7 +1,14 @@
-# L'assistant, onglet par onglet
+# Le panneau, onglet par onglet
 
-L'icône **StreetCam2Panoramax** ouvre l'assistant. En haut : l'instance, l'état de la connexion et le bouton
-**Documentation**. En bas : la progression et le **Journal** (replié), utile en cas d'erreur.
+L'icône **StreetCam2Panoramax** ouvre le panneau à droite de la carte. En haut : l'instance, **Couverture**, **Aide**
+et l'état de la connexion. Au milieu : les onglets. En dessous : la photo, dès que des photos sont chargées. En bas :
+la progression et le **Journal** (replié), utile en cas d'erreur. Le panneau se déplace ou se détache en faisant
+glisser son titre.
+
+**Couverture** ajoute à la carte les séquences et photos publiques déjà présentes sur l'instance, pour voir ce qu'il
+reste à photographier.
+
+![Couverture Panoramax](../images/couverture.png)
 
 ## Configuration
 
@@ -24,37 +31,61 @@ L'icône **StreetCam2Panoramax** ouvre l'assistant. En haut : l'instance, l'éta
 | Vidéo(s) | un ou plusieurs `.MP4` | |
 | Trace GPX de secours | utilisée si le GPS de la caméra est mauvais | facultative |
 | Une image tous les | distance entre deux images | 5 m |
+| Couper au départ, à l'arrivée | aucune image sur cette distance (domicile, lieu de travail) | 0 m |
 | Caméra tournée | corrige le cap si la caméra ne regarde pas vers l'avant | vers l'avant |
 | Décalage trace/vidéo | positif = plus tard (options avancées) | 0 ms |
 | Écarter les images floues | tri après extraction (options avancées) | coché |
+| Marque et modèle de la caméra | écrits dans les images ; reconnus seuls pour GoPro (options avancées) | vides |
 | Vérifier le GPS | trace et compte rendu, sans l'outil externe | |
 | Extraire les images | lance l'outil en arrière-plan | |
 
-## Images
+## Photos
 
-![Onglet Images](../images/images.png)
+![Onglet Photos](../images/images.png)
 
 - **Voir sur la carte** : charge `track.geojson` et `images.geojson` du dossier.
 - **Écarter les images floues** : déplace les images floues dans `_flous` ; `sharpness.csv` donne le score de chacune.
   Rien n'est supprimé.
 - **Décrire les objets des photos...** : voir [Décrire les objets](#decrire-les-objets).
-- **Images prises autrement** : voir le [tutoriel photos + GPX](../tutoriels/images-et-gpx.md).
+- **Retirer des photos de l'envoi** : voir [ci-dessous](#retirer-des-photos).
+- **Photos sans position** : voir le [tutoriel photos + GPX](../tutoriels/images-et-gpx.md).
 
-## Voir les photos
+## Retirer des photos
 
-Après « Voir sur la carte », une extraction, un positionnement par GPX ou « Voir la séquence dans QGIS », le panneau
-**Photos Panoramax** s'ouvre à droite de la carte. Le bouton **Voir les photos** le rouvre.
+- **Une par une** : affichez la photo puis **Retirer de l'envoi**.
+- **Près du départ et de l'arrivée** : dépliez **Retirer des photos de l'envoi**, indiquez les distances, puis
+  **Retirer ces photos**.
 
-- **Cliquez sur un point** de la carte pour voir sa photo ; les flèches et le curseur font défiler la séquence.
-  Si un autre outil de la carte est actif, revenez avec **Choisir sur la carte**.
-- **Cadres des objets** : affiche sur une séquence envoyée les objets connus du serveur.
-- **Plan IGN** et **Ortho IGN** changent le fond de carte.
+Les photos retirées sont déplacées dans le sous-dossier `_retirees` et disparaissent de la carte. Rien n'est supprimé :
+**Remettre les photos retirées** les ramène.
 
-Une séquence envoyée est affichée telle qu'elle est sur le serveur, visages et plaques floutés. La liste au-dessus du curseur permet de basculer sur **votre fichier original** quand il est encore sur l'ordinateur. Avant l'envoi, l'image vient du dossier local. Le panneau se détache et s'agrandit en faisant
-glisser son titre.
+## Caler une trace GPX
 
-Si le projet ne contient aucun fond de plan, l'extension en ajoute un de l'IGN. La liste **Fond de plan si le projet
-n'en a pas** permet de choisir le Plan IGN, les photographies aériennes, ou aucun.
+Quand les positions viennent d'une trace (GPX du téléphone, FIT), un écart d'horloge les décale le long du trajet.
+Affichez une photo dont vous reconnaissez le lieu, cliquez sur **Recaler la trace**, puis sur la carte à l'endroit où
+elle a été prise. Le décalage est calculé et reporté dans l'onglet ; pour une vidéo, l'extraction peut être refaite
+aussitôt.
+
+## La fenêtre « Photos »
+
+Après « Voir sur la carte », une extraction, un positionnement par GPX ou **Voir les photos et publier**, la fenêtre
+« Photos » s'ouvre ; le bouton **Voir les photos** la rouvre. C'est une fenêtre ordinaire : agrandissez-la ou posez-la sur
+un second écran. Elle sert à voir, trier, publier, décrire et relire.
+
+| Vue (au centre) | Usage |
+|---|---|
+| Par photo | la photo, ses cadres ; **Précédente / Suivante**, la frise sous la photo, **L** pour la loupe, **H** pour la photo nue |
+| Par type d'objet | une vignette par objet d'un type, sur toutes les photos |
+| Toutes les photos | les vignettes des photos ; cochez-en plusieurs pour les retirer ou les publier |
+
+L'onglet **Tri et publication**, à droite :
+
+- avant l'envoi, **Retirer de l'envoi** (la photo, ou les photos cochées), **Remettre les photos retirées** et, avec une
+  trace, **Recaler la trace** ;
+- après l'envoi, l'état de chaque photo, **Rendre public...** et **Retirer du public...**, et le choix entre l'image du
+  serveur, floutée, et votre fichier ;
+- **Choisir une photo sur la carte** : un clic sur un point affiche sa photo. Les points sélectionnés dans QGIS sont les
+  photos cochées.
 
 ## Envoi
 
@@ -74,18 +105,39 @@ Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. L
 
 ## Décrire les objets
 
-**Images → Décrire les objets des photos...** (avant l'envoi)
+**Photos → Décrire les objets des photos...** (avant l'envoi)
 
-1. Choisissez une famille et un objet (banc, lampadaire, passage piéton, arbre, commerce...), puis renseignez ses
-   champs : matériau, type, état... Les tags correspondants s'affichent sous le formulaire.
-2. Tracez un **cadre** autour de l'objet sur la photo, ou **Ajouter à toute la photo**.
-3. Pour un tronçon, sélectionnez ses points sur la carte puis **Ajouter aux points sélectionnés**.
+La même fenêtre sert avant et après l'envoi. C'est une fenêtre ordinaire : agrandissez-la ou posez-la sur un second écran,
+la carte reste utilisable.
 
-**Autres tags** accepte toute saisie `clé=valeur` ([syntaxe](https://docs.panoramax.fr/tags/)). La saisie est gardée dans
-`panoramax_tags.json`, à côté des images, et part avec elles.
+![Fenêtre des objets](../images/objets.png)
 
-Les panneaux de signalisation ne sont pas proposés à cette étape : le serveur les détecte lui-même, les saisir avant
-l'envoi créerait des doublons. Ils se relisent après l'envoi.
+- **À gauche**, les familles et les types, avec leur nombre d'objets. Cliquez un type pour le mettre en avant ; décochez une
+  famille pour la laisser de côté ; cherchez un type par son nom.
+- **Au centre**, la vue **Par photo** (les cadres du type choisi, les autres objets en points, **H** pour la photo nue) ou
+  **Par type d'objet** (une vignette par objet, sur toutes les photos).
+- **À droite**, les actions et la description de l'objet.
+
+Pour saisir : choisissez une famille et un objet, renseignez ses champs, puis tracez un **cadre** sur la photo, ou
+**Ajouter à toute la photo**. Pour un tronçon, sélectionnez ses points sur la carte puis **Ajouter aux points
+sélectionnés**. **Autres tags** accepte toute saisie `clé=valeur` ([syntaxe](https://docs.panoramax.fr/tags/)). La saisie
+est gardée dans `panoramax_tags.json`, à côté des images, et part avec elles.
+
+**Loupe (L)** agrandit la zone sous la souris, ou l'objet choisi quand la souris est ailleurs.
+
+### Avancement des photos
+
+Au-dessus de la photo, son état ; dessous, le total du dossier.
+
+| Suivi | États |
+|---|---|
+| Saisie | **saisie**, **pas saisie**, ou **rien à saisir** quand vous l'avez noté avec **Rien à saisir ici** |
+| Détections (après envoi) | **à vérifier**, **vérifiée**, ou **aucune détection** |
+
+La liste à droite de ces boutons limite **Précédente** et **Suivante** à un état, par exemple les photos à vérifier.
+Ces notes restent sur votre poste, dans `panoramax_avancement.json`, à côté des images.
+
+Les panneaux de signalisation ne sont pas proposés à cette étape : le serveur les détecte lui-même.
 
 ### Modifier les listes
 
@@ -98,25 +150,35 @@ L'enregistrement vérifie la syntaxe OSM (`clé=valeur`, clés en minuscules) et
 ouvre la page du wiki de la clé choisie ; une syntaxe correcte ne garantit pas que le tag soit celui en usage.
 **Exporter** et **Importer** servent à partager les listes, **Listes d'origine** à revenir à celles de l'extension.
 
+Les familles et les types de la fenêtre viennent de ces listes. Un tag contenant `*` (par exemple `traffic_sign=FR:B*`)
+regroupe sous un même type plusieurs valeurs détectées. Un type tombé dans **Autres** se range aussi par un clic droit.
+
 ## Relire les objets
 
-**Mes envois → Relire les objets...** (après l'envoi)
+**Suivi → Relire les objets...** (après l'envoi)
 
-La fenêtre affiche les objets enregistrés sur le serveur, détections automatiques (`auto`) et saisies (`saisie`).
+![Relecture avec la loupe](../images/relecture.png)
 
-| Bouton | Effet |
+La fenêtre affiche les objets enregistrés sur le serveur, détections automatiques et saisies. Le filtre montre d'abord
+ceux **à relire**, et la frise sous la photo indique où il en reste.
+
+| Action | Effet |
 |---|---|
-| Confirmer | note l'objet comme relu (sur votre poste) |
-| Corriger | remplace sa description par celle du formulaire, sur le même cadre |
-| Supprimer... | retire le cadre du serveur ; une nouvelle détection pourrait le recréer |
-| Photo suivante à relire | saute à la prochaine photo qui a des objets non relus |
+| Confirmer (Entrée) | note l'objet comme relu, sur votre poste ; **Annuler la dernière confirmation** revient en arrière |
+| Corriger | remplace la description par celle du formulaire, sur le même cadre ; un nouveau type remplace l'ancien |
+| Supprimer (Suppr) | retire le cadre du serveur ; une nouvelle détection pourrait le recréer |
+| Objet suivant (N) | passe au suivant du même type, photo après photo |
+| Photo vérifiée | confirme les détections restantes de la photo et la marque vérifiée |
 | Relire le serveur | actualise la liste |
+
+Dans la vue **Par type d'objet**, cochez plusieurs vignettes pour les confirmer, les corriger ou les supprimer en une fois.
+Les modifications partent au serveur l'une après l'autre ; fermer la fenêtre arrête l'envoi des suivantes.
 
 Pour un objet oublié, tracez son cadre : s'il recouvre un cadre de même nature, celui-ci est complété au lieu d'en créer
 un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.
 
-## Mes envois
+## Suivi
 
-![Onglet Mes envois](../images/mes-envois.png)
+![Onglet Suivi](../images/mes-envois.png)
 
 Voir [Gérer ses envois](envois.md).

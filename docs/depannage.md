@@ -1,6 +1,6 @@
 # Dépannage
 
-Commencez par ouvrir le **Journal** en bas de l'assistant ; les erreurs Python sont dans *Vue > Panneaux > Journal des
+Commencez par ouvrir le **Journal** en bas du panneau ; les erreurs Python sont dans *Vue > Panneaux > Journal des
 messages*.
 
 ## GPS

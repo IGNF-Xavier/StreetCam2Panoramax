@@ -1,4 +1,4 @@
-"""Tags Panoramax (cle=valeur) : saisie, et stockage de ceux des photos a cote des images.
+"""Tags Panoramax (clé=valeur) : saisie, et stockage de ceux des photos a cote des images.
 
 Trois niveaux : la sequence (envoyes avec le lot), la photo, et l'objet encadre dans la photo (annotation).
 Ceux des photos et des objets sont gardes dans `panoramax_tags.json` du dossier, puis envoyes avec chaque image.
@@ -31,7 +31,7 @@ def _split(line: str):
 
 
 def parse_tags(text: str) -> List[Tag]:
-    """Une etiquette `cle=valeur` par ligne (ou separees par « ; »). Leve ValueError si une ligne est invalide."""
+    """Une etiquette `clé=valeur` par ligne (ou separees par « ; »). Leve ValueError si une ligne est invalide."""
     out: List[Tag] = []
     for line in (text or "").replace(";", "\n").splitlines():
         line = line.strip()
@@ -39,7 +39,7 @@ def parse_tags(text: str) -> List[Tag]:
             continue
         key, value = _split(line)
         if not key or not value:
-            raise ValueError("Tag invalide : « %s » (attendu : cle=valeur)." % line)
+            raise ValueError("Tag invalide : « %s » (attendu : clé=valeur)." % line)
         if len(key) > MAX_KEY or len(value) > MAX_VALUE:
             raise ValueError("Tag trop long : « %s... »." % line[:60])
         tag = {"key": key, "value": value}

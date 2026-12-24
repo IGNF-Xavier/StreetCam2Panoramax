@@ -10,7 +10,7 @@
 | Fichier `.fit` à côté de la vidéo | Garmin VIRB | à choisir à la place du GPX |
 | Trace `.gpx` (téléphone, montre) | toutes les caméras | à choisir |
 
-Quand la vidéo n'a pas de trace exploitable, l'assistant propose de choisir un fichier GPX ou FIT. La trace est calée
+Quand la vidéo n'a pas de trace exploitable, le panneau propose de choisir un fichier GPX ou FIT. La trace est calée
 sur l'horloge de la caméra : vérifiez la position des premières images et corrigez au besoin le décalage. Si la vidéo
 ne donne pas son heure de début, elle vous est demandée (en UTC).
 

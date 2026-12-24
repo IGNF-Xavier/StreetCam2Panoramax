@@ -38,8 +38,8 @@ def state_label(us: dict) -> str:
     return "traitement %d/%d" % (st.get("prepared") or 0, us.get("nb_items") or 0)
 
 
-REJECTIONS = {"file_duplicate": "deja envoyee dans un envoi precedent",
-              "capture_duplicate": "trop proche de l'image precedente (doublon de prise de vue)",
+REJECTIONS = {"file_duplicate": "déjà envoyée dans un envoi précédent",
+              "capture_duplicate": "trop proche de l'image précédente (doublon de prise de vue)",
               "invalid_file": "fichier illisible ou format refuse",
               "invalid_metadata": "position ou date manquante ou invalide"}
 
@@ -139,7 +139,7 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         except ApiError as e:
             if e.status != 404:
                 raise
-            log("Le lot precedent n'existe plus sur le serveur : nouveau lot.")
+            log("Le lot précédent n'existe plus sur le serveur : nouveau lot.")
             us_id = None
     if not us_id:
         us = client.create_upload_set(title, estimated_nb_files=len(files), visibility=visibility,
@@ -148,11 +148,11 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         with open(state_path, "w", encoding="utf-8") as f:
             json.dump({"api_url": client.base_url, "upload_set_id": us_id}, f)
         history.add(client.base_url, us_id, title, folder, len(files))
-        log("Lot cree : %s" % us_id)
+        log("Lot créé : %s" % us_id)
     picture_tags = tags.load(folder)
     done = {x["file_name"] for x in client.list_files(us_id)}
     todo = [p for p in files if os.path.basename(p) not in done]
-    log("%d deja envoyees, %d a envoyer" % (len(done), len(todo)))
+    log("%d déjà envoyées, %d à envoyer" % (len(done), len(todo)))
     for i, path in enumerate(todo, 1):
         if should_cancel():
             raise Cancelled("Envoi interrompu : relancez pour reprendre.")
@@ -215,7 +215,7 @@ def publish(client: PanoramaxClient, upload_set_id: str, pictures: Optional[List
             apply(sorted(i for i, (_, v) in everything.items() if i not in chosen and v != HIDDEN), HIDDEN)
             exposed = [i for i, (_, v) in _pictures(client, cols).items() if i not in chosen and v != HIDDEN]
             if exposed:
-                raise RuntimeError("Publication annulee : %d photo(s) non choisie(s) n'ont pas pu etre masquees."
+                raise RuntimeError("Publication annulée : %d photo(s) non choisie(s) n'ont pas pu être masquées."
                                    % len(exposed))
         apply(sorted(i for i in chosen if everything[i][1] not in ("anyone", None)), "anyone")
         if not lot_public:
@@ -275,9 +275,9 @@ def filter_folder(folder: str, ratio: float = 0.5, min_score: float = 80.0, wind
 # -- trace ------------------------------------------------------------------
 
 RAW_EXTENSIONS = (".360", ".insv")  # deux images par instant (cube ou deux objectifs) : a assembler d'abord
-RAW_360 = ("%s : fichier brut 360 (deux images non assemblees), pas encore pris en charge pour l'extraction.\n"
-           "Exportez-le d'abord en video 360 a plat (equirectangulaire, MP4) avec le logiciel de la camera (GoPro Player, "
-           "Insta360 Studio), en conservant les donnees GPS, puis choisissez ce fichier ; si l'export n'a plus de GPS, ajoutez la trace GPX.")
+RAW_360 = ("%s : fichier brut 360 (deux images non assemblées), pas encore pris en charge pour l'extraction.\n"
+           "Exportez-le d'abord en vidéo 360 à plat (équirectangulaire, MP4) avec le logiciel de la caméra (GoPro Player, "
+           "Insta360 Studio), en conservant les données GPS, puis choisissez ce fichier ; si l'export n'à plus de GPS, ajoutez la trace GPX.")
 
 
 class TrackError(Exception):
@@ -295,14 +295,14 @@ class Resolved:
     make: str = ""  # marque a ecrire dans les images (connue pour les videos GoPro seulement)
 
 
-NO_TRACK = ("%s : %s\nFournissez la trace du trajet : un fichier GPX (telephone, montre) ou le FIT de la camera "
+NO_TRACK = ("%s : %s\nFournissez la trace du trajet : un fichier GPX (téléphone, montre) ou le FIT de la caméra "
             "(Garmin) : --gpx <fichier>.")
 
 
 def _no_gps(info) -> str:
     if info.position:
-        return ("la video ne porte qu'une position fixe (%.5f, %.5f), pas la trace du trajet." % info.position)
-    return "aucune position GPS dans la video."
+        return ("la vidéo ne porte qu'une position fixe (%.5f, %.5f), pas la trace du trajet." % info.position)
+    return "aucune position GPS dans la vidéo."
 
 
 def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", offset_ms: float = 0.0,
@@ -314,7 +314,7 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
     name = os.path.basename(video)
     offset = offset_ms / 1000.0
     if mode == "gpx" and not gpx:
-        raise TrackError("Source GPX demandee sans fichier GPX.")
+        raise TrackError("Source GPX demandée sans fichier GPX.")
     notes: List[str] = []
     tel, cam_raw, device, duration = None, [], "", None
     try:
@@ -326,21 +326,21 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
         if not cam_raw and not gpx:
             raise TrackError(NO_TRACK % (name, _no_gps(video_info)))
         if not cam_raw:
-            notes.append("aucune trace GPS dans la video -> trace fournie utilisee.")
+            notes.append("aucune trace GPS dans la vidéo -> trace fournie utilisée.")
     make = "GoPro" if tel is not None else ""
     cam_kept = filter_points(shift_time(cam_raw, offset), max_dop=max_dop) if cam_raw else []
     cam_pct = 100.0 * len(cam_kept) / len(cam_raw) if cam_raw else 0.0
     cam_ok = len(cam_kept) >= 2 and cam_pct >= 80.0
     why = diagnose_gps(cam_raw, cam_kept, max_dop) if cam_raw else None
     if tel is not None and not tel.has_gps_stream:
-        why = ("La telemetrie existe (%s) mais SANS GPS :\n"
-               "  - GPS desactive dans la camera ? (Preferences > Regional > GPS)\n"
-               "  - fichier retraite apres la camera (export Quik...) ?" % (device or "appareil inconnu"))
+        why = ("La télémétrie existe (%s) mais SANS GPS :\n"
+               "  - GPS désactivé dans la caméra ? (Préférences > Régional > GPS)\n"
+               "  - fichier retraite après la caméra (export Quik...) ?" % (device or "appareil inconnu"))
 
     use_gpx = mode == "gpx" or (mode == "auto" and bool(gpx) and not cam_ok)
     if not use_gpx:
         if len(cam_kept) < 2:
-            raise TrackError("%s : trace GPS de la camera inexploitable.\n%s\n"
+            raise TrackError("%s : trace GPS de la caméra inexploitable.\n%s\n"
                              "Vous pouvez fournir une trace de secours : --gpx <fichier.gpx>."
                              % (name, why or "Aucun point valide."))
         if not cam_ok:
@@ -349,7 +349,7 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
 
     # -- repli GPX ------------------------------------------------------------
     if mode == "auto" and why:
-        notes.append("GPS camera inutilisable -> trace GPX utilisee.")
+        notes.append("GPS caméra inutilisable -> trace GPX utilisée.")
     start = None
     if start_utc:
         start = datetime.fromisoformat(start_utc.replace("Z", "+00:00"))
@@ -359,11 +359,11 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
         start = estimate_video_start(cam_raw)
         if start is None and tel is None and video_info.start:
             start = video_info.start
-            notes.append("horloge de l'appareil (parfois en heure locale : verifiez la position des images)")
+            notes.append("horloge de l'appareil (parfois en heure locale : vérifiez la position des images)")
         if start is None:
-            raise TrackError("%s : impossible de deduire l'heure de debut de la video.\n"
+            raise TrackError("%s : impossible de déduire l'heure de début de la vidéo.\n"
                              "Indiquez-la avec --start (UTC, ex. 2026-12-03T06:15:00Z)." % name)
-        notes.append("debut de video deduit de l'horloge de la camera : %s (precision ~1-2 s ; "
+        notes.append("début de vidéo déduit de l'horloge de la caméra : %s (précision ~1-2 s ; "
                      "ajustez avec --offset-ms)" % start.strftime("%Y-%m-%d %H:%M:%S UTC"))
     try:
         raw = shift_time(load_gpx(gpx, start), offset)
@@ -371,11 +371,11 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
         raise TrackError("GPX illisible : %s" % e)
     inside = clip_window(raw, 0.0, duration if duration else float("inf"))
     if len(inside) < 2:
-        raise TrackError("%s : la trace GPX ne recouvre pas la video (debut deduit : %s). Verifiez --start."
+        raise TrackError("%s : la trace GPX ne recouvre pas la vidéo (début déduit : %s). Vérifiez --start."
                          % (name, start.isoformat()))
     kept = densify(filter_points(inside, max_dop=max_dop))
     gaps = [b.t - a.t for a, b in zip(inside, inside[1:])]
-    notes.append("trace GPX : %d points dans la video, plus grand trou %.0f s%s"
+    notes.append("trace GPX : %d points dans la vidéo, plus grand trou %.0f s%s"
                  % (len(inside), max(gaps), " (non comble)" if max(gaps) > 5 else ""))
     return Resolved(kept, inside, device, "GPX", notes, why, make)
 

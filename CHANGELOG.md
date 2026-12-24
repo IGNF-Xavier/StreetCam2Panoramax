@@ -1,5 +1,29 @@
 # Journal des modifications
 
+## 0.5.0 - 2026-12-24
+
+- Une seule fenêtre pour saisir et relire les objets : familles et types à gauche, vue par photo ou par type
+- Validation, correction et suppression de plusieurs objets à la fois depuis la grille d'un type
+- Loupe, et avancement photo par photo : détections à vérifier ou vérifiées, saisie faite, à faire ou sans objet
+- « Corriger » remplace le type de l'objet au lieu d'en ajouter un second
+- Familles et types tirés de vos listes, avec motifs (`*`) et classement par clic droit
+- Le tri et la publication se font dans la même fenêtre : vue « Toutes les photos » et onglet « Tri et publication » ; l'ancien visualiseur disparaît
+- Confirmation d'envoi rédigée en clair (visibilité, mode de déplacement)
+- Documentation : le parcours en quatre vidéos, et une page avec le schéma et les paramètres de chaque modèle
+- Modèles : les sorties ont un libellé (leurs noms changent : `sequence`, `dossier_des_images`, `dossier_des_copies`) ; les trois fichiers `.model3` sont aussi joints à la release
+
+## 0.4.0 - 2026-12-24
+
+- L'assistant devient un panneau ancré à côté de la carte, avec la photo dans le panneau
+- Couper le début et la fin du trajet à l'extraction, pour ne pas montrer son domicile
+- Retirer des photos avant l'envoi, une à une ou près du départ et de l'arrivée ; elles peuvent être remises
+- Caler une trace GPX ou FIT en désignant sur la carte l'endroit où une photo a été prise
+- Afficher la couverture Panoramax existante
+- Marque et modèle de caméra pour les appareils autres que GoPro
+- Trois nouveaux traitements (retirer des photos, caler une trace, couverture) ; le modèle vidéo sait couper les extrémités
+- Publication accessible depuis « Suivi », suppression à l'écart, motifs de refus affichés sans survol
+- Textes accentués ; heures correctement affichées sous les photos d'un dossier
+
 ## 0.3.0 - 2026-12-24
 
 - GPS des vidéos hors GoPro : piste `camm`, bloc Insta360, fichier `.fit` Garmin ; GPX accepté pour toutes les caméras

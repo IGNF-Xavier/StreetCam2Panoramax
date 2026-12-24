@@ -214,7 +214,7 @@ class FallbackTests(unittest.TestCase):
         write_gpx(self.gpx)
         r = cli.resolve_track(self.video, self._args())
         self.assertEqual(r.source, "GPX")
-        self.assertTrue(any("horloge de la camera" in n for n in r.notes))
+        self.assertTrue(any("horloge de la caméra" in n for n in r.notes))
         self.assertTrue(r.points[0].t >= 0 and r.points[-1].t <= 40.01)
         self.assertGreater(len(r.points), len(r.raw))  # interpolation
         plans = track.select_frames(r.points, every_m=5.0)
@@ -447,7 +447,7 @@ class ApiTests(unittest.TestCase):
 
         us = {"id": "U", "completed": True, "items_status": {"rejected": 2}}
         self.assertEqual(service.with_errors(Client(), us),
-                         "b.jpg : deja envoyee dans un envoi precedent\nc.jpg : motif du serveur")
+                         "b.jpg : déjà envoyée dans un envoi précédent\nc.jpg : motif du serveur")
         self.assertEqual(service.with_errors(Client(), {"id": "U", "completed": True, "ready": True}), "")
 
     def test_custom_lists(self):

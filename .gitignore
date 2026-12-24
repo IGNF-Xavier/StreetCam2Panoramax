@@ -23,3 +23,5 @@ site/
 DCIM/
 MISC/
 *.sav
+# videos de la documentation (seule exception)
+!docs/videos/*.mp4

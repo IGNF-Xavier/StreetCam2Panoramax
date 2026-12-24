@@ -29,7 +29,7 @@ NUMBER = QgsProcessingParameterNumber.Type.Double
 
 class Model:
     def __init__(self, name, title, help_text):
-        self.m = QgsProcessingModelAlgorithm(name, "Chaines completes", "chaines")
+        self.m = QgsProcessingModelAlgorithm(name, "Chaînes complètes", "chaines")
         self.m.setHelpContent({"ALG_DESC": help_text})
         self.file, self.title, self.row, self.step = name + ".model3", title, 0, 0
 
@@ -58,6 +58,7 @@ class Model:
             o = QgsProcessingModelOutput(label)
             o.setChildId(child_id)
             o.setChildOutputName(output)
+            o.setDescription(label)  # sinon champ sans nom dans la boite de dialogue
             o.setPosition(QPointF(820, c.position().y()))
             outs[label] = o
         c.setModelOutputs(outs)
@@ -70,13 +71,13 @@ class Model:
                   "TRANSPORT": "@deplacement"})
         self.add("attente", "wait_upload", "Attendre le serveur",
                  {"UPLOAD_SET": ("envoi", "UPLOAD_SET"), "INSTANCE": "@instance"})
-        self.add("sequence", "load_sequence", "Charger la sequence publiee",
+        self.add("sequence", "load_sequence", "Charger la séquence publiée",
                  {"UPLOAD_SET": ("attente", "UPLOAD_SET"), "INSTANCE": "@instance"}, [("OUTPUT", "Sequence")])
 
     def send_inputs(self):
-        self.input(QgsProcessingParameterString("titre", "Titre de la sequence", optional=True))
-        self.input(QgsProcessingParameterEnum("visibilite", "Visibilite", VISIBILITY_LABELS, defaultValue=1))
-        self.input(QgsProcessingParameterEnum("deplacement", "Mode de deplacement", TRANSPORT_LABELS, defaultValue=0))
+        self.input(QgsProcessingParameterString("titre", "Titre de la séquence", optional=True))
+        self.input(QgsProcessingParameterEnum("visibilite", "Visibilité", VISIBILITY_LABELS, defaultValue=1))
+        self.input(QgsProcessingParameterEnum("deplacement", "Mode de déplacement", TRANSPORT_LABELS, defaultValue=0))
         self.input(QgsProcessingParameterString("instance", "Instance Panoramax (ign, osm-fr ou URL)", "ign"))
 
     def save(self):
@@ -88,38 +89,41 @@ class Model:
 
 
 MODELS = os.path.join(ROOT, "qgis_streetcam2panoramax", "streetcam2panoramax", "models")
-END = " L'envoi est en « moi seul » par defaut ; la publication reste une action separee."
+END = " L'envoi est en « moi seul » par défaut ; la publication reste une action séparée."
 
-v = Model("video_vers_panoramax", "Video vers Panoramax",
-          "Extrait les images d'une video GoPro, ecarte les floues, envoie, attend le serveur et charge la sequence." + END)
-v.input(QgsProcessingParameterFile("video", "Video", fileFilter=VIDEO_FILTER))
-v.input(QgsProcessingParameterFile("gpx", "Trace (GPX, ou FIT Garmin) si la video n'a pas de GPS", optional=True,
+v = Model("video_vers_panoramax", "Vidéo vers Panoramax",
+          "Extrait les images d'une vidéo GoPro, écarte les floues, envoie, attend le serveur et charge la séquence." + END)
+v.input(QgsProcessingParameterFile("video", "Vidéo", fileFilter=VIDEO_FILTER))
+v.input(QgsProcessingParameterFile("gpx", "Trace (GPX, ou FIT Garmin) si la vidéo n'a pas de GPS", optional=True,
                                    fileFilter=TRACK_FILTER))
 v.input(QgsProcessingParameterNumber("pas", "Une image tous les (m)", NUMBER, 5.0, minValue=1.0))
+v.input(QgsProcessingParameterNumber("couper_depart", "Ne rien extraire sur les premiers mètres", NUMBER, 0.0, minValue=0.0))
+v.input(QgsProcessingParameterNumber("couper_arrivee", "Ne rien extraire sur les derniers mètres", NUMBER, 0.0, minValue=0.0))
 v.send_inputs()
-v.add("extraction", "extract_video", "Extraire les images", {"VIDEOS": "@video", "GPX": "@gpx", "EVERY": "@pas"},
+v.add("extraction", "extract_video", "Extraire les images", {"VIDEOS": "@video", "GPX": "@gpx", "EVERY": "@pas",
+      "TRIM_START": "@couper_depart", "TRIM_END": "@couper_arrivee"},
       [("OUTPUT_FOLDER", "Dossier des images")])
 v.send(("extraction", "OUTPUT_FOLDER"))
 v.save()
 
 p = Model("photos_gpx_vers_panoramax", "Photos et trace GPX vers Panoramax",
-          "Positionne des photos avec une trace GPX (sur des copies), ecarte les floues, envoie et charge la sequence." + END)
+          "Positionne des photos avec une trace GPX (sur des copies), écarte les floues, envoie et charge la séquence." + END)
 p.input(QgsProcessingParameterFile("dossier", "Dossier des photos", FOLDER))
 p.input(QgsProcessingParameterFile("gpx", "Trace (GPX ou FIT)", fileFilter=TRACK_FILTER))
 p.input(QgsProcessingParameterNumber("fuseau", "Fuseau de l'heure des photos par rapport a UTC (h)", NUMBER, 1.0))
 p.send_inputs()
 p.add("position", "geotag", "Positionner les photos", {"FOLDER": "@dossier", "GPX": "@gpx", "TZ": "@fuseau"},
       [("OUTPUT_FOLDER", "Dossier des copies")])
-p.add("flou", "filter_blur", "Ecarter les floues", {"FOLDER": ("position", "OUTPUT_FOLDER")})
+p.add("flou", "filter_blur", "Écarter les floues", {"FOLDER": ("position", "OUTPUT_FOLDER")})
 p.send(("flou", "OUTPUT_FOLDER"))
 p.save()
 
-d = Model("dossier_vers_panoramax", "Dossier de photos geolocalisees vers Panoramax",
-          "Pour des photos deja geolocalisees (camera a GPS, telephone, 360) : ecarte les floues (elles sont "
-          "deplacees dans _flous), envoie et charge la sequence." + END)
+d = Model("dossier_vers_panoramax", "Dossier de photos géolocalisées vers Panoramax",
+          "Pour des photos déjà géolocalisées (caméra à GPS, téléphone, 360) : écarte les floues (elles sont "
+          "déplacées dans _flous), envoie et charge la séquence." + END)
 d.input(QgsProcessingParameterFile("dossier", "Dossier des photos", FOLDER))
 d.send_inputs()
-d.add("flou", "filter_blur", "Ecarter les floues", {"FOLDER": "@dossier"})
+d.add("flou", "filter_blur", "Écarter les floues", {"FOLDER": "@dossier"})
 d.send(("flou", "OUTPUT_FOLDER"))
 d.save()
 app.exitQgis()

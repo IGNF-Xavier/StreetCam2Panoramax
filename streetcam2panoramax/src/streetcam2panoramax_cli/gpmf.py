@@ -93,8 +93,8 @@ def _gpmd_track(f: BinaryIO):
         timescale = struct.unpack(">I", f.read(4))[0]
         return stbl, timescale
     raise TelemetryError(
-        "Aucune piste de telemetrie GoPro (gpmd) : fichier re-encode ou export Quik ? "
-        "Utilisez le fichier d'origine de la camera."
+        "Aucune piste de télémétrie GoPro (gpmd) : fichier ré-encodé ou export Quik ? "
+        "Utilisez le fichier d'origine de la caméra."
     )
 
 

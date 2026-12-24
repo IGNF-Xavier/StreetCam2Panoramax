@@ -72,14 +72,16 @@ nav:
       - Installation: installation.md
       - Vue d'ensemble: guide-utilisateur.md
   - Tutoriels:
+      - En vidéo: tutoriels/videos.md
       - De la vidéo à Panoramax: tutoriels/video-vers-panoramax.md
       - Images d'un autre appareil: tutoriels/images-et-gpx.md
       - Avec les traitements QGIS: tutoriels/traitements.md
   - Guide:
       - Filmer avec une HERO11: guide/filmer.md
       - Caméras: guide/cameras.md
-      - L'assistant, onglet par onglet: guide/assistant.md
+      - Le panneau, onglet par onglet: guide/assistant.md
       - Gérer ses envois: guide/envois.md
+      - Les trois modèles: guide/modeles.md
       - Dépannage: depannage.md
   - Référence:
       - Algorithmes Processing: algorithmes.md

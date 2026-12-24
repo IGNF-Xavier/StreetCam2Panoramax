@@ -3,7 +3,7 @@
 ## Architecture
 
 ```
-streetcam2panoramax/src (Python pur)  ->  algorithmes Processing  ->  assistant / boîte à outils / modeleur / qgis_process
+streetcam2panoramax/src (Python pur)  ->  algorithmes Processing  ->  panneau / boîte à outils / modeleur / qgis_process
                                   ->  ligne de commande
 ```
 
@@ -11,7 +11,7 @@ streetcam2panoramax/src (Python pur)  ->  algorithmes Processing  ->  assistant 
 |---|---|
 | `streetcam2panoramax/src/streetcam2panoramax_cli/` | cœur : télémétrie GPMF, trace, netteté, géopositionnement, client API, opérations partagées (`service.py`) ; `cli.py` et `frames.py` (PyAV) pour la ligne de commande |
 | `qgis_streetcam2panoramax/streetcam2panoramax/algorithms.py`, `provider.py` | fournisseur Processing : adaptation du cœur à QGIS |
-| `.../dialog.py` | assistant : lance les algorithmes (`QgsProcessingAlgRunnerTask`) |
+| `.../dialog.py` | panneau : lance les algorithmes (`QgsProcessingAlgRunnerTask`) |
 | `.../qgis_io.py` | transport HTTP (`QgsNetworkAccessManager`) et jeton (`QgsAuthManager`) |
 | `.../qt_sharpness.py` | netteté avec `QImage` et numpy, mêmes scores que la version Pillow |
 | `.../external.py` | détection et lancement de l'outil d'extraction |

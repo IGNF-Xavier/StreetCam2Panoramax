@@ -87,7 +87,7 @@ def login(
     info = client.generate_token(description)
     jwt = info.get("jwt_token")
     if not jwt:
-        raise AuthError("Reponse inattendue de l'API : pas de jeton.")
+        raise AuthError("Réponse inattendue de l'API : pas de jeton.")
     open_browser(client.claim_url(info))
     probe = PanoramaxClient(client.base_url, token=jwt, transport=client.transport, timeout=client.timeout)
     t0 = time.time()
@@ -100,7 +100,7 @@ def login(
                 raise
         elapsed = time.time() - t0
         if elapsed > timeout:
-            raise AuthError("Connexion non validee dans le navigateur (delai de %d s depasse)." % timeout)
+            raise AuthError("Connexion non validée dans le navigateur (delai de %d s dépasse)." % timeout)
         if on_wait:
             on_wait(elapsed)
         sleep(poll)

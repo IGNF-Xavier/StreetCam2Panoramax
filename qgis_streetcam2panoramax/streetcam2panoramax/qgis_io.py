@@ -68,10 +68,10 @@ class QgisTransport(Transport):
         try:
             if timed_out:
                 reply.abort()
-                raise OSError("delai depasse (%d s) : %s %s" % (timeout, method, url))
+                raise OSError("delai dépasse (%d s) : %s %s" % (timeout, method, url))
             status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
             if status is None:
-                raise OSError("reseau : %s" % reply.errorString())
+                raise OSError("réseau : %s" % reply.errorString())
             hdrs = {bytes(k).decode("utf-8", "replace").lower(): bytes(v).decode("utf-8", "replace")
                     for k, v in reply.rawHeaderPairs()}
             return Response(int(status), hdrs, bytes(reply.readAll()))
@@ -101,7 +101,7 @@ class QgisTokenStore(TokenStore):
     def save(self, api_url: str, token: str, token_id: str = "", user: str = "") -> None:
         am = QgsApplication.authManager()
         if not am.setMasterPassword(True):
-            raise RuntimeError("Mot de passe maitre QGIS requis pour enregistrer le jeton.")
+            raise RuntimeError("Mot de passe maître QGIS requis pour enregistrer le jeton.")
         cfg = QgsAuthMethodConfig("APIHeader")
         auth_id = self._auth_id(api_url)
         if auth_id:

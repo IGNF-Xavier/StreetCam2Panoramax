@@ -82,23 +82,23 @@ def diagnose_gps(raw: List[GpsPoint], kept: List[GpsPoint], max_dop: float = 5.0
     if kept:
         return None
     if not raw:
-        return "Aucun echantillon GPS dans la video."
+        return "Aucun échantillon GPS dans la vidéo."
     no_fix = sum(1 for p in raw if p.fix is not None and p.fix < 2)
     bad_dop = sum(1 for p in raw if p.dop is not None and p.dop > max_dop)
     with_coords = sum(1 for p in raw if abs(p.lat) > 1e-6 or abs(p.lon) > 1e-6)
     locked = [p for p in raw if p.fix is not None and p.fix >= 2 and p.dop is not None]
     if len(locked) > len(raw) / 2:  # position obtenue, mais trop imprecise pour le seuil
         median = sorted(p.dop for p in locked)[len(locked) // 2]
-        return ("La camera avait une position, mais trop imprecise : DOP median %.1f pour un maximum accepte de %g.\n"
-                "Vous pouvez accepter une precision moindre en relevant ce maximum (par exemple %d), ou fournir une "
+        return ("La caméra avait une position, mais trop imprécise : DOP median %.1f pour un maximum accepte de %g.\n"
+                "Vous pouvez accepter une précision moindre en relevant ce maximum (par exemple %d), ou fournir une "
                 "trace de secours : --gpx <fichier.gpx>." % (median, max_dop, int(median) + 1))
-    parts = ["La camera a enregistre le GPS mais n'a jamais obtenu de position valide :"]
+    parts = ["La caméra a enregistré le GPS mais n'a jamais obtenu de position valide :"]
     parts.append("  - %.0f %% des points sans fix (fix = 0)" % (100 * no_fix / len(raw)))
-    parts.append("  - %.0f %% des points avec une precision insuffisante (DOP > %g)" % (100 * bad_dop / len(raw), max_dop))
-    parts.append("  - seulement %.0f %% des points portent des coordonnees, et elles ne sont pas fiables" % (100 * with_coords / len(raw)))
-    parts.append("Cause probable : enregistrement lance avant l'acquisition GPS (sans position au depart, la camera")
-    parts.append("peut n'en enregistrer aucune, ou seulement plus tard). A faire : allumer la camera dehors avec le bouton lateral")
-    parts.append("(pas QuikCapture), attendre l'icone GPS allumee (30 s a 2 min, a l'arret), antenne dessus degagee.")
+    parts.append("  - %.0f %% des points avec une précision insuffisante (DOP > %g)" % (100 * bad_dop / len(raw), max_dop))
+    parts.append("  - seulement %.0f %% des points portent des coordonnées, et elles ne sont pas fiables" % (100 * with_coords / len(raw)))
+    parts.append("Cause probable : enregistrement lance avant l'acquisition GPS (sans position au départ, la caméra")
+    parts.append("peut n'en enregistrer aucune, ou seulement plus tard). A faire : allumer la caméra dehors avec le bouton latéral")
+    parts.append("(pas QuikCapture), attendre l'icône GPS allumée (30 s à 2 min, à l'arrêt), antenne dessus dégagée.")
     return "\n".join(parts)
 
 

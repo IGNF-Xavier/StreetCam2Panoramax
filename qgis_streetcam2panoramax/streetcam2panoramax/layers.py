@@ -6,9 +6,12 @@ import os
 import tempfile
 from typing import List, Optional
 
-from qgis.core import (QgsCoordinateReferenceSystem, QgsMarkerSymbol, QgsProject, QgsProperty, QgsRasterLayer,
-                       QgsSettings, QgsVectorLayer)
+from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsMarkerSymbol, QgsProject, QgsProperty, QgsRasterLayer,
+                       QgsSettings, QgsSymbol, QgsVectorLayer, QgsVectorTileBasicRenderer,
+                       QgsVectorTileBasicRendererStyle, QgsVectorTileLayer, QgsWkbTypes)
+from qgis.PyQt.QtGui import QColor
 
+from .core import curation
 from .core.geotag import exif_geojson
 
 FOLDER_PROPERTY = "streetcam2panoramax/folder"  # dossier local des images d'une couche de photos
@@ -19,7 +22,7 @@ BASEMAP_PROPERTY = "streetcam2panoramax/basemap"
 BASEMAP_SETTING = "streetcam2panoramax/basemap"
 # Services ouverts de la Geoplateforme (IGN), sans cle.
 BASEMAPS = {"plan": ("Plan IGN", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png"),
-            "ortho": ("Photographies aeriennes IGN", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg")}
+            "ortho": ("Photographies aériennes IGN", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg")}
 
 
 def basemap_uri(key: str) -> str:
@@ -100,7 +103,7 @@ def load_folder(folder: str) -> List[str]:
         if _add(track, "Trace (%s)" % os.path.basename(folder)):
             loaded.append("trace")
     if os.path.exists(images):
-        layer = _add(images, "Images (%s)" % os.path.basename(folder))
+        layer = _add_present(folder, images)
         if layer:
             style_images(layer)
             layer.setCustomProperty(FOLDER_PROPERTY, folder)
@@ -113,6 +116,68 @@ def load_folder(folder: str) -> List[str]:
             layer.setCustomProperty(FOLDER_PROPERTY, folder)
             loaded.append("images")
     return loaded
+
+
+def photo_layers_of(folder: str) -> list:
+    """Couches de photos affichees pour ce dossier."""
+    wanted = os.path.normcase(os.path.normpath(folder))
+    found = []
+    for layer in QgsProject.instance().mapLayers().values():
+        mine = str(layer.customProperty(FOLDER_PROPERTY, "") or "")
+        if mine and os.path.normcase(os.path.normpath(mine)) == wanted:
+            found.append(layer)
+    return found
+
+
+def hide_removed(layer, folder: str) -> None:
+    """Masque de la couche les photos retirees de l'envoi (et les remontre une fois remises)."""
+    gone = curation.removed_photos(folder)
+    layer.setSubsetString('"file" NOT IN (%s)' % ",".join("'%s'" % n.replace("'", "''") for n in gone) if gone else "")
+    layer.triggerRepaint()
+
+
+def _add_present(folder: str, images: str):
+    """Couche des images d'un dossier, sans les photos retirees de l'envoi."""
+    layer = _add(images, "Images (%s)" % os.path.basename(folder))
+    if layer is not None:
+        hide_removed(layer, folder)
+    return layer
+
+
+COVERAGE_PROPERTY = "panoramax/coverage"
+
+
+def add_coverage(api_url: str, project=None) -> bool:
+    """Couche de tuiles vectorielles des sequences et photos publiques de l'instance (une seule par instance)."""
+    project = project or QgsProject.instance()
+    for layer in project.mapLayers().values():
+        if layer.customProperty(COVERAGE_PROPERTY) == api_url:
+            return True
+    layer = QgsVectorTileLayer("type=xyz&url=%s/api/map/{z}/{x}/{y}.mvt&zmin=0&zmax=15" % api_url,
+                               "Couverture Panoramax")
+    if not layer.isValid():
+        return False
+    if hasattr(Qgis, "GeometryType"):  # QGIS 3.30 et suivants, seul disponible en QGIS 4
+        line, point = Qgis.GeometryType.Line, Qgis.GeometryType.Point
+    else:
+        line, point = QgsWkbTypes.GeometryType.LineGeometry, QgsWkbTypes.GeometryType.PointGeometry
+    styles = []
+    for source, geometry, size in (("sequences", line, 0.6), ("pictures", point, 1.4)):
+        symbol = QgsSymbol.defaultSymbol(geometry)
+        symbol.setColor(QColor("#ff6f00"))
+        if geometry == line:
+            symbol.setWidth(size)
+        else:
+            symbol.setSize(size)
+        style = QgsVectorTileBasicRendererStyle(source, source, geometry)
+        style.setSymbol(symbol)
+        styles.append(style)
+    renderer = QgsVectorTileBasicRenderer()
+    renderer.setStyles(styles)
+    layer.setRenderer(renderer)
+    layer.setCustomProperty(COVERAGE_PROPERTY, api_url)
+    project.addMapLayer(layer)
+    return True
 
 
 def load_geojson_dict(data: dict, name: str) -> Optional[QgsVectorLayer]:

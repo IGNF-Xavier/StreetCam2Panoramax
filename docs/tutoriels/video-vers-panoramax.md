@@ -10,7 +10,7 @@ vidéo `.MP4` originale de la caméra (voir [bien filmer](../guide/filmer.md)).
 
 ## Étape 1 : vérifier le GPS
 
-1. Ouvrir l'assistant, onglet **1. Vidéo**.
+1. Ouvrir le panneau, onglet **1. Vidéo**.
 2. Choisir la vidéo. Le dossier de sortie est proposé automatiquement.
 3. Facultatif mais conseillé : ajouter la trace GPX enregistrée par votre téléphone pendant la sortie.
 4. Cliquer sur **Vérifier le GPS**.
@@ -23,26 +23,28 @@ La trace est ajoutée à la carte : vérifiez qu'elle suit bien votre trajet.
 ??? question "Le GPS de la caméra est mauvais ?"
     S'il a moins de 80 % de points valides et qu'un GPX est fourni, la trace GPX est utilisée, calée sur l'horloge de
     la caméra (précision de l'ordre de 1 à 2 s). Si les points sont en avance ou en retard sur la carte, réglez
-    « Décalage trace/vidéo » dans les options avancées.
+    « Décalage trace/vidéo » dans les options avancées, ou utilisez **Recaler la trace** sous une photo après
+    l'extraction.
 
 ## Étape 2 : extraire les images
 
 1. Garder « Une image tous les 5 m », ou espacer davantage sur route.
-2. Cliquer sur **Extraire les images**.
+2. Indiquer une distance dans **Couper au départ** et **à l'arrivée** si le trajet part de chez vous.
+3. Cliquer sur **Extraire les images**.
 
-L'extraction tourne en arrière-plan : QGIS reste utilisable, la fenêtre peut être fermée sans rien interrompre et le bouton **Annuler** arrête le traitement. À la fin, les
+L'extraction tourne en arrière-plan : QGIS reste utilisable, le panneau peut être fermé sans rien interrompre et le bouton **Annuler** arrête le traitement. À la fin, les
 images apparaissent sur la carte sous forme de flèches orientées selon la direction de prise de vue.
 
 ![Images sur la carte](../images/carte.png)
 
 ## Étape 3 : contrôler les images
 
-Sur l'onglet **2. Images** :
+Sur l'onglet **2. Photos** :
 
 - parcourez la carte et le dossier ;
 - les images floues ont été déplacées dans le sous-dossier `_flous` (option cochée par défaut). Remettez dans le
   dossier celles que vous voulez envoyer quand même ;
-- supprimez du dossier les images que vous ne voulez pas publier (départ et arrivée près de chez vous).
+- affichez les photos et cliquez sur **Retirer de l'envoi** pour celles que vous ne voulez pas publier.
 
 ## Étape 4 : envoyer
 
@@ -57,8 +59,8 @@ Si la connexion coupe, relancez sur le même dossier : l'envoi reprend où il s'
 
 ## Étape 5 : vérifier, puis publier
 
-1. Onglet **4. Mes envois** : la colonne **Avancement** suit le traitement par le serveur (dont le floutage) ; un message signale quand le lot est prêt.
-2. **Voir la séquence dans QGIS** pour la comparer à votre trace, et contrôlez les images sur le site de l'instance.
-3. Si tout est bon : **Changer la visibilité...** vers « Tout le monde ».
+1. Onglet **4. Suivi** : la colonne **Avancement** suit le traitement par le serveur (dont le floutage) ; un message signale quand le lot est prêt.
+2. **Voir les photos et publier** pour la comparer à votre trace, et contrôlez les images sur le site de l'instance.
+3. Si tout est bon : **Rendre public...** sous la photo, ou **Visibilité du lot...**.
 
 Voir [Gérer ses envois](../guide/envois.md).

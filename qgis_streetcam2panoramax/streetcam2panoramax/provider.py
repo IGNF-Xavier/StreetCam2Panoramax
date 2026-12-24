@@ -20,7 +20,7 @@ class PanoramaxProvider(QgsProcessingProvider):
         return "StreetCam2Panoramax"
 
     def longName(self):
-        return "StreetCam2Panoramax : video, images et envoi"
+        return "StreetCam2Panoramax : vidéo, images et envoi"
 
     def icon(self):
         return QIcon(os.path.join(os.path.dirname(__file__), "icon.svg"))
