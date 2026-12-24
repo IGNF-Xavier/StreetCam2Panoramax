@@ -1,14 +1,14 @@
-# Ligne de commande `gopro2panoramax`
+# Ligne de commande `streetcam2panoramax`
 
 Utilisable seule, sans QGIS. Installation : voir le [guide utilisateur](installation.md#loutil-dextraction-vidéo).
 
 ## Parcours
 
 ```
-python -m gopro2panoramax inspect GX010001.MP4
-python -m gopro2panoramax extract GX010001.MP4 -o images --every 5
-python -m gopro2panoramax login --api-url ign
-python -m gopro2panoramax upload images --api-url ign --visibility owner-only --wait
+python -m streetcam2panoramax_cli inspect GX010001.MP4
+python -m streetcam2panoramax_cli extract GX010001.MP4 -o images --every 5
+python -m streetcam2panoramax_cli login --api-url ign
+python -m streetcam2panoramax_cli upload images --api-url ign --visibility owner-only --wait
 ```
 
 ## Commandes
@@ -28,7 +28,7 @@ python -m gopro2panoramax upload images --api-url ign --visibility owner-only --
 `--api-url` vaut `ign` par défaut. Le jeton peut aussi venir de la variable d'environnement `PANORAMAX_TOKEN`.
 
 **Stockage du jeton** : la ligne de commande l'enregistre dans un fichier de votre profil
-(`%APPDATA%\gopro2panoramax\credentials.json`), non chiffré. L'extension QGIS utilise, elle, le gestionnaire
+(`%APPDATA%\streetcam2panoramax\credentials.json`), non chiffré. L'extension QGIS utilise, elle, le gestionnaire
 d'authentification chiffré de QGIS. `logout` supprime le fichier local ; révoquez le jeton sur le site de l'instance
 si l'ordinateur est partagé.
 

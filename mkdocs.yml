@@ -1,8 +1,8 @@
-site_name: Panoramax GoPro
+site_name: StreetCam2Panoramax
 site_description: D'une vidéo GoPro à des images géolocalisées publiées sur Panoramax, depuis QGIS
-site_url: https://ignf-xavier.github.io/qgis_gopro_panoramax/
-repo_url: https://github.com/IGNF-Xavier/qgis_gopro_panoramax
-repo_name: IGNF-Xavier/qgis_gopro_panoramax
+site_url: https://ignf-xavier.github.io/StreetCam2Panoramax/
+repo_url: https://github.com/IGNF-Xavier/StreetCam2Panoramax
+repo_name: IGNF-Xavier/StreetCam2Panoramax
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site
@@ -77,6 +77,7 @@ nav:
       - Avec les traitements QGIS: tutoriels/traitements.md
   - Guide:
       - Filmer avec une HERO11: guide/filmer.md
+      - Caméras: guide/cameras.md
       - L'assistant, onglet par onglet: guide/assistant.md
       - Gérer ses envois: guide/envois.md
       - Dépannage: depannage.md

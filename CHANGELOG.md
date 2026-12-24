@@ -1,5 +1,21 @@
 # Journal des modifications
 
+## 0.2.0 - 2026-12-24
+
+- L'outil d'extraction `gopro2panoramax` devient `streetcam2panoramax` (à réinstaller) et le dépôt devient `StreetCam2Panoramax`
+- L'extension « Panoramax GoPro » devient **StreetCam2Panoramax** ; réglages, connexion et journal des envois sont repris. Les identifiants des traitements Processing passent de `panoramax_gopro:` à `streetcam2panoramax:`
+- Publication par lot, photo par photo ou pour une sélection, et retrait du public
+- Photos déjà positionnées (autres caméras, 360) affichées sur la carte sans trace GPX
+- Images extraites d'une vidéo 360 déclarées comme telles ; fichiers bruts `.360` refusés avec la marche à suivre
+- Précision GPS exigée (DOP) réglable, et message clair quand la position est trop imprécise
+
+- Visualiseur de photos dans QGIS : clic sur un point de la carte, défilement, cadres des objets
+- Bascule entre l'image du serveur et le fichier local, et publication d'un lot depuis le visualiseur
+- Fond de plan IGN ajouté quand le projet n'en a aucun (Plan IGN ou photographies aériennes, au choix)
+- Listes de saisie modifiables, contrôlées selon la syntaxe OpenStreetMap, avec import et export
+- « Mes envois » indique pourquoi le serveur refuse une image
+- La relecture affiche le score de confiance des détections automatiques
+
 ## 0.1.3 - 2026-12-24
 
 - Saisie assistée des objets : formulaire par type (mobilier, éclairage, voirie, végétation, commerces) et cadres sur la photo

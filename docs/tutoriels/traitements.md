@@ -5,7 +5,7 @@ modèle ou les appeler en Python.
 
 ## Dans la boîte à outils
 
-*Traitement > Boîte à outils*, puis déplier **Panoramax GoPro**.
+*Traitement > Boîte à outils*, puis déplier **StreetCam2Panoramax**.
 
 ![Les algorithmes dans la boîte à outils](../images/boite-a-outils.png)
 
@@ -35,12 +35,12 @@ Dans le *Modeleur graphique*, on peut enchaîner par exemple :
 ```python
 import processing
 
-r = processing.run("panoramax_gopro:geotag", {
+r = processing.run("streetcam2panoramax:geotag", {
     "FOLDER": "C:/photos", "GPX": "C:/photos/sortie.gpx", "TZ": 2.0, "CLOCK_OFFSET": 0.0,
     "OVERWRITE": False, "OUTPUT_FOLDER": "C:/photos_geotagues", "IMAGES": "TEMPORARY_OUTPUT",
 })
 
-processing.run("panoramax_gopro:filter_blur", {
+processing.run("streetcam2panoramax:filter_blur", {
     "FOLDER": r["OUTPUT_FOLDER"], "MIN_SCORE": 80, "RATIO": 0.5, "DRY_RUN": False,
 })
 ```

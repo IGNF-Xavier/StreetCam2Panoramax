@@ -1,10 +1,10 @@
-# Panoramax GoPro
+# StreetCam2Panoramax
 
-**D'une vidéo GoPro à des images géolocalisées publiées sur [Panoramax](https://panoramax.fr), sans quitter QGIS.**
+**D'une caméra de rue (GoPro, 360, photos géolocalisées) à des images publiées sur [Panoramax](https://panoramax.fr), sans quitter QGIS.**
 
 [Installer](installation.md){ .md-button .md-button--primary }
 [Suivre le tutoriel](tutoriels/video-vers-panoramax.md){ .md-button }
-[Voir sur GitHub](https://github.com/IGNF-Xavier/qgis_gopro_panoramax){ .md-button }
+[Voir sur GitHub](https://github.com/IGNF-Xavier/StreetCam2Panoramax){ .md-button }
 
 !!! note "Version expérimentale"
     Projet personnel, non officiel. Pour un premier essai, envoyez un petit lot en visibilité « moi seul ».
@@ -43,7 +43,7 @@ Liste des envois, visibilité, suppression, affichage des séquences.
 |---|---|---|
 | **Assistant** | suivre le parcours pas à pas | [icône de la barre d'outils](guide/assistant.md) |
 | **Traitements** | enchaîner, modéliser, traiter par lots | [boîte à outils Processing](tutoriels/traitements.md) |
-| **Ligne de commande** | sans QGIS | [`gopro2panoramax`](ligne-de-commande.md) |
+| **Ligne de commande** | sans QGIS | [`streetcam2panoramax`](ligne-de-commande.md) |
 
 ![L'assistant, onglet Vidéo](images/video.png)
 
@@ -54,7 +54,7 @@ Liste des envois, visibilité, suppression, affichage des séquences.
 - un compte sur une instance Panoramax (IGN ou OpenStreetMap France) ;
 - pour les vidéos seulement : Python 3.10 ou plus, pour [l'outil d'extraction](installation.md#loutil-dextraction-vidéo).
 
-Les vidéos 360° (`.360`, GoPro MAX) ne sont pas prises en charge.
+Les vidéos brutes `.360` (GoPro MAX) sont à exporter en 360 à plat avant extraction ([caméras](guide/cameras.md)).
 
 ## Vie privée
 

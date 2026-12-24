@@ -1,6 +1,6 @@
 # Algorithmes Processing
 
-Fournisseur **Panoramax GoPro** (`panoramax_gopro`). Les algorithmes sont disponibles dans la boîte à outils, le
+Fournisseur **StreetCam2Panoramax** (`streetcam2panoramax`). Les algorithmes sont disponibles dans la boîte à outils, le
 modeleur graphique, le traitement par lots et `qgis_process`. L'assistant les utilise aussi.
 
 Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, `osm-fr` ou URL) et, en paramètre avancé,
@@ -27,7 +27,7 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 ```python
 import processing
 
-r = processing.run("panoramax_gopro:geotag", {
+r = processing.run("streetcam2panoramax:geotag", {
     "FOLDER": "C:/photos", "GPX": "C:/photos/sortie.gpx", "TZ": 1.0, "CLOCK_OFFSET": 0.0,
     "OVERWRITE": False, "OUTPUT_FOLDER": "C:/photos_geotagues", "IMAGES": "TEMPORARY_OUTPUT",
 })

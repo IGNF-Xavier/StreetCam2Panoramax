@@ -18,7 +18,7 @@ __pycache__/
 *.pyc
 
 # copie generee du coeur dans le plugin (python sync_core.py)
-qgis_panoramax_gopro/panoramax_gopro/core/
+qgis_streetcam2panoramax/streetcam2panoramax/core/
 site/
 DCIM/
 MISC/

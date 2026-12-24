@@ -1,6 +1,6 @@
 # L'assistant, onglet par onglet
 
-L'icône **Panoramax GoPro** ouvre l'assistant. En haut : l'instance, l'état de la connexion et le bouton
+L'icône **StreetCam2Panoramax** ouvre l'assistant. En haut : l'instance, l'état de la connexion et le bouton
 **Documentation**. En bas : la progression et le **Journal** (replié), utile en cas d'erreur.
 
 ## Configuration
@@ -40,6 +40,22 @@ L'icône **Panoramax GoPro** ouvre l'assistant. En haut : l'instance, l'état de
 - **Décrire les objets des photos...** : voir [Décrire les objets](#decrire-les-objets).
 - **Images prises autrement** : voir le [tutoriel photos + GPX](../tutoriels/images-et-gpx.md).
 
+## Voir les photos
+
+Après « Voir sur la carte », une extraction, un positionnement par GPX ou « Voir la séquence dans QGIS », le panneau
+**Photos Panoramax** s'ouvre à droite de la carte. Le bouton **Voir les photos** le rouvre.
+
+- **Cliquez sur un point** de la carte pour voir sa photo ; les flèches et le curseur font défiler la séquence.
+  Si un autre outil de la carte est actif, revenez avec **Choisir sur la carte**.
+- **Cadres des objets** : affiche sur une séquence envoyée les objets connus du serveur.
+- **Plan IGN** et **Ortho IGN** changent le fond de carte.
+
+Une séquence envoyée est affichée telle qu'elle est sur le serveur, visages et plaques floutés. La liste au-dessus du curseur permet de basculer sur **votre fichier original** quand il est encore sur l'ordinateur. Avant l'envoi, l'image vient du dossier local. Le panneau se détache et s'agrandit en faisant
+glisser son titre.
+
+Si le projet ne contient aucun fond de plan, l'extension en ajoute un de l'IGN. La liste **Fond de plan si le projet
+n'en a pas** permet de choisir le Plan IGN, les photographies aériennes, ou aucun.
+
 ## Envoi
 
 ![Onglet Envoi](../images/envoi.png)
@@ -70,6 +86,17 @@ Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. L
 
 Les panneaux de signalisation ne sont pas proposés à cette étape : le serveur les détecte lui-même, les saisir avant
 l'envoi créerait des doublons. Ils se relisent après l'envoi.
+
+### Modifier les listes
+
+Le bouton **Modifier les listes...** ouvre un tableau : une ligne par champ, avec la famille, l'objet, son tag
+OpenStreetMap, la clé du champ et les choix proposés (`libellé=valeur`, séparés par ` ; `).
+
+![Listes de saisie](../images/listes.png)
+
+L'enregistrement vérifie la syntaxe OSM (`clé=valeur`, clés en minuscules) et signale la ligne en cause. **Aide OSM**
+ouvre la page du wiki de la clé choisie ; une syntaxe correcte ne garantit pas que le tag soit celui en usage.
+**Exporter** et **Importer** servent à partager les listes, **Listes d'origine** à revenir à celles de l'extension.
 
 ## Relire les objets
 

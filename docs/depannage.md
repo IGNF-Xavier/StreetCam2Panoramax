@@ -49,5 +49,5 @@ messages*.
 
 ## Signaler un problème
 
-[Ouvrir un ticket sur GitHub](https://github.com/IGNF-Xavier/qgis_gopro_panoramax/issues), avec la version de QGIS et
+[Ouvrir un ticket sur GitHub](https://github.com/IGNF-Xavier/StreetCam2Panoramax/issues), avec la version de QGIS et
 le contenu du Journal. Retirez-en tout jeton ou chemin personnel.

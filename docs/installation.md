@@ -4,13 +4,13 @@
 
 Prérequis : QGIS 3.28 ou plus, y compris QGIS 4.
 
-1. Télécharger `panoramax_gopro.zip` depuis la
-   [dernière release](https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/latest).
+1. Télécharger `streetcam2panoramax.zip` depuis la
+   [dernière release](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/latest).
 2. Dans QGIS : *Extensions > Installer/Gérer les extensions > Installer depuis un ZIP*.
-3. Activer « Panoramax GoPro ». L'extension étant expérimentale, cocher au besoin « Afficher aussi les extensions
+3. Activer « StreetCam2Panoramax ». L'extension étant expérimentale, cocher au besoin « Afficher aussi les extensions
    expérimentales » dans les paramètres du gestionnaire.
 
-L'icône « Panoramax GoPro » apparaît dans la barre d'outils, et le fournisseur du même nom dans la boîte à outils
+L'icône « StreetCam2Panoramax » apparaît dans la barre d'outils, et le fournisseur du même nom dans la boîte à outils
 de traitements.
 
 ## L'outil d'extraction vidéo
@@ -18,14 +18,14 @@ de traitements.
 !!! info "Seulement pour partir d'une vidéo"
     Avec des photos déjà prises, passez directement à la [connexion](#se-connecter-à-panoramax).
 
-Une extension QGIS ne peut pas embarquer de décodeur vidéo. L'extraction est confiée à `gopro2panoramax`, installé
+Une extension QGIS ne peut pas embarquer de décodeur vidéo. L'extraction est confiée à `streetcam2panoramax`, installé
 une fois dans un Python du système (pas celui de QGIS) ; l'extension le lance ensuite en arrière-plan.
 
 1. Installer [Python 3.10 ou plus](https://www.python.org/downloads/) en cochant « Add python.exe to PATH ».
 2. Dans un terminal :
 
     ```powershell
-    python -m pip install "gopro2panoramax[extract] @ https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/download/v0.1.3/gopro2panoramax-0.1.3-py3-none-any.whl"
+    python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.2.0/streetcam2panoramax-0.2.0-py3-none-any.whl"
     ```
 
 3. Dans l'assistant, onglet *Configuration*, cliquer sur « Vérifier l'installation » : les trois lignes doivent être

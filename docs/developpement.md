@@ -3,14 +3,14 @@
 ## Architecture
 
 ```
-gopro2panoramax/src (Python pur)  ->  algorithmes Processing  ->  assistant / boîte à outils / modeleur / qgis_process
+streetcam2panoramax/src (Python pur)  ->  algorithmes Processing  ->  assistant / boîte à outils / modeleur / qgis_process
                                   ->  ligne de commande
 ```
 
 | Chemin | Contenu |
 |---|---|
-| `gopro2panoramax/src/gopro2panoramax/` | cœur : télémétrie GPMF, trace, netteté, géopositionnement, client API, opérations partagées (`service.py`) ; `cli.py` et `frames.py` (PyAV) pour la ligne de commande |
-| `qgis_panoramax_gopro/panoramax_gopro/algorithms.py`, `provider.py` | fournisseur Processing : adaptation du cœur à QGIS |
+| `streetcam2panoramax/src/streetcam2panoramax_cli/` | cœur : télémétrie GPMF, trace, netteté, géopositionnement, client API, opérations partagées (`service.py`) ; `cli.py` et `frames.py` (PyAV) pour la ligne de commande |
+| `qgis_streetcam2panoramax/streetcam2panoramax/algorithms.py`, `provider.py` | fournisseur Processing : adaptation du cœur à QGIS |
 | `.../dialog.py` | assistant : lance les algorithmes (`QgsProcessingAlgRunnerTask`) |
 | `.../qgis_io.py` | transport HTTP (`QgsNetworkAccessManager`) et jeton (`QgsAuthManager`) |
 | `.../qt_sharpness.py` | netteté avec `QImage` et numpy, mêmes scores que la version Pillow |
@@ -22,13 +22,13 @@ L'extension ne contient aucun binaire. Son dossier `core/` est une copie du cœu
 
 ```
 python sync_core.py        # copie le cœur dans l'extension (sans cli.py ni frames.py)
-python build_plugin.py     # panoramax_gopro.zip
-python -m pip wheel --no-deps -w dist ./gopro2panoramax
+python build_plugin.py     # streetcam2panoramax.zip
+python -m pip wheel --no-deps -w dist ./streetcam2panoramax
 ```
 
 ## Tester
 
-Cœur et ligne de commande (depuis `gopro2panoramax/`, avec `src` dans `PYTHONPATH`, `av` et `Pillow` installés) :
+Cœur et ligne de commande (depuis `streetcam2panoramax/`, avec `src` dans `PYTHONPATH`, `av` et `Pillow` installés) :
 
 ```
 python -m unittest discover -s tests
@@ -37,7 +37,7 @@ python -m unittest discover -s tests
 Extension, avec le Python de QGIS, contre un faux serveur local, après `python sync_core.py` :
 
 ```
-"C:\Program Files\QGIS 3.44\bin\python-qgis-ltr.bat" qgis_panoramax_gopro\tests\qgis_smoke.py
+"C:\Program Files\QGIS 3.44\bin\python-qgis-ltr.bat" qgis_streetcam2panoramax\tests\qgis_smoke.py
 ```
 
 Variables facultatives pour les essais sur des données réelles : `PANO_TEST_VIDEO`, `PANO_TEST_GPX`,
@@ -45,9 +45,9 @@ Variables facultatives pour les essais sur des données réelles : `PANO_TEST_VI
 
 ## Publier une version
 
-L'extension (`metadata.txt`) et l'outil (`gopro2panoramax/pyproject.toml` et `src/gopro2panoramax/__init__.py`) ont
-chacun leur version. Mettre à jour `CHANGELOG.md`, puis joindre à la release `panoramax_gopro.zip`. Si l'outil change, joindre aussi la
-roue `gopro2panoramax-<version>-py3-none-any.whl` à la release `v<version>` : l'extension construit l'adresse
+L'extension (`metadata.txt`) et l'outil (`streetcam2panoramax/pyproject.toml` et `src/streetcam2panoramax_cli/__init__.py`) ont
+chacun leur version. Mettre à jour `CHANGELOG.md`, puis joindre à la release `streetcam2panoramax.zip`. Si l'outil change, joindre aussi la
+roue `streetcam2panoramax-<version>-py3-none-any.whl` à la release `v<version>` : l'extension construit l'adresse
 d'installation à partir de la version de l'outil.
 
 ## Site de documentation

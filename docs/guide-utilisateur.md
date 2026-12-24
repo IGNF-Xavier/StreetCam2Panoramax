@@ -1,7 +1,7 @@
 # Vue d'ensemble
 
 Le parcours complet, dans l'ordre. Chaque étape renvoie à la page qui la détaille. Ce site :
-<https://ignf-xavier.github.io/qgis_gopro_panoramax/>
+<https://ignf-xavier.github.io/StreetCam2Panoramax/>
 
 ## 1. Installer
 

@@ -1,12 +1,12 @@
-# Panoramax GoPro
+# StreetCam2Panoramax
 
-**[Documentation en ligne](https://ignf-xavier.github.io/qgis_gopro_panoramax/)** : installation, tutoriels, guide et référence.
+**[Documentation en ligne](https://ignf-xavier.github.io/StreetCam2Panoramax/)** : installation, tutoriels, guide et référence.
 
-Extension QGIS et outil en ligne de commande pour passer **d'une vidéo GoPro à des images publiées sur
-[Panoramax](https://panoramax.fr)** : lecture du GPS, extraction d'images géolocalisées, tri des images floues,
-envoi, puis suivi de ses envois sur la carte.
+Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue à des images publiées sur
+[Panoramax](https://panoramax.fr)** : vidéos GoPro ou photos géolocalisées d'autres appareils (dont 360), extraction,
+tri des images floues, envoi, contrôle sur la carte et publication.
 
-> **Version expérimentale (0.1.3), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (0.2.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -18,37 +18,41 @@ envoi, puis suivi de ses envois sur la carte.
 | Vidéo | lit la télémétrie GPS de la GoPro, bascule sur une trace GPX (téléphone) si le GPS caméra est mauvais, extrait une image tous les N mètres |
 | Images | écarte les images floues (déplacées, jamais supprimées) ; positionne avec un GPX des images prises autrement |
 | Envoi | connexion par le navigateur, envoi par l'API avec reprise, licence et visibilité affichées avant envoi |
-| Suivi | liste des envois, changement de visibilité, suppression, affichage des séquences sur la carte |
+| Suivi | liste des envois, motif des refus, visualiseur sur fond IGN (image du serveur ou fichier local), publication par lot, photo ou sélection, suppression |
+| Objets | saisie assistée selon des listes OpenStreetMap modifiables, relecture des détections du serveur |
 
-Les vidéos 360° (`.360`, GoPro MAX) ne sont pas prises en charge.
+Les vidéos brutes `.360` (GoPro MAX) sont à exporter en 360 à plat avant extraction. Détail par appareil :
+[Caméras](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/cameras/).
+
+Anciennement « Panoramax GoPro » (`gopro2panoramax`).
 
 Dans QGIS, tout est disponible de deux façons :
 
 - un **assistant guidé** (icône dans la barre d'outils) ;
-- un **fournisseur Processing « Panoramax GoPro »** (13 algorithmes) utilisable dans la boîte à outils, le modeleur
+- un **fournisseur Processing « StreetCam2Panoramax »** (14 algorithmes) utilisable dans la boîte à outils, le modeleur
   graphique, le traitement par lots et `qgis_process`.
 
 ## Installation rapide
 
-1. Télécharger `panoramax_gopro.zip` depuis la page [Releases](https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases).
+1. Télécharger `streetcam2panoramax.zip` depuis la page [Releases](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases).
 2. Dans QGIS : *Extensions > Installer/Gérer les extensions > Installer depuis un ZIP*.
-3. Activer « Panoramax GoPro » (cocher au besoin « Afficher aussi les extensions expérimentales »).
+3. Activer « StreetCam2Panoramax » (cocher au besoin « Afficher aussi les extensions expérimentales »).
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "gopro2panoramax[extract] @ https://github.com/IGNF-Xavier/qgis_gopro_panoramax/releases/download/v0.1.3/gopro2panoramax-0.1.3-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.2.0/streetcam2panoramax-0.2.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.
 
 ## Documentation
 
-Site : <https://ignf-xavier.github.io/qgis_gopro_panoramax/> (sources dans [`docs/`](docs)).
+Site : <https://ignf-xavier.github.io/StreetCam2Panoramax/> (sources dans [`docs/`](docs)).
 
-- [Installation](https://ignf-xavier.github.io/qgis_gopro_panoramax/installation/)
-- [Tutoriel : de la vidéo à Panoramax](https://ignf-xavier.github.io/qgis_gopro_panoramax/tutoriels/video-vers-panoramax/)
-- [Algorithmes Processing](https://ignf-xavier.github.io/qgis_gopro_panoramax/algorithmes/)
-- [Ligne de commande](https://ignf-xavier.github.io/qgis_gopro_panoramax/ligne-de-commande/)
+- [Installation](https://ignf-xavier.github.io/StreetCam2Panoramax/installation/)
+- [Tutoriel : de la vidéo à Panoramax](https://ignf-xavier.github.io/StreetCam2Panoramax/tutoriels/video-vers-panoramax/)
+- [Algorithmes Processing](https://ignf-xavier.github.io/StreetCam2Panoramax/algorithmes/)
+- [Ligne de commande](https://ignf-xavier.github.io/StreetCam2Panoramax/ligne-de-commande/)
 - [Journal des modifications](CHANGELOG.md)
 
 ## Vie privée

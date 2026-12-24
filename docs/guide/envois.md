@@ -18,6 +18,31 @@ Sélectionnez une ligne, puis :
 !!! danger "Suppression définitive"
     La suppression sur le serveur est irréversible. Vos fichiers locaux ne sont pas touchés.
 
+## Vérifier avant de rendre public
+
+1. Envoyez le lot en visibilité « moi seul ».
+2. Sélectionnez-le, puis **Voir la séquence dans QGIS**, et faites défiler les photos : ce sont les images du serveur,
+   telles que le public les verrait. Contrôlez en particulier le floutage.
+3. Dans le panneau des photos, **Rendre public...**, puis confirmez (ou **Changer la visibilité...** dans « Mes envois »).
+
+### Une photo, une sélection ou tout le lot
+
+Sous la photo, choisissez la portée puis **Rendre public...** ou **Retirer du public...** :
+
+| Portée | Effet de « Rendre public » |
+|---|---|
+| Cette photo | publie la photo affichée |
+| Les photos sélectionnées | publie les points sélectionnés (case « Sélectionner cette photo », ou outils de sélection de QGIS) |
+| Tout le lot | publie toutes les photos, y compris celles qui étaient masquées |
+
+Quand le lot n'est pas encore public, publier une partie de ses photos **masque d'abord les autres** (visibles de
+vous seul), puis publie le lot. Si ce masquage échoue, rien n'est publié.
+
+## Images refusées
+
+Quand l'état d'un lot indique des erreurs, sélectionnez sa ligne : le motif de chaque image refusée s'affiche sous la
+liste, par exemple une image déjà envoyée dans un envoi précédent.
+
 ## Après l'envoi
 
 Le serveur traite les images (dont le floutage des visages et des plaques) avant qu'elles soient consultables.
