@@ -227,7 +227,8 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 
 # 8) fournisseur Processing : les algorithmes tournent comme dans la boite a outils / le modeleur / qgis_process
 ids = sorted(a.id() for a in provider.algorithms())
-check("14 algorithmes enregistres", len(ids) == 14, ids)
+MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
+check("16 algorithmes et 3 modeles enregistres", len(ids) == 19 and all(m in ids for m in MODELS), ids)
 
 
 def run(alg, params, feedback=None):
@@ -266,6 +267,83 @@ check("processing : nettete (simulation)", r["TOTAL"] == 2 and r["REJECTED"] == 
 r = run("geotag", {"FOLDER": src, "GPX": gpx, "TZ": 1.0, "CLOCK_OFFSET": 0.0, "OVERWRITE": False,
                    "OUTPUT_FOLDER": os.path.join(tmp, "geo_out"), "IMAGES": "TEMPORARY_OUTPUT"})
 check("processing : positionnement GPX", r["TAGGED"] == 2 and "IMAGES" in r, r)
+
+# 8 bis) modeles livres : executes comme dans la boite a outils, deux fois de suite (traitement par lots)
+from streetcam2panoramax import algorithms as algs  # noqa: E402
+
+real_load = algs.QgisTokenStore.load
+algs.QgisTokenStore.load = lambda self, url: "TOK"
+reg = QgsApplication.processingRegistry()
+for mid in MODELS:
+    ok, msg = reg.algorithmById(mid).canExecute()
+    check("modele executable : %s" % mid.split(":")[1], ok, msg)
+
+
+def noise_folder(name, seed):
+    folder = os.path.join(tmp, name)
+    os.makedirs(folder)
+    for i, s in enumerate((10, 20)):
+        im = Image.frombytes("RGB", (256, 256), os.urandom(256 * 256 * 3))
+        ex = Image.Exif()
+        ex.get_ifd(0x8769)[0x9003] = (datetime(2026, 12, 3, 9, 0, 0) + timedelta(seconds=s)).strftime("%Y:%m:%d %H:%M:%S")
+        ex.get_ifd(0x8825).update({1: "N", 2: (48.0, 0.0, float(seed + i)), 3: "E", 4: (2.0, 0.0, float(i))})
+        im.save(os.path.join(folder, "n%d_%d.jpg" % (seed, i)), exif=ex.tobytes())
+    return folder
+
+
+def run_model(name, params):
+    base = {"instance": BASE, "visibilite": 1, "deplacement": 0, "titre": name,
+            "sequence:Sequence": "TEMPORARY_OUTPUT"}
+    before = set(fake.sets)
+    res = processing.run("streetcam2panoramax:" + name, dict(base, **params))
+    new = set(fake.sets) - before
+    key = next((k for k in res if k.lower().endswith("sequence")), None)
+    return res, new, key
+
+
+for seed in (1, 5):
+    res, new, key = run_model("dossier_vers_panoramax", {"dossier": noise_folder("m%d" % seed, seed)})
+    check("modele dossier (lot %d) : envoi, attente, sequence" % seed,
+          len(new) == 1 and fake.sets[new.pop()]["visibility"] == "owner-only" and key is not None, res)
+res, new, key = run_model("photos_gpx_vers_panoramax", {
+    "dossier": noise_folder("m9", 9), "gpx": gpx, "fuseau": 1.0,
+    "position:Dossier des copies": os.path.join(tmp, "m9_out")})
+check("modele photos + GPX", len(new) == 1 and key is not None, res)
+if os.path.exists(os.environ.get("PANO_TEST_VIDEO", "")):
+    res, new, key = run_model("video_vers_panoramax", {
+        "video": os.environ["PANO_TEST_VIDEO"], "gpx": os.environ.get("PANO_TEST_GPX", ""), "pas": 100.0,
+        "extraction:Dossier des images": os.path.join(tmp, "m_video")})
+    check("modele video : extraction, envoi, sequence", len(new) == 1 and key is not None, res)
+r = run("load_folder", {"FOLDER": noise_folder("m12", 12), "IMAGES": "TEMPORARY_OUTPUT"})
+check("processing : chargement d'un dossier", r["COUNT"] == 2 and "IMAGES" in r, r)
+r = run("upload", dict(api, FOLDER=r["OUTPUT_FOLDER"], TITLE="attente", VISIBILITY=1))
+r = run("wait_upload", dict(api, UPLOAD_SET=r["UPLOAD_SET"], TIMEOUT=30))
+check("processing : attente du serveur", r["STATE"] == "pret", r)
+algs.QgisTokenStore.load = real_load
+
+# 8 ter) video sans GPS : l'assistant propose de choisir une trace puis relance
+from test_sources import mp4  # noqa: E402
+from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox as _Box  # noqa: E402
+from streetcam2panoramax.dialog import PanoramaxDialog as _Dialog  # noqa: E402
+
+novid = os.path.join(tmp, "sans_gps.mp4")
+with open(novid, "wb") as f:
+    f.write(mp4(start=datetime(2026, 12, 3, 8, 0, 0, tzinfo=timezone.utc)))
+try:
+    run("inspect_video", {"VIDEO": novid, "OFFSET_MS": 0, "TRACK": "TEMPORARY_OUTPUT"})
+    check("video sans GPS : trace demandee", False)
+except Exception as e:
+    check("video sans GPS : trace demandee", "--gpx" in str(e), e)
+asker, retried = _Dialog(None), []
+saved = _Box.question, QFileDialog.getOpenFileName
+_Box.question = staticmethod(lambda *a, **k: _Box.StandardButton.Yes)
+QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (gpx, ""))
+asker.ask_track("x.mp4 : aucune position GPS.\nFournissez la trace : --gpx <fichier>.", lambda: retried.append(1))
+check("assistant : choix d'une trace puis relance", retried == [1] and asker.gpx.filePath() == gpx)
+_Box.question, QFileDialog.getOpenFileName = saved
+asker.close()
+r = run("inspect_video", {"VIDEO": novid, "GPX": gpx, "OFFSET_MS": 0, "TRACK": "TEMPORARY_OUTPUT"})
+check("video sans GPS + GPX : trace produite", r["DISTANCE_M"] > 50 and "GPX" in r["REPORT"], r)
 
 VID = os.environ.get("PANO_TEST_VIDEO", "")  # video GoPro reelle (facultatif)
 GPX = os.environ.get("PANO_TEST_GPX", "")  # trace GPX couvrant la video (facultatif)

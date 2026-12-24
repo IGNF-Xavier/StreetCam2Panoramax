@@ -301,7 +301,29 @@ class PanoramaxDialog(QDialog):
         d.destinationName = name
         return d
 
-    def run_alg(self, name, params, title, on_done=None, load=True):
+    def ask_track(self, error, retry):
+        """La video n'a pas de GPS exploitable : propose de choisir une trace puis relance."""
+        if "--start" in error:  # la video ne dit pas quand elle a commence
+            text, ok = QInputDialog.getText(self, "Heure de debut de la video",
+                                            "Debut de l'enregistrement en UTC (ex. 2026-12-03T08:00:00Z) :")
+            if ok and text.strip():
+                self.start_utc = text.strip()
+                retry()
+            return
+        if "--gpx" not in error or self.gpx.filePath().strip():
+            return
+        answer = QMessageBox.question(
+            self, "Trace GPS manquante",
+            "%s\n\nChoisir maintenant une trace (GPX du telephone ou d'une montre, FIT d'une camera Garmin) ?"
+            % error.split("--gpx")[0].rstrip(" :"))
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        path = QFileDialog.getOpenFileName(self, "Trace du trajet", "", "Traces (*.gpx *.GPX *.fit *.FIT)")[0]
+        if path:
+            self.gpx.setFilePath(path)
+            retry()
+
+    def run_alg(self, name, params, title, on_done=None, load=True, on_error=None):
         """Lance `streetcam2panoramax:<name>` en arriere-plan (QgsProcessingAlgRunnerTask), sans bloquer la fenetre."""
         key = "job" if name in HEAVY else name
         if key in self._jobs:
@@ -327,6 +349,8 @@ class PanoramaxDialog(QDialog):
                 return
             if not ok:
                 self.warn("%s : %s" % (title, feedback.last_error or "echec (voir le journal)."))
+                if on_error:
+                    on_error(feedback.last_error or "")
                 return
             if load:
                 try:
@@ -390,7 +414,7 @@ class PanoramaxDialog(QDialog):
         tl.addWidget(_hint(
             "L'extraction demande un decodeur video, interdit dans un plugin QGIS : elle est confiee a l'outil "
             "<i>streetcam2panoramax</i>, a installer une fois dans un Python du systeme (pas celui de QGIS). "
-            "Le plugin le lance ensuite tout seul, en arriere-plan. Pas de video GoPro ? Cette partie est facultative."))
+            "Le plugin le lance ensuite tout seul, en arriere-plan. Pas de video ? Cette partie est facultative."))
         grid = QGridLayout()
         self.steps = []
         for i in range(3):
@@ -541,7 +565,7 @@ class PanoramaxDialog(QDialog):
     def _tab_video(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.addWidget(_hint("Extrait des images geolocalisees d'une ou plusieurs videos GoPro (une tous les N metres le long "
+        lay.addWidget(_hint("Extrait des images geolocalisees d'une ou plusieurs videos (une tous les N metres le long "
                             "du trajet). Le GPS de la camera est utilise ; a defaut, une trace GPX (telephone)."))
         self.video_state = QLabel("")
         self.video_state.setWordWrap(True)
@@ -551,12 +575,14 @@ class PanoramaxDialog(QDialog):
         self.btn_setup.clicked.connect(lambda: self.goto(TAB_CONFIG))
         lay.addWidget(self.btn_setup)
         form = QFormLayout()
-        self.video = _file_widget(QgsFileWidget.StorageMode.GetMultipleFiles, "Videos GoPro", "Videos (*.mp4 *.MP4)", "file")
+        self.video = _file_widget(QgsFileWidget.StorageMode.GetMultipleFiles, "Videos", "Videos (*.mp4 *.MP4 *.mov *.MOV *.glv *.GLV *.insv *.INSV *.360)", "file")
         self.video.fileChanged.connect(self._videos_changed)
         form.addRow("Video(s) :", self.video)
-        self.gpx = _file_widget(QgsFileWidget.StorageMode.GetFile, "Trace GPX de secours", "GPX (*.gpx)", "file")
-        self.gpx.lineEdit().setPlaceholderText("facultatif : utilise si le GPS de la camera est mauvais")
+        self.gpx = _file_widget(QgsFileWidget.StorageMode.GetFile, "Trace GPX ou FIT", "Traces (*.gpx *.GPX *.fit *.FIT)", "file")
+        self.gpx.lineEdit().setPlaceholderText("facultatif : si la video n'a pas de GPS exploitable")
         form.addRow("Trace GPX de secours :", self.gpx)
+        self.start_utc = ""  # demande seulement si la video ne donne pas son heure
+        self.video.fileChanged.connect(lambda _: setattr(self, "start_utc", ""))
         self.out_dir = _file_widget(QgsFileWidget.StorageMode.GetDirectory, "Dossier de sortie des images")
         form.addRow("Dossier de sortie :", self.out_dir)
         self.every = QDoubleSpinBox()
@@ -628,6 +654,7 @@ class PanoramaxDialog(QDialog):
                   "OFFSET_MS": self.offset_ms.value(), "BLUR_FILTER": self.blur_on.isChecked(),
                   "PYTHON": self.python.text().strip(), "OUTPUT_FOLDER": out,
                   "HEADING_OFFSET": CAMERA[self.camera.currentIndex()][1], "MAX_DOP": self.max_dop.value(),
+                  "START": self.start_utc,
                   "IMAGES": self.sink("Images (%s)" % os.path.basename(os.path.normpath(out)))}
         def done(res, ctx):
             self.folder.setFilePath(out)
@@ -639,7 +666,8 @@ class PanoramaxDialog(QDialog):
             if self.tabs.currentIndex() == TAB_VIDEO:  # ne pas deplacer quelqu'un parti sur un autre onglet
                 self.goto(TAB_IMAGES)
 
-        if self.run_alg("extract_video", params, "Extraction", done) is None:
+        if self.run_alg("extract_video", params, "Extraction", done,
+                        on_error=lambda e: self.ask_track(e, self.do_extract)) is None:
             return
         self.video_report.clear()
         self.bar.pushMessage("Panoramax", "Extraction en cours en arriere-plan : QGIS reste utilisable.", Qgis.MessageLevel.Info, 5)
@@ -660,9 +688,9 @@ class PanoramaxDialog(QDialog):
                 self.iface.mapCanvas().refreshAllLayers()
 
         self.run_alg("inspect_video", {"VIDEO": videos[0], "GPX": gpx, "OFFSET_MS": self.offset_ms.value(),
-                                       "MAX_DOP": self.max_dop.value(),
+                                       "MAX_DOP": self.max_dop.value(), "START": self.start_utc,
                                        "TRACK": self.sink("Trace GPS (%s)" % os.path.basename(videos[0]))},
-                     "Verification du GPS", done)
+                     "Verification du GPS", done, on_error=lambda e: self.ask_track(e, self.do_inspect))
 
     # ------------------------------------------------------------------ images --
     def _tab_images(self):
@@ -700,7 +728,7 @@ class PanoramaxDialog(QDialog):
                     "chaque image est rapprochee de la trace par son heure de prise de vue. Les originaux ne sont pas "
                     "modifies : le resultat est une copie dans un nouveau dossier.")
         of.addRow(lab)
-        self.tag_gpx = _file_widget(QgsFileWidget.StorageMode.GetFile, "Trace GPX associee", "GPX (*.gpx)", "file")
+        self.tag_gpx = _file_widget(QgsFileWidget.StorageMode.GetFile, "Trace GPX ou FIT", "Traces (*.gpx *.GPX *.fit *.FIT)", "file")
         of.addRow("Trace GPX :", self.tag_gpx)
         self.tag_tz = QDoubleSpinBox()
         self.tag_tz.setRange(-12, 14)

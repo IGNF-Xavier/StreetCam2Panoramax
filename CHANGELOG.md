@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.3.0 - 2026-12-24
+
+- GPS des vidéos hors GoPro : piste `camm`, bloc Insta360, fichier `.fit` Garmin ; GPX accepté pour toutes les caméras
+- Sans trace dans la vidéo, l'assistant propose de choisir un GPX ou un FIT, et demande l'heure de début si besoin
+- Fichiers bruts `.insv` refusés avec la marche à suivre
+- Nouveaux traitements : attendre le traitement serveur, charger les photos d'un dossier
+- Trois modèles `.model3` prêts à l'emploi, utilisables en lot (QGIS 3.44 et 4.4)
+
 ## 0.2.0 - 2026-12-24
 
 - L'outil d'extraction `gopro2panoramax` devient `streetcam2panoramax` (à réinstaller) et le dépôt devient `StreetCam2Panoramax`

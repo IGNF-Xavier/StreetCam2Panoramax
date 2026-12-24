@@ -50,7 +50,8 @@ def build_exif(
     from PIL import Image
 
     exif = Image.Exif()
-    exif[0x010F] = make
+    if make:
+        exif[0x010F] = make
     if model:
         exif[0x0110] = model
     utc = point.utc

@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import os
 
-from qgis.core import QgsProcessingProvider
+from qgis.core import QgsProcessingModelAlgorithm, QgsProcessingProvider
 from qgis.PyQt.QtGui import QIcon
 
 from .algorithms import ALGORITHMS
 
 PROVIDER_ID = "streetcam2panoramax"
+MODELS = os.path.join(os.path.dirname(__file__), "models")  # chaines pretes a l'emploi (.model3)
 
 
 class PanoramaxProvider(QgsProcessingProvider):
@@ -32,3 +33,7 @@ class PanoramaxProvider(QgsProcessingProvider):
     def loadAlgorithms(self):
         for cls in ALGORITHMS:
             self.addAlgorithm(cls())
+        for name in sorted(os.listdir(MODELS)) if os.path.isdir(MODELS) else []:
+            model = QgsProcessingModelAlgorithm()
+            if name.endswith(".model3") and model.fromFile(os.path.join(MODELS, name)):
+                self.addAlgorithm(model)

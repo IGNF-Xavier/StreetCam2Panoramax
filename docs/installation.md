@@ -25,7 +25,7 @@ une fois dans un Python du système (pas celui de QGIS) ; l'extension le lance e
 2. Dans un terminal :
 
     ```powershell
-    python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.2.0/streetcam2panoramax-0.2.0-py3-none-any.whl"
+    python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.3.0/streetcam2panoramax-0.3.0-py3-none-any.whl"
     ```
 
 3. Dans l'assistant, onglet *Configuration*, cliquer sur « Vérifier l'installation » : les trois lignes doivent être

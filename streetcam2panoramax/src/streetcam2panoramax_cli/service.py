@@ -10,6 +10,7 @@ from .history import UploadHistory
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from .embedded import read_video
 from .gpmf import TelemetryError, read_telemetry
 from .track import (GpsPoint, clip_window, densify, diagnose_gps, estimate_video_start, filter_points, load_gpx,
                     shift_time)
@@ -273,9 +274,10 @@ def filter_folder(folder: str, ratio: float = 0.5, min_score: float = 80.0, wind
 
 # -- trace ------------------------------------------------------------------
 
-RAW_360 = ("%s : fichier brut 360 (deux pistes en projection cubique), pas encore pris en charge pour l'extraction.\n"
-           "Exportez-le d'abord en video 360 a plat (equirectangulaire, MP4) avec GoPro Player, en conservant les donnees "
-           "GPS, puis choisissez ce fichier ; si l'export n'a plus de GPS, ajoutez la trace GPX.")
+RAW_EXTENSIONS = (".360", ".insv")  # deux images par instant (cube ou deux objectifs) : a assembler d'abord
+RAW_360 = ("%s : fichier brut 360 (deux images non assemblees), pas encore pris en charge pour l'extraction.\n"
+           "Exportez-le d'abord en video 360 a plat (equirectangulaire, MP4) avec le logiciel de la camera (GoPro Player, "
+           "Insta360 Studio), en conservant les donnees GPS, puis choisissez ce fichier ; si l'export n'a plus de GPS, ajoutez la trace GPX.")
 
 
 class TrackError(Exception):
@@ -290,6 +292,17 @@ class Resolved:
     source: str  # "camera" ou "GPX"
     notes: List[str] = field(default_factory=list)
     why: Optional[str] = None  # diagnostic de la trace camera si elle est inutilisable
+    make: str = ""  # marque a ecrire dans les images (connue pour les videos GoPro seulement)
+
+
+NO_TRACK = ("%s : %s\nFournissez la trace du trajet : un fichier GPX (telephone, montre) ou le FIT de la camera "
+            "(Garmin) : --gpx <fichier>.")
+
+
+def _no_gps(info) -> str:
+    if info.position:
+        return ("la video ne porte qu'une position fixe (%.5f, %.5f), pas la trace du trajet." % info.position)
+    return "aucune position GPS dans la video."
 
 
 def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", offset_ms: float = 0.0,
@@ -307,10 +320,14 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
     try:
         tel = read_telemetry(video)
         cam_raw, device, duration = tel.gps, tel.device, tel.duration
-    except TelemetryError as e:
-        if not gpx:
-            raise TrackError("%s : %s" % (name, e))
-        notes.append("telemetrie GoPro absente")
+    except TelemetryError:
+        video_info = read_video(video)  # CAMM, Insta360, ou seulement l'heure et la duree
+        cam_raw, device, duration = video_info.gps, video_info.source, video_info.duration or None
+        if not cam_raw and not gpx:
+            raise TrackError(NO_TRACK % (name, _no_gps(video_info)))
+        if not cam_raw:
+            notes.append("aucune trace GPS dans la video -> trace fournie utilisee.")
+    make = "GoPro" if tel is not None else ""
     cam_kept = filter_points(shift_time(cam_raw, offset), max_dop=max_dop) if cam_raw else []
     cam_pct = 100.0 * len(cam_kept) / len(cam_raw) if cam_raw else 0.0
     cam_ok = len(cam_kept) >= 2 and cam_pct >= 80.0
@@ -328,7 +345,7 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
                              % (name, why or "Aucun point valide."))
         if not cam_ok:
             notes.append("ATTENTION : seulement %.0f %% de points GPS valides, trace lacunaire." % cam_pct)
-        return Resolved(cam_kept, cam_raw, device, "camera", notes, why)
+        return Resolved(cam_kept, cam_raw, device, "camera", notes, why, make)
 
     # -- repli GPX ------------------------------------------------------------
     if mode == "auto" and why:
@@ -340,6 +357,9 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
             start = start.replace(tzinfo=timezone.utc)
     else:
         start = estimate_video_start(cam_raw)
+        if start is None and tel is None and video_info.start:
+            start = video_info.start
+            notes.append("horloge de l'appareil (parfois en heure locale : verifiez la position des images)")
         if start is None:
             raise TrackError("%s : impossible de deduire l'heure de debut de la video.\n"
                              "Indiquez-la avec --start (UTC, ex. 2026-12-03T06:15:00Z)." % name)
@@ -357,6 +377,6 @@ def resolve_track(video: str, gpx: Optional[str] = None, mode: str = "auto", off
     gaps = [b.t - a.t for a, b in zip(inside, inside[1:])]
     notes.append("trace GPX : %d points dans la video, plus grand trou %.0f s%s"
                  % (len(inside), max(gaps), " (non comble)" if max(gaps) > 5 else ""))
-    return Resolved(kept, inside, device, "GPX", notes, why)
+    return Resolved(kept, inside, device, "GPX", notes, why, make)
 
 

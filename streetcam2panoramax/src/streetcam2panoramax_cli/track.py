@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, List, Optional
 
@@ -248,9 +248,14 @@ def clip_window(points: List[GpsPoint], t_min: float, t_max: float) -> List[GpsP
 
 
 def load_gpx(path: str, video_start_utc: datetime) -> List[GpsPoint]:
-    """Charge une trace GPX (ex. telephone) et la cale sur le debut de la video."""
+    """Charge une trace GPX (ex. telephone) ou FIT (Garmin) et la cale sur le debut de la video."""
     if video_start_utc.tzinfo is None:
         video_start_utc = video_start_utc.replace(tzinfo=timezone.utc)
+    if path.lower().endswith(".fit"):
+        from .fit import read_fit
+
+        return sorted((replace(p, t=(p.utc - video_start_utc).total_seconds()) for p in read_fit(path)),
+                      key=lambda p: p.t)
     root = ET.parse(path).getroot()
     pts: List[GpsPoint] = []
     for el in root.iter():

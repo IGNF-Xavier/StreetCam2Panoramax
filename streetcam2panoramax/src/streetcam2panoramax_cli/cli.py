@@ -94,7 +94,7 @@ def cmd_extract(args) -> int:
     all_kept = []
     index = 1
     for video in videos:
-        if video.lower().endswith(".360") and not args.dry_run:
+        if video.lower().endswith(service.RAW_EXTENSIONS) and not args.dry_run:
             raise SystemExit(service.RAW_360 % os.path.basename(video))
         try:
             r = resolve_track(video, args)
@@ -120,7 +120,7 @@ def cmd_extract(args) -> int:
                 _out("  %d / %d images" % (done, total))
 
         written = extract_frames(video, plans, args.output, start_index=index, quality=args.quality,
-                                 model=args.model or device.replace("GoPro", "").strip(),
+                                 make=r.make, model=args.model or (device.replace("GoPro", "").strip() if r.make else ""),
                                  heading_offset=args.heading_offset, progress=progress)
         index += len(written)
         all_items.extend(written)

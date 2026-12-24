@@ -32,6 +32,8 @@ VISIBILITIES = [None, "owner-only", "logged-only", "anyone"]
 VISIBILITY_LABELS = ["Par defaut (compte / instance)", "Moi seul (owner-only)",
                      "Utilisateurs connectes (logged-only)", "Tout le monde (anyone)"]
 WGS84 = "EPSG:4326"
+VIDEO_FILTER = "Videos (*.mp4 *.MP4 *.mov *.MOV *.glv *.GLV *.insv *.INSV *.360)"
+TRACK_FILTER = "Traces (*.gpx *.GPX *.fit *.FIT)"
 if Qgis.QGIS_VERSION_INT >= 33800:  # types des champs : QMetaType (seul valable avec Qt6)
     BOOL, INTEGER = QMetaType.Type.Bool, QMetaType.Type.LongLong
     REAL, TEXT = QMetaType.Type.Double, QMetaType.Type.QString
@@ -231,18 +233,20 @@ class LoginAlgorithm(PanoramaxAlgorithm):
 
 class InspectVideoAlgorithm(PanoramaxAlgorithm):
     NAME, TITLE, GROUP = "inspect_video", "Verifier le GPS d'une video", ("video", "1. Video")
-    HELP = ("Lit la telemetrie GPS d'une video GoPro (aucun outil externe necessaire) et produit la trace. "
-            "Si le GPS de la camera est inutilisable, une trace GPX (telephone) peut le remplacer : elle est calee sur "
+    HELP = ("Lit le GPS enregistre dans la video (GoPro, piste CAMM, Insta360) et produit la trace. Sans GPS "
+            "exploitable, fournissez une trace GPX (telephone, montre) ou FIT (camera Garmin) : elle est calee sur "
             "l'horloge de la camera.")
 
     def initAlgorithm(self, config=None):
-        self.addParameter(QgsProcessingParameterFile("VIDEO", "Video GoPro", extension="mp4"))
-        self.addParameter(QgsProcessingParameterFile("GPX", "Trace GPX de secours", extension="gpx", optional=True))
+        self.addParameter(QgsProcessingParameterFile("VIDEO", "Video", fileFilter=VIDEO_FILTER))
+        self.addParameter(QgsProcessingParameterFile("GPX", "Trace (GPX, ou FIT Garmin) si la video n'a pas de GPS", optional=True, fileFilter=TRACK_FILTER))
         self.addParameter(QgsProcessingParameterNumber("OFFSET_MS", "Decalage trace/video (ms)",
                                                        QgsProcessingParameterNumber.Type.Double, 0.0))
         self.addParameter(QgsProcessingParameterNumber(
             "MAX_DOP", "Precision GPS exigee (DOP maximal : plus grand = plus tolerant)",
             QgsProcessingParameterNumber.Type.Double, 5.0, minValue=1.0, maxValue=50.0))
+        self.addParameter(QgsProcessingParameterString(
+            "START", "Debut de la video (UTC, ex. 2026-12-03T08:00:00Z) si le fichier ne le dit pas", optional=True))
         self.add_sink("TRACK", "Trace GPS", QgsProcessing.TypeVectorLine, optional=False)
         self.addOutput(QgsProcessingOutputString("REPORT", "Compte rendu"))
         self.addOutput(QgsProcessingOutputNumber("DISTANCE_M", "Distance (m)"))
@@ -252,8 +256,9 @@ class InspectVideoAlgorithm(PanoramaxAlgorithm):
         gpx = self.parameterAsString(parameters, "GPX", context) or None
         try:
             r = service.resolve_track(video, gpx=gpx, offset_ms=self.parameterAsDouble(parameters, "OFFSET_MS", context),
-                                      max_dop=self.parameterAsDouble(parameters, "MAX_DOP", context))
-        except service.TrackError as e:
+                                      max_dop=self.parameterAsDouble(parameters, "MAX_DOP", context),
+                                      start_utc=self.parameterAsString(parameters, "START", context).strip() or None)
+        except (service.TrackError, ValueError) as e:
             raise QgsProcessingException(str(e))
         q = quality_summary(r.raw, r.points)
         lines = ["%s  [%s, trace %s]" % (os.path.basename(video), r.device or "?", r.source)]
@@ -275,8 +280,8 @@ class ExtractVideoAlgorithm(PanoramaxAlgorithm):
             "arriere-plan et l'avancement est suivi ici.")
 
     def initAlgorithm(self, config=None):
-        self.addParameter(QgsProcessingParameterMultipleLayers("VIDEOS", "Video(s) GoPro", QgsProcessing.TypeFile))
-        self.addParameter(QgsProcessingParameterFile("GPX", "Trace GPX de secours", extension="gpx", optional=True))
+        self.addParameter(QgsProcessingParameterMultipleLayers("VIDEOS", "Video(s)", QgsProcessing.TypeFile))
+        self.addParameter(QgsProcessingParameterFile("GPX", "Trace (GPX, ou FIT Garmin) si la video n'a pas de GPS", optional=True, fileFilter=TRACK_FILTER))
         self.addParameter(QgsProcessingParameterNumber("EVERY", "Une image tous les (m)",
                                                        QgsProcessingParameterNumber.Type.Double, 5.0, minValue=1.0))
         self.addParameter(QgsProcessingParameterNumber("OFFSET_MS", "Decalage trace/video (ms)",
@@ -290,6 +295,8 @@ class ExtractVideoAlgorithm(PanoramaxAlgorithm):
             QgsProcessingParameterNumber.Type.Double, 0.0, minValue=-180.0, maxValue=360.0))
         self.addParameter(QgsProcessingParameterString(
             "PYTHON", "Python de l'outil (vide = detection automatique)", optional=True))
+        self.addParameter(QgsProcessingParameterString(
+            "START", "Debut de la video (UTC, ex. 2026-12-03T08:00:00Z) si le fichier ne le dit pas", optional=True))
         self.addParameter(QgsProcessingParameterFolderDestination("OUTPUT_FOLDER", "Dossier des images"))
         self.add_sink("IMAGES", "Images (points)", QgsProcessing.TypeVectorPoint)
         self.addOutput(QgsProcessingOutputNumber("COUNT", "Nombre d'images"))
@@ -319,6 +326,9 @@ class ExtractVideoAlgorithm(PanoramaxAlgorithm):
             args += ["--max-dop", "%g" % max_dop]
         if not self.parameterAsBool(parameters, "BLUR_FILTER", context):
             args.append("--no-blur-filter")
+        start = self.parameterAsString(parameters, "START", context).strip()
+        if start:
+            args += ["--start", start]
         code, tail = external.run_blocking(
             diag["cmd"], args, on_line=feedback.pushInfo,
             on_progress=lambda d, n: feedback.setProgress(100.0 * d / n if n else 0),
@@ -356,6 +366,7 @@ class FilterBlurAlgorithm(PanoramaxAlgorithm):
         self.addParameter(QgsProcessingParameterBoolean("DRY_RUN", "Simulation (ne rien deplacer)", False))
         self.addOutput(QgsProcessingOutputNumber("REJECTED", "Images ecartees"))
         self.addOutput(QgsProcessingOutputNumber("TOTAL", "Images mesurees"))
+        self.addOutput(QgsProcessingOutputFolder("OUTPUT_FOLDER", "Dossier traite"))
 
     def processAlgorithm(self, parameters, context, feedback):
         folder = _folder(self, parameters, context)
@@ -373,7 +384,7 @@ class FilterBlurAlgorithm(PanoramaxAlgorithm):
             raise QgsProcessingException("Ni numpy ni Pillow ne sont disponibles dans cette installation de QGIS.")
         bad = res["rejected"]
         feedback.pushInfo("%d images mesurees, %d jugees floues (detail : sharpness.csv)." % (res["total"], len(bad)))
-        return {"REJECTED": len(bad), "TOTAL": res["total"]}
+        return {"REJECTED": len(bad), "TOTAL": res["total"], "OUTPUT_FOLDER": folder}
 
 
 class GeotagAlgorithm(PanoramaxAlgorithm):
@@ -386,7 +397,7 @@ class GeotagAlgorithm(PanoramaxAlgorithm):
         from datetime import datetime
 
         self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
-        self.addParameter(QgsProcessingParameterFile("GPX", "Trace GPX", extension="gpx"))
+        self.addParameter(QgsProcessingParameterFile("GPX", "Trace (GPX ou FIT Garmin)", fileFilter=TRACK_FILTER))
         self.addParameter(QgsProcessingParameterNumber(
             "TZ", "Fuseau de l'heure des images par rapport a UTC (h)", QgsProcessingParameterNumber.Type.Double,
             datetime.now().astimezone().utcoffset().total_seconds() / 3600.0, minValue=-12.0, maxValue=14.0))
@@ -438,6 +449,46 @@ class GeotagAlgorithm(PanoramaxAlgorithm):
         return out_res
 
 
+class LoadFolderAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "load_folder", "Charger les photos d'un dossier", ("images", "2. Images")
+    HELP = ("Cree la couche des photos geolocalisees d'un dossier (extraction, camera a GPS, smartphone, appareil "
+            "360), avec leur cap, et la trace si le dossier en contient une. Rien n'est modifie.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.add_sink("IMAGES", "Images (points)", QgsProcessing.TypeVectorPoint, optional=False)
+        self.add_sink("TRACK", "Trace", QgsProcessing.TypeVectorLine)
+        self.addOutput(QgsProcessingOutputNumber("COUNT", "Nombre d'images"))
+        self.addOutput(QgsProcessingOutputFolder("OUTPUT_FOLDER", "Dossier traite"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        folder = _folder(self, parameters, context)
+
+        def read(name):
+            path = os.path.join(folder, name)
+            if not os.path.exists(path):
+                return None
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+
+        data = read("images.geojson")
+        if data is None:
+            try:
+                from .core.geotag import exif_geojson
+
+                data = exif_geojson(folder)
+            except ImportError as e:
+                raise QgsProcessingException(str(e))
+        rows = rows_from_geojson(data)
+        if not rows:
+            feedback.pushWarning("Aucune photo geolocalisee dans ce dossier.")
+        res = self.fill_sink(parameters, context, "IMAGES", QgsWkbTypes.Type.Point, rows)
+        res.update(self.fill_sink(parameters, context, "TRACK", QgsWkbTypes.Type.LineString,
+                                  rows_from_geojson(read("track.geojson"))))
+        res.update({"COUNT": len(rows), "OUTPUT_FOLDER": folder})
+        return res
+
+
 class TagPicturesAlgorithm(PanoramaxAlgorithm):
     NAME, TITLE, GROUP = "tag_pictures", "Ajouter des tags a des photos", ("images", "2. Images")
     HELP = ("Ajoute des tags (cle=valeur) a certaines photos d'un dossier : ils seront envoyes avec elles. "
@@ -452,6 +503,7 @@ class TagPicturesAlgorithm(PanoramaxAlgorithm):
         self.addParameter(QgsProcessingParameterBoolean("CLEAR", "D'abord retirer les tags et cadres de ces photos",
                                                         False))
         self.addOutput(QgsProcessingOutputNumber("COUNT", "Photos modifiees"))
+        self.addOutput(QgsProcessingOutputFolder("OUTPUT_FOLDER", "Dossier traite"))
 
     def processAlgorithm(self, parameters, context, feedback):
         folder = _folder(self, parameters, context)
@@ -470,7 +522,7 @@ class TagPicturesAlgorithm(PanoramaxAlgorithm):
         except ValueError as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("%d photo(s) modifiee(s)." % len(names))
-        return {"COUNT": len(names)}
+        return {"COUNT": len(names), "OUTPUT_FOLDER": folder}
 
 
 # ------------------------------------------------------------------------ envoi --
@@ -525,6 +577,52 @@ class UploadAlgorithm(PanoramaxAlgorithm):
         return {"UPLOAD_SET": us_id}
 
 
+class WaitUploadAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "wait_upload", "Attendre le traitement d'un envoi", ("envoi", "3. Envoi")
+    HELP = ("Attend que le serveur ait fini de traiter un lot (floutage, miniatures). A placer apres l'envoi dans un "
+            "modele, avant de charger la sequence ou de lire les objets reperes.")
+    NEEDS_TOKEN = True
+
+    def initAlgorithm(self, config=None):
+        self.add_instance_params()
+        self.addParameter(QgsProcessingParameterString("UPLOAD_SET", "Identifiant du lot"))
+        self.addParameter(QgsProcessingParameterNumber(
+            "TIMEOUT", "Attente maximale (s)", QgsProcessingParameterNumber.Type.Integer, 900, minValue=0))
+        self.addOutput(QgsProcessingOutputString("UPLOAD_SET", "Identifiant du lot"))
+        self.addOutput(QgsProcessingOutputString("STATE", "Etat du lot"))
+        self.addOutput(QgsProcessingOutputString("ERRORS", "Motifs des refus"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        client = self.client(parameters, context)
+        us_id = self.parameterAsString(parameters, "UPLOAD_SET", context)
+        timeout = self.parameterAsInt(parameters, "TIMEOUT", context)
+        start = time.time()
+        try:
+            while True:
+                us = client.get_upload_set(us_id)
+                status, total = us.get("items_status") or {}, us.get("nb_items") or 0
+                bad = (status.get("rejected") or 0) + (status.get("broken") or 0)
+                if total:
+                    feedback.setProgress(100.0 * ((status.get("prepared") or 0) + bad) / total)
+                if us.get("ready") or (us.get("completed") and total and bad >= total):
+                    break
+                if time.time() - start >= timeout:
+                    feedback.pushWarning("Attente maximale atteinte : le serveur n'a pas fini.")
+                    break
+                for _ in range(10):
+                    if feedback.isCanceled():
+                        raise QgsProcessingException("Attente interrompue.")
+                    time.sleep(0.5)
+            errors = service.with_errors(client, us)
+        except ApiError as e:
+            raise QgsProcessingException("Erreur API : %s" % e)
+        state = service.state_label(us)
+        feedback.pushInfo("Lot %s : %s" % (us_id, state))
+        if errors:
+            feedback.pushWarning(errors)
+        return {"UPLOAD_SET": us_id, "STATE": state, "ERRORS": errors}
+
+
 # ---------------------------------------------------------------------- gestion --
 
 class ListUploadsAlgorithm(PanoramaxAlgorithm):
@@ -560,6 +658,7 @@ class SetVisibilityAlgorithm(PanoramaxAlgorithm):
         self.addParameter(QgsProcessingParameterString("UPLOAD_SET", "Identifiant du lot"))
         self.addParameter(QgsProcessingParameterEnum("VISIBILITY", "Nouvelle visibilite", VISIBILITY_LABELS[1:], defaultValue=0))
         self.addParameter(QgsProcessingParameterBoolean("CONFIRM", "Je confirme la publication (si « Tout le monde »)", False))
+        self.addOutput(QgsProcessingOutputString("UPLOAD_SET", "Identifiant du lot"))
 
     def processAlgorithm(self, parameters, context, feedback):
         client = self.client(parameters, context)
@@ -571,7 +670,7 @@ class SetVisibilityAlgorithm(PanoramaxAlgorithm):
         except ApiError as e:
             raise QgsProcessingException("Modification refusee : %s" % e)
         feedback.pushInfo("Visibilite : %s (lot et %d sequence(s))." % (vis, n))
-        return {}
+        return {"UPLOAD_SET": self.parameterAsString(parameters, "UPLOAD_SET", context)}
 
 
 class PublishAlgorithm(PanoramaxAlgorithm):
@@ -587,6 +686,7 @@ class PublishAlgorithm(PanoramaxAlgorithm):
         self.addParameter(QgsProcessingParameterBoolean("PUBLIC", "Rendre public (sinon : retirer)", False))
         self.addParameter(QgsProcessingParameterBoolean("CONFIRM", "Je confirme la publication", False))
         self.addOutput(QgsProcessingOutputString("RESULT", "Etat des photos"))
+        self.addOutput(QgsProcessingOutputString("UPLOAD_SET", "Identifiant du lot"))
 
     def processAlgorithm(self, parameters, context, feedback):
         public = self.parameterAsBool(parameters, "PUBLIC", context)
@@ -600,7 +700,7 @@ class PublishAlgorithm(PanoramaxAlgorithm):
         except (ValueError, RuntimeError, ApiError) as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Photos publiques : %d / %d" % (state["public"], state["total"]))
-        return {"RESULT": json.dumps(state)}
+        return {"RESULT": json.dumps(state), "UPLOAD_SET": self.parameterAsString(parameters, "UPLOAD_SET", context)}
 
 
 class DeleteUploadAlgorithm(PanoramaxAlgorithm):
@@ -783,6 +883,6 @@ class EditObjectAlgorithm(PanoramaxAlgorithm):
 
 
 ALGORITHMS = [LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, GeotagAlgorithm,
-              TagPicturesAlgorithm,
-              UploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
+              TagPicturesAlgorithm, LoadFolderAlgorithm,
+              UploadAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
               ListObjectsAlgorithm, EditObjectAlgorithm]
