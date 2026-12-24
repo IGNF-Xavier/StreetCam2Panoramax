@@ -3,8 +3,19 @@
 Avant de sortir, calculez un trajet de A à B qui fait un détour raisonnable par les rues **jamais photographiées** ou
 dont la dernière prise de vue est **ancienne**.
 
-Menu **Extensions → StreetCam2Panoramax → Itinéraire vélo de collecte...** (ou boîte à outils, groupe *Préparer une
-sortie*).
+Onglet **Itinéraire** du panneau (menu **Extensions → StreetCam2Panoramax → Itinéraire vélo de collecte...**).
+
+![Onglet Itinéraire](../images/itineraire-onglet.png)
+
+1. Saisissez le départ et l'arrivée (suggestions pendant la frappe), ou cliquez sur **Carte** puis sur la carte.
+2. **Calculer l'itinéraire** : le trajet s'affiche, avec les traces Panoramax existantes (récentes en orange,
+   anciennes en brun).
+3. Là où les traces manquent, ajoutez une **étape** : bouton **Carte** puis un clic par étape (clic droit pour
+   finir), ou une adresse suivie d'Entrée. Chaque étape se range d'elle-même au bon endroit du parcours.
+4. **Recalculer**, puis **Enregistrer le GPX pour le téléphone**.
+
+Le même calcul existe en traitement, dans la boîte à outils (groupe *Préparer une sortie*), pour le modeleur et les
+lots.
 
 <video controls preload="metadata" style="width:100%" src="../../videos/5-itineraire.mp4"></video>
 
@@ -16,7 +27,7 @@ sortie*).
 | jaune | dernière prise de vue plus ancienne que l'âge choisi |
 | blanc | photographiée récemment |
 
-## Réglages
+## Réglages du traitement
 
 ![Fenêtre du traitement](../images/itineraire-traitement.png)
 
@@ -28,6 +39,7 @@ sortie*).
 | Détour maximal | longueur en plus acceptée, par rapport au trajet direct | 30 % |
 | Refaire les prises de vue de plus de | âge à partir duquel une rue est à refaire | 2 ans |
 | Instances Panoramax | couvertures consultées | `ign,osm-fr` |
+| Afficher les traces Panoramax | prises de vue existantes sur la carte : récentes en orange, anciennes en brun | oui |
 | Calculateur d'itinéraire | calcul interne, Geovelo ou GraphHopper | interne |
 | Carte vélo en fond | CyclOSM, OpenCycleMap ou rien | CyclOSM |
 | Trace GPX | fichier à charger sur le téléphone | aucune |

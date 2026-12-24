@@ -15,6 +15,13 @@ class PanoramaxGoproPlugin:
         self.provider = None
 
     def initProcessing(self):
+        if self.iface is not None:  # avant les algorithmes : ils choisissent leur champ en consequence
+            try:
+                from .place_widget import register_field
+
+                register_field()
+            except ImportError:
+                pass
         from qgis.core import QgsApplication
 
         from .provider import PanoramaxProvider
@@ -42,10 +49,16 @@ class PanoramaxGoproPlugin:
         self.iface.addPluginToMenu("StreetCam2Panoramax", self.help_action)
 
     def open_route(self):
-        """Fenetre Processing habituelle du traitement."""
-        import processing
+        self.show_route()
 
-        processing.execAlgorithmDialog("streetcam2panoramax:plan_route", {})
+    def show_route(self):
+        """Ouvre le panneau sur l'onglet Itineraire."""
+        from .dialog import TAB_ROUTE
+
+        self.show()
+        self.dialog.goto(TAB_ROUTE)
+        if self.dialog.route_tab.running is None:
+            self.dialog.route_tab.reload()
 
     def open_keys(self):
         from .keys_dialog import KeysDialog
@@ -61,6 +74,12 @@ class PanoramaxGoproPlugin:
         QDesktopServices.openUrl(QUrl(doc_url()))
 
     def unload(self):
+        try:
+            from .place_widget import unregister_field
+
+            unregister_field()
+        except ImportError:
+            pass
         if getattr(self, "keys_action", None) is not None:
             self.iface.removePluginMenu("StreetCam2Panoramax", self.keys_action)
             self.keys_action.deleteLater()

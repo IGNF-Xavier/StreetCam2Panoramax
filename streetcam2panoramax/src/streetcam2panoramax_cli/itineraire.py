@@ -533,6 +533,15 @@ def _leg(start, end, detour, limit, instances, transport, coverage, done, overpa
     return path_parts(net, path), path_parts(net, direct)
 
 
+def insert_step(start: Point, steps: List[Point], end: Point, new: Point) -> List[Point]:
+    """Ajoute une etape au rang qui rallonge le moins le parcours (a vol d'oiseau)."""
+    plane = Plane(start[1])
+    points = [start] + list(steps) + [end]
+    cost = [plane.distance(a, new) + plane.distance(new, b) - plane.distance(a, b) for a, b in zip(points, points[1:])]
+    at = cost.index(min(cost))
+    return list(steps[:at]) + [new] + list(steps[at:])
+
+
 def via_points(parts: List[dict], steps: List[Point], maximum: int) -> List[Point]:
     """Points de passage a imposer a un service exterieur : etapes, puis milieux des plus longues collectes."""
     line, stretches, current = [], [], []

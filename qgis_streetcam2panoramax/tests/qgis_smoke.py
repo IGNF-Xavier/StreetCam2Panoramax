@@ -6,6 +6,7 @@ Un faux serveur Panoramax local (celui des tests du coeur) repond ; aucun appel 
 """
 import json
 import os
+import time
 import sys
 import tempfile
 import threading
@@ -263,9 +264,48 @@ t = run("plan_route", {"START_TEXT": "Depart @2.000000,48.850000", "END_TEXT": "
                        "INSTANCES": "ign", "ENGINE": 0, "BASEMAP": 0, "OUTPUT": "TEMPORARY_OUTPUT"})
 check("itineraire : depart et arrivee saisis en texte", 280 < t["LENGTH"] < 310, t)
 algs.QgisTransport = real_transport
+traces = [l for l in QgsProject.instance().mapLayers().values() if l.customProperty(lay_mod.TRACES_PROPERTY)]
+check("traces Panoramax affichees avec l'itineraire", len(traces) == 1 and len(traces[0].renderer().styles()) == 2, traces)
 check("itineraire de collecte : couche, longueur, GPX",
       r["OUTPUT"].featureCount() == 1 and 280 < r["LENGTH"] < 310 and r["NEW"] == r["LENGTH"]
       and os.path.getsize(gpx_out) > 100, r)
+from qgis.gui import QgsMapCanvas
+from qgis.PyQt.QtWidgets import QMainWindow
+from streetcam2panoramax import route_editor
+
+
+class Iface:
+    def __init__(self):
+        self.window, self.canvas = QMainWindow(), QgsMapCanvas()
+
+    def mainWindow(self):
+        return self.window
+
+    def mapCanvas(self):
+        return self.canvas
+
+
+kept = QgsProject.instance().addMapLayer(t["OUTPUT"])
+editor = route_editor.RouteTab(Iface())
+editor.add_step(2.002, 48.85)
+algs.QgisTransport = Streets
+editor.calculate()
+end = time.time() + 40
+while editor.running and time.time() < end:
+    QgsApplication.processEvents()
+    time.sleep(0.05)
+algs.QgisTransport = real_transport
+again = route_editor.route_layer()
+check("etape ajoutee puis recalcul : l'itineraire est remplace",
+      editor.running is None and again is not None and editor.steps == [(2.002, 48.85)]
+      and len([l for l in QgsProject.instance().mapLayers().values() if l.customProperty(route_editor.ROUTE_PROPERTY)]) == 1,
+      editor.info.text())
+editor.clicked(__import__("qgis").core.QgsPointXY(1.0, 1.0))
+editor.save_gpx(os.path.join(tmp, "panneau.gpx"))
+check("onglet Itineraire : GPX enregistre", os.path.getsize(os.path.join(tmp, "panneau.gpx")) > 100)
+
+param = QgsApplication.processingRegistry().algorithmById("streetcam2panoramax:plan_route").parameterDefinition("DETOUR")
+check("nombres sans decimales inutiles", param.metadata().get("widget_wrapper", {}).get("decimals") == 0, param.metadata())
 check("cartes cyclables : CyclOSM sans cle, OpenCycleMap avec cle",
       "cyclosm" in lay_mod.basemap_uri("cyclosm") and set(lay_mod.CYCLE_MAPS) <= set(lay_mod.BASEMAPS))
 folder2 = os.path.join(tmp, "lot2")
@@ -832,7 +872,7 @@ check("visualiseur : calage propose avec une trace", not viewer.sync_button.isHi
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.No)
 dlg.apply_sync((track_file, True), "2026-12-03T08:00:25+00:00", 2.0, 48.0018)
 wait(lambda: not dlg._jobs, 20)
-check("decalage reporte dans l'onglet Video", dlg.offset_ms.value() == 5000 and dlg.tabs.currentIndex() == 1,
+check("decalage reporte dans l'onglet Video", dlg.offset_ms.value() == 5000 and dlg.tabs.currentIndex() == 2,
       (dlg.offset_ms.value(), dlg.tabs.currentIndex()))
 dlg.instance.setCurrentText(BASE)
 dlg.do_coverage()
@@ -848,7 +888,7 @@ holder = Iface()
 panel = PanoramaxGoproPlugin(holder)
 panel.show()
 check("panneau ancre a droite de la carte", holder.dock.widget() is panel.dialog
-      and holder.dock.windowTitle() == "StreetCam2Panoramax" and panel.dialog.tabs.count() == 5)
+      and holder.dock.windowTitle() == "StreetCam2Panoramax" and panel.dialog.tabs.count() == 6)
 panel.unload()
 check("panneau retire au dechargement", panel.dialog is None)
 

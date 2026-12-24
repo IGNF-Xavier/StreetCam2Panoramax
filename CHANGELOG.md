@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.6.1 - 2026-12-24
+
+- Nouvel onglet « Itinéraire » dans le panneau : départ, arrivée et étapes par texte ou clic sur la carte,
+  recalcul et enregistrement GPX
+- Itinéraire : les traces Panoramax existantes s'affichent sur la carte, récentes et anciennes distinguées
+- Suggestions de lieux aussi dans la fenêtre du traitement sous QGIS 4
+- Nombres affichés sans décimales inutiles
+
 ## 0.6.0 - 2026-12-24
 
 - Itinéraire vélo de collecte : détour par les rues jamais ou anciennement photographiées, étapes, export GPX

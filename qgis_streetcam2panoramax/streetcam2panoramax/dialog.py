@@ -37,7 +37,7 @@ VISIBILITIES = [("Par défaut (compte / instance)", None), ("Moi seul", "owner-o
                 ("Utilisateurs connectés", "logged-only"), ("Tout le monde", "anyone")]
 VISIBILITY_TEXT = {value: label for label, value in VISIBILITIES if value}
 SETTINGS = "streetcam2panoramax/"
-TAB_CONFIG, TAB_VIDEO, TAB_IMAGES, TAB_SEND, TAB_UPLOADS = range(5)
+TAB_CONFIG, TAB_ROUTE, TAB_VIDEO, TAB_IMAGES, TAB_SEND, TAB_UPLOADS = range(6)
 OK, KO, TODO = "\u2714", "\u2718", "\u25CB"
 # Traitements longs : un seul a la fois (ils ecrivent dans les dossiers d'images). Le reste tourne en parallele.
 HEAVY = ("extract_video", "filter_blur", "geotag", "upload")
@@ -211,6 +211,7 @@ class PanoramaxDialog(QWidget):
         self.splitter.addWidget(self.tabs)
         lay.addWidget(self.splitter, 1)
         for build, label, tip in ((self._tab_config, "\u2699", "Configuration : compte et outil d'extraction"),
+                                  (self._tab_route, "Itinéraire", "Préparer la sortie : où passer"),
                                   (self._tab_video, "1. Vidéo", "Extraire des images d'une vidéo"),
                                   (self._tab_images, "2. Photos", "Contrôler et trier les photos"),
                                   (self._tab_send, "3. Envoi", "Envoyer sur Panoramax"),
@@ -299,6 +300,7 @@ class PanoramaxDialog(QWidget):
     def open_help(self):
         """Ouvre la page du guide qui correspond a l'onglet affiche."""
         page, anchor = {TAB_CONFIG: ("installation/", ""), TAB_VIDEO: ("guide/assistant/", "vidéo"),
+                        TAB_ROUTE: ("guide/itineraire/", ""),
                         TAB_IMAGES: ("guide/assistant/", "images"), TAB_SEND: ("guide/assistant/", "envoi"),
                         TAB_UPLOADS: ("guide/envois/", "")}.get(self.tabs.currentIndex(), ("", ""))
         QDesktopServices.openUrl(QUrl(external.doc_url(page, anchor)))
@@ -607,6 +609,12 @@ class PanoramaxDialog(QWidget):
         self.info("Jeton local supprimé (il reste valide côté serveur tant qu'il n'est pas revoque sur votre profil).")
 
     # ------------------------------------------------------------------- video --
+    def _tab_route(self):
+        from .route_editor import RouteTab
+
+        self.route_tab = RouteTab(self.iface)
+        return self.route_tab
+
     def _tab_video(self):
         w = QWidget()
         lay = QVBoxLayout(w)

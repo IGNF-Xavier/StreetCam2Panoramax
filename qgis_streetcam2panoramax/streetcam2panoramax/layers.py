@@ -203,6 +203,64 @@ def add_coverage(api_url: str, project=None) -> bool:
     return True
 
 
+TRACES_PROPERTY = "panoramax/traces"
+
+
+def add_traces(api_url: str, name: str, limit: str, project=None) -> bool:
+    """Traces deja presentes, pour information sous un itineraire : recentes en orange, anciennes en brun.
+
+    `limit` : date (AAAA-MM-JJ) avant laquelle une prise de vue est ancienne.
+    """
+    project = project or QgsProject.instance()
+    for layer in list(project.mapLayers().values()):
+        if layer.customProperty(TRACES_PROPERTY) == api_url:
+            project.removeMapLayer(layer.id())  # l'age choisi a pu changer
+    layer = QgsVectorTileLayer("type=xyz&url=%s/api/map/{z}/{x}/{y}.mvt&zmin=0&zmax=15" % api_url,
+                               "Traces Panoramax %s" % name)
+    if not layer.isValid():
+        return False
+    line = Qgis.GeometryType.Line if hasattr(Qgis, "GeometryType") else QgsWkbTypes.GeometryType.LineGeometry
+    styles = []
+    for label, colour, test in (("Récentes", "#ff6f00", "\"date\" >= '%s'"), ("Anciennes", "#795548", "\"date\" < '%s'")):
+        symbol = QgsSymbol.defaultSymbol(line)
+        symbol.setColor(QColor(colour))
+        symbol.setWidth(0.8)
+        symbol.setOpacity(0.75)
+        style = QgsVectorTileBasicRendererStyle(label, "sequences", line)
+        style.setFilterExpression(test % limit)
+        style.setSymbol(symbol)
+        styles.append(style)
+    renderer = QgsVectorTileBasicRenderer()
+    renderer.setStyles(styles)
+    layer.setRenderer(renderer)
+    layer.setCustomProperty(TRACES_PROPERTY, api_url)
+    root = project.layerTreeRoot()
+    nodes = root.children()
+    below = [i for i, node in enumerate(nodes)  # juste au-dessus du fond de plan
+             if hasattr(node, "layer") and isinstance(node.layer(), QgsRasterLayer)]
+    project.addMapLayer(layer, False)
+    root.insertLayer(below[0] if below else len(nodes), layer)
+    return True
+
+
+def lower_traces(layer) -> None:
+    """Place les traces sous la couche `layer` (l'itineraire doit rester lisible)."""
+    root = QgsProject.instance().layerTreeRoot()
+    node = root.findLayer(layer.id())
+    if node is None:
+        return
+    parent = node.parent()
+    for other in list(QgsProject.instance().mapLayers().values()):
+        if not other.customProperty(TRACES_PROPERTY):
+            continue
+        old = root.findLayer(other.id())
+        if old is None:
+            continue
+        clone = old.clone()
+        parent.insertChildNode(parent.children().index(node) + 1, clone)
+        old.parent().removeChildNode(old)
+
+
 def load_geojson_dict(data: dict, name: str) -> Optional[QgsVectorLayer]:
     """Charge un GeoJSON en memoire (ecrit dans un fichier temporaire que QGIS relit)."""
     fd, path = tempfile.mkstemp(prefix="panoramax_", suffix=".geojson")

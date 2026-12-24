@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureSink, QgsField, QgsFields,
@@ -19,7 +19,7 @@ from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFe
                        QgsProcessingParameterFile, QgsProcessingParameterFileDestination,
                        QgsProcessingParameterFolderDestination, QgsProcessingUtils,
                        QgsCategorizedSymbolRenderer, QgsRendererCategory, QgsLineSymbol,
-                       QgsSimpleLineSymbolLayer,
+                       QgsSimpleLineSymbolLayer, QgsProcessingLayerPostProcessorInterface,
                        QgsProcessingParameterMultipleLayers, QgsProcessingParameterNumber,
                        QgsProcessingParameterString, QgsProcessingOutputNumber, QgsProcessingOutputString,
                        QgsProcessingOutputFolder, QgsProcessingParameterPoint, QgsWkbTypes, QgsSettings)
@@ -87,6 +87,16 @@ class PanoramaxAlgorithm(QgsProcessingAlgorithm):
     TITLE = ""
     HELP = ""
     NEEDS_TOKEN = False
+
+    # decimales affichees dans la fenetre du traitement (QGIS en montre six par defaut)
+    DECIMALS = {"DETOUR": 0, "OFFSET_MS": 0, "HEADING_OFFSET": 0, "TRIM_START": 0, "TRIM_END": 0, "MIN_SCORE": 0,
+                "CLOCK_OFFSET": 0, "START_M": 0, "END_M": 0, "RATIO": 2}
+
+    def addParameter(self, parameter, *args):
+        if (isinstance(parameter, QgsProcessingParameterNumber)
+                and parameter.dataType() == QgsProcessingParameterNumber.Type.Double):
+            parameter.setMetadata({"widget_wrapper": {"decimals": self.DECIMALS.get(parameter.name(), 1)}})
+        return super().addParameter(parameter, *args)
 
     def name(self):
         return self.NAME
@@ -274,7 +284,7 @@ class InspectVideoAlgorithm(PanoramaxAlgorithm):
         feedback.pushInfo(report)
         out = self.fill_sink(parameters, context, "TRACK", QgsWkbTypes.Type.LineString,
                              rows_from_geojson(track_geojson(r.points, os.path.basename(video))))
-        out.update({"REPORT": report, "DISTANCE_M": q["length_m"]})
+        out.update({"REPORT": report, "DISTANCE_M": round(q["length_m"])})
         return out
 
 
@@ -1002,6 +1012,23 @@ class EditObjectAlgorithm(PanoramaxAlgorithm):
 
 # ------------------------------------------------------------ preparer une sortie --
 
+ROUTE_PROPERTY = "panoramax/route"  # reglages du calcul, gardes sur la couche de l'itineraire
+
+
+class _AfterLoad(QgsProcessingLayerPostProcessorInterface):
+    """Une fois l'itineraire sur la carte : traces dessous, onglet Itineraire ouvert."""
+
+    def postProcessLayer(self, layer, context, feedback):
+        from qgis import utils
+
+        from . import layers
+
+        layers.lower_traces(layer)
+        plugin = utils.plugins.get("streetcam2panoramax")
+        if plugin is not None:
+            plugin.show_route()
+
+
 class PlanRouteAlgorithm(PanoramaxAlgorithm):
     NAME, TITLE, GROUP = "plan_route", "Calculer un itinéraire vélo de collecte", ("preparer", "Préparer une sortie")
     HELP = ("Trajet à vélo de A à B qui fait des détours, dans la limite choisie, par les rues <b>jamais "
@@ -1037,6 +1064,8 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
             "INSTANCES", "Instances Panoramax à consulter (séparées par des virgules)", defaultValue="ign,osm-fr"))
         self.addParameter(QgsProcessingParameterEnum("ENGINE", "Calculateur d'itinéraire",
                                                      [label for _, label in self.ENGINES], defaultValue=0))
+        self.addParameter(QgsProcessingParameterBoolean("TRACES", "Afficher les traces Panoramax déjà présentes",
+                                                        True))
         self.addParameter(QgsProcessingParameterEnum("BASEMAP", "Carte vélo en fond",
                                                      [label for _, label in self.BASEMAP_CHOICES], defaultValue=1))
         self.add_sink("OUTPUT", "Itinéraire de collecte", QgsProcessing.SourceType.TypeVectorLine, optional=False)
@@ -1072,6 +1101,17 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
         steps = typed + steps
         engine = self.ENGINES[self.parameterAsEnum(parameters, "ENGINE", context)][0]
         self._basemap = self.BASEMAP_CHOICES[self.parameterAsEnum(parameters, "BASEMAP", context)][0]
+        years = self.parameterAsDouble(parameters, "YEARS", context)
+        self._settings = {
+            "start": list(start), "end": list(end), "steps": [list(p) for p in steps],
+            "detour": self.parameterAsDouble(parameters, "DETOUR", context), "years": years,
+            "instances": ",".join(instances), "engine": self.parameterAsEnum(parameters, "ENGINE", context),
+            "basemap": self.parameterAsEnum(parameters, "BASEMAP", context),
+            "traces": self.parameterAsBool(parameters, "TRACES", context)}
+        self._traces = []
+        if self.parameterAsBool(parameters, "TRACES", context):
+            limit = (date.today() - timedelta(days=round(365.25 * years))).isoformat()
+            self._traces = [(normalize_url(i), i, limit) for i in instances]
         try:
             external_service = None
             if engine:
@@ -1093,6 +1133,7 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
                 for i, p in enumerate(route.parts)]
         result = self.fill_sink(parameters, context, "OUTPUT", QgsWkbTypes.Type.LineString, rows)
         self._dest = result.get("OUTPUT")
+        self._settings.update(length=route.length, new=route.new_length)
         gpx = self.parameterAsFileOutput(parameters, "GPX", context)
         if gpx:
             with open(gpx, "w", encoding="utf-8") as f:
@@ -1108,13 +1149,18 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
         return result
 
     def _add_place(self, name, label):
-        parameter = QgsProcessingParameterString(name, label, optional=True)
+        kind, wrapper = QgsProcessingParameterString, None
         try:  # suggestions pendant la frappe, dans l'interface seulement
-            from .place_widget import PlaceWrapper
+            from . import place_widget
 
-            parameter.setMetadata({"widget_wrapper": {"class": PlaceWrapper}})
+            wrapper = place_widget.PlaceWrapper
+            if place_widget.field_registered():  # QGIS 4
+                kind = place_widget.PlaceParameter
         except ImportError:
             pass
+        parameter = kind(name, label, None, False, True)
+        if wrapper is not None:
+            parameter.setMetadata({"widget_wrapper": {"class": wrapper}})
         self.addParameter(parameter)
 
     def _ends(self, parameters, context, crs, feedback):
@@ -1146,9 +1192,18 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
     def postProcessAlgorithm(self, context, feedback):  # fil principal : style de la couche
         from . import layers
 
+        route = QgsProcessingUtils.mapLayerFromString(self._dest, context) if self._dest else None
+        if route is not None:  # de quoi recalculer depuis le panneau des etapes
+            route.setCustomProperty(ROUTE_PROPERTY, json.dumps(dict(self._settings, computed=time.time())))
+        if context.willLoadLayerOnCompletion(self._dest):
+            self._after = _AfterLoad()
+            context.layerToLoadOnCompletionDetails(self._dest).setPostProcessor(self._after)
         choice = getattr(self, "_basemap", None)
         if choice and not layers.show_basemap(choice):
             feedback.pushWarning("Carte vélo non ajoutée : clé Thunderforest absente ou service injoignable.")
+        for url, name, limit in getattr(self, "_traces", []):
+            if not layers.add_traces(url, name, limit):
+                feedback.pushWarning("Traces Panoramax de %s non affichées." % name)
         layer = QgsProcessingUtils.mapLayerFromString(getattr(self, "_dest", None) or "", context)
         if layer is not None:
             categories = []

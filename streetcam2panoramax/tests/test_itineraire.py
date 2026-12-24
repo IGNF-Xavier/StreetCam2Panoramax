@@ -90,6 +90,12 @@ class RouteTest(unittest.TestCase):
         with self.assertRaises(it.Cancelled):
             it.plan_route((2.0, LAT), (2.0 + 4 * D, LAT), transport=Fake(), cancelled=lambda: True)
 
+    def test_step_is_inserted_where_it_fits(self):
+        start, end = (2.0, LAT), (2.1, LAT)
+        first = it.insert_step(start, [], end, (2.07, LAT))
+        self.assertEqual(it.insert_step(start, first, end, (2.02, LAT + D)), [(2.02, LAT + D), (2.07, LAT)])
+        self.assertEqual(it.insert_step(start, first, end, (2.09, LAT)), [(2.07, LAT), (2.09, LAT)])
+
     def test_long_corridor_is_cut(self):
         self.assertEqual(len(it.chunks((2.0, LAT), (2.2, LAT))), 3)
         self.assertIn("around:", it.overpass_query((2.0, LAT), (2.01, LAT), 400))
