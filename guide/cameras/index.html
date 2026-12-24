@@ -687,10 +687,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#vidéos" class="md-nav__link">
+  <a href="#où-est-le-gps-dune-vidéo-" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Vidéos
+        Où est le GPS d'une vidéo ?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#essais-sur-des-vidéos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Essais sur des vidéos
       
     </span>
   </a>
@@ -1069,10 +1080,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#vidéos" class="md-nav__link">
+  <a href="#où-est-le-gps-dune-vidéo-" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Vidéos
+        Où est le GPS d'une vidéo ?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#essais-sur-des-vidéos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Essais sur des vidéos
       
     </span>
   </a>
@@ -1116,8 +1138,48 @@
 
 
 <h1 id="caméras">Caméras<a class="headerlink" href="#caméras" title="Permanent link">&para;</a></h1>
-<h2 id="vidéos">Vidéos<a class="headerlink" href="#vidéos" title="Permanent link">&para;</a></h2>
-<p>L'extraction lit le GPS que les caméras GoPro enregistrent dans la vidéo. Essais faits sur des fichiers d'exemple :</p>
+<h2 id="où-est-le-gps-dune-vidéo-">Où est le GPS d'une vidéo ?<a class="headerlink" href="#où-est-le-gps-dune-vidéo-" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Caméras</th>
+<th>Lecture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Télémétrie GoPro (GPMF)</td>
+<td>GoPro HERO, MAX, Fusion</td>
+<td>automatique</td>
+</tr>
+<tr>
+<td>Piste <code>camm</code> (format Google Street View)</td>
+<td>appareils et logiciels qui l'écrivent (certaines caméras 360)</td>
+<td>automatique</td>
+</tr>
+<tr>
+<td>Bloc GPS en fin de fichier</td>
+<td>Insta360, quand le GPS vient d'une télécommande ou du téléphone</td>
+<td>automatique</td>
+</tr>
+<tr>
+<td>Fichier <code>.fit</code> à côté de la vidéo</td>
+<td>Garmin VIRB</td>
+<td>à choisir à la place du GPX</td>
+</tr>
+<tr>
+<td>Trace <code>.gpx</code> (téléphone, montre)</td>
+<td>toutes les caméras</td>
+<td>à choisir</td>
+</tr>
+</tbody>
+</table>
+<p>Quand la vidéo n'a pas de trace exploitable, l'assistant propose de choisir un fichier GPX ou FIT. La trace est calée
+sur l'horloge de la caméra : vérifiez la position des premières images et corrigez au besoin le décalage. Si la vidéo
+ne donne pas son heure de début, elle vous est demandée (en UTC).</p>
+<p>Une position « fixe » (une seule pour toute la vidéo, fréquente sur les caméras 360) ne suffit pas : il faut la trace.</p>
+<h2 id="essais-sur-des-vidéos">Essais sur des vidéos<a class="headerlink" href="#essais-sur-des-vidéos" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -1128,24 +1190,26 @@
 <tbody>
 <tr>
 <td>HERO11</td>
-<td>images géolocalisées</td>
+<td>images géolocalisées avec le GPS de la caméra</td>
 </tr>
 <tr>
 <td>HERO5, HERO6, MAX (modes HERO et 360 assemblé)</td>
-<td>images géolocalisées</td>
+<td>images géolocalisées avec le GPS de la caméra</td>
 </tr>
 <tr>
 <td>Fusion</td>
-<td>images géolocalisées en relevant la précision exigée (DOP 8)</td>
+<td>idem en relevant la précision exigée (DOP 8)</td>
 </tr>
 <tr>
-<td>Fichier brut <code>.360</code> (MAX)</td>
-<td>refusé : exporter d'abord en vidéo 360 à plat avec GoPro Player</td>
+<td>Ricoh Theta X, Theta S, Garmin VIRB 360</td>
+<td>images extraites avec une trace GPX</td>
+</tr>
+<tr>
+<td>Fichiers bruts <code>.360</code> (GoPro MAX) et <code>.insv</code> (Insta360)</td>
+<td>refusés : exporter d'abord en vidéo 360 à plat avec le logiciel de la caméra</td>
 </tr>
 </tbody>
 </table>
-<p>Une vidéo lancée avant que le GPS soit verrouillé n'a pas de position : utilisez une trace GPX. Pour une autre
-marque, il faut aussi une trace GPX (leur GPS embarqué n'est pas lu).</p>
 <h2 id="photos-déjà-géolocalisées">Photos déjà géolocalisées<a class="headerlink" href="#photos-déjà-géolocalisées" title="Permanent link">&para;</a></h2>
 <p>Onglet <strong>2. Images</strong> : choisissez le dossier, puis <strong>Voir sur la carte</strong>. La position et le cap sont lus dans les
 images ; l'envoi se fait ensuite sans les modifier. Vérifié sur des photos 360 GoPro MAX et Fusion, Insta360 Titan,

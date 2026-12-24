@@ -860,6 +860,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#modèles-prêts-à-lemploi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modèles prêts à l'emploi
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#exemple-avec-la-console-python-de-qgis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1069,6 +1080,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#modèles-prêts-à-lemploi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modèles prêts à l'emploi
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#exemple-avec-la-console-python-de-qgis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1139,26 +1161,32 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <tr>
 <td><code>inspect_video</code></td>
 <td>vérifier le GPS d'une vidéo</td>
-<td><code>VIDEO</code>, <code>GPX</code>, <code>OFFSET_MS</code></td>
+<td><code>VIDEO</code>, <code>GPX</code> (ou FIT), <code>OFFSET_MS</code>, <code>MAX_DOP</code>, <code>START</code></td>
 <td><code>TRACK</code> (ligne), <code>REPORT</code>, <code>DISTANCE_M</code></td>
 </tr>
 <tr>
 <td><code>extract_video</code></td>
 <td>extraire des images (outil externe)</td>
-<td><code>VIDEOS</code>, <code>GPX</code>, <code>EVERY</code> (5 m), <code>OFFSET_MS</code>, <code>HEADING_OFFSET</code>, <code>BLUR_FILTER</code>, <code>PYTHON</code>, <code>OUTPUT_FOLDER</code></td>
+<td><code>VIDEOS</code>, <code>GPX</code>, <code>EVERY</code> (5 m), <code>OFFSET_MS</code>, <code>HEADING_OFFSET</code>, <code>MAX_DOP</code>, <code>START</code>, <code>BLUR_FILTER</code>, <code>PYTHON</code>, <code>OUTPUT_FOLDER</code></td>
 <td>dossier, <code>IMAGES</code> (points), <code>COUNT</code></td>
 </tr>
 <tr>
 <td><code>tag_pictures</code></td>
 <td>ajouter des tags à des photos</td>
 <td><code>FOLDER</code>, <code>FILES</code> (noms ou <code>*</code>), <code>TAGS</code>, <code>CLEAR</code></td>
-<td><code>COUNT</code></td>
+<td><code>COUNT</code>, dossier</td>
 </tr>
 <tr>
 <td><code>filter_blur</code></td>
 <td>écarter les images floues</td>
 <td><code>FOLDER</code>, <code>MIN_SCORE</code> (80), <code>RATIO</code> (0,5), <code>DRY_RUN</code></td>
-<td><code>TOTAL</code>, <code>REJECTED</code></td>
+<td><code>TOTAL</code>, <code>REJECTED</code>, dossier</td>
+</tr>
+<tr>
+<td><code>load_folder</code></td>
+<td>charger les photos géolocalisées d'un dossier</td>
+<td><code>FOLDER</code></td>
+<td><code>IMAGES</code> (points), <code>TRACK</code> (ligne), <code>COUNT</code></td>
 </tr>
 <tr>
 <td><code>geotag</code></td>
@@ -1171,6 +1199,12 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <td>envoyer un dossier de JPEG</td>
 <td><code>FOLDER</code>, <code>TITLE</code>, <code>VISIBILITY</code> (0 défaut, 1 moi seul, 2 connectés, 3 public), <code>TRANSPORT</code>, <code>TAGS</code></td>
 <td><code>UPLOAD_SET</code></td>
+</tr>
+<tr>
+<td><code>wait_upload</code></td>
+<td>attendre la fin du traitement serveur</td>
+<td><code>UPLOAD_SET</code>, <code>TIMEOUT</code> (900 s)</td>
+<td><code>UPLOAD_SET</code>, <code>STATE</code>, <code>ERRORS</code></td>
 </tr>
 <tr>
 <td><code>list_uploads</code></td>
@@ -1194,7 +1228,13 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <td><code>set_visibility</code></td>
 <td>changer la visibilité</td>
 <td><code>UPLOAD_SET</code>, <code>VISIBILITY</code> (0 moi seul, 1 connectés, 2 public), <code>CONFIRM</code> (exigé pour public)</td>
-<td></td>
+<td><code>UPLOAD_SET</code></td>
+</tr>
+<tr>
+<td><code>publish_pictures</code></td>
+<td>publier ou retirer des photos</td>
+<td><code>UPLOAD_SET</code>, <code>PICTURES</code> (vide = tout), <code>PUBLIC</code>, <code>CONFIRM</code></td>
+<td><code>RESULT</code>, <code>UPLOAD_SET</code></td>
 </tr>
 <tr>
 <td><code>delete_upload</code></td>
@@ -1210,6 +1250,34 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 </tr>
 </tbody>
 </table>
+<h2 id="modèles-prêts-à-lemploi">Modèles prêts à l'emploi<a class="headerlink" href="#modèles-prêts-à-lemploi" title="Permanent link">&para;</a></h2>
+<p>Trois modèles apparaissent dans la boîte à outils, groupe <em>Chaînes complètes</em>. Ils envoient en « moi seul » par
+défaut et ne publient jamais : la publication reste une action séparée.</p>
+<table>
+<thead>
+<tr>
+<th>Modèle</th>
+<th>Enchaînement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>video_vers_panoramax</code></td>
+<td>extraire, envoyer, attendre le serveur, charger la séquence</td>
+</tr>
+<tr>
+<td><code>photos_gpx_vers_panoramax</code></td>
+<td>positionner avec la trace, écarter les floues, envoyer, attendre, charger</td>
+</tr>
+<tr>
+<td><code>dossier_vers_panoramax</code></td>
+<td>photos déjà géolocalisées : écarter les floues, envoyer, attendre, charger</td>
+</tr>
+</tbody>
+</table>
+<p>Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, <em>Exécuter comme processus de lot</em>. Pour les
+adapter, ouvrez le fichier <code>.model3</code> (dossier <code>models</code> de l'extension) dans le modeleur graphique et enregistrez-le
+sous un autre nom. Connectez-vous une fois avant de les lancer.</p>
 <h2 id="exemple-avec-la-console-python-de-qgis">Exemple avec la console Python de QGIS<a class="headerlink" href="#exemple-avec-la-console-python-de-qgis" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">processing</span>
 
