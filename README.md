@@ -6,7 +6,7 @@ Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue 
 [Panoramax](https://panoramax.fr)** : vidéos GoPro ou photos géolocalisées d'autres appareils (dont 360), extraction,
 tri des images floues, envoi, contrôle sur la carte et publication.
 
-> **Version expérimentale (0.5.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (0.6.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -15,6 +15,7 @@ tri des images floues, envoi, contrôle sur la carte et publication.
 
 | Étape | Ce que fait l'outil |
 |---|---|
+| Préparer | calcule un itinéraire vélo qui passe par les rues jamais ou anciennement photographiées (adresses ou clic sur la carte, étapes, export GPX) |
 | Vidéo | lit le GPS de la vidéo (GoPro, piste `camm`, Insta360), accepte une trace GPX (téléphone) ou FIT (Garmin) quand il manque ou est mauvais, extrait une image tous les N mètres, en coupant au besoin le départ et l'arrivée |
 | Photos | écarte les images floues et les photos que vous retirez (déplacées, jamais supprimées) ; positionne avec un GPX des images prises autrement ; cale la trace sur la carte |
 | Envoi | connexion par le navigateur, envoi par l'API avec reprise, licence et visibilité affichées avant envoi |
@@ -30,7 +31,7 @@ Anciennement « Panoramax GoPro » (`gopro2panoramax`).
 Dans QGIS, tout est disponible de deux façons :
 
 - un **panneau guidé** à côté de la carte (icône dans la barre d'outils) ;
-- un **fournisseur Processing « StreetCam2Panoramax »** (19 algorithmes et 3 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
+- un **fournisseur Processing « StreetCam2Panoramax »** (20 algorithmes et 3 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
   graphique, le traitement par lots et `qgis_process`.
 
 ## Installation rapide
@@ -41,7 +42,7 @@ Dans QGIS, tout est disponible de deux façons :
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/streetcam2panoramax-0.5.0-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.0/streetcam2panoramax-0.6.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

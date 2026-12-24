@@ -59,24 +59,37 @@ class QgisTransport(Transport):
         timer = QTimer()
         timer.setSingleShot(True)
         reply = nam.sendCustomRequest(req, method.encode("ascii"), QByteArray(body or b""))
-        reply.finished.connect(loop.quit)
+        got = {}
+
+        def read():
+            # tout est lu ici : en tache de fond, QGIS peut detruire la reponse des la fin du signal
+            status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+            got["status"], got["error"] = status, reply.errorString()
+            got["headers"] = {bytes(k).decode("utf-8", "replace").lower(): bytes(v).decode("utf-8", "replace")
+                              for k, v in reply.rawHeaderPairs()}
+            got["body"] = bytes(reply.readAll()) if status is not None else b""
+            loop.quit()
+
+        reply.finished.connect(read)
         timer.timeout.connect(loop.quit)
         timer.start(int(timeout * 1000))
-        _exec(loop)
-        timed_out = reply.isRunning()
+        if reply.isFinished():
+            read()
+        else:
+            _exec(loop)
         timer.stop()
         try:
-            if timed_out:
+            if not got:
                 reply.abort()
                 raise OSError("delai dépasse (%d s) : %s %s" % (timeout, method, url))
-            status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
-            if status is None:
-                raise OSError("réseau : %s" % reply.errorString())
-            hdrs = {bytes(k).decode("utf-8", "replace").lower(): bytes(v).decode("utf-8", "replace")
-                    for k, v in reply.rawHeaderPairs()}
-            return Response(int(status), hdrs, bytes(reply.readAll()))
+            if got["status"] is None:
+                raise OSError("réseau : %s" % got["error"])
+            return Response(int(got["status"]), got["headers"], got["body"])
         finally:
-            reply.deleteLater()
+            try:
+                reply.deleteLater()
+            except RuntimeError:  # deja detruite par QGIS
+                pass
 
 
 class QgisTokenStore(TokenStore):
@@ -125,3 +138,26 @@ class QgisTokenStore(TokenStore):
 
 def history_path() -> str:
     return os.path.join(QgsApplication.qgisSettingsDirPath(), "streetcam2panoramax", "uploads.json")
+
+
+class ServiceKeys(QgisTokenStore):
+    """Cles des services velo, rangees comme les jetons."""
+
+    def _key(self, api_url: str) -> str:
+        return SETTINGS_PREFIX + "cle_" + api_url.split("/")[-1].split(".")[0]
+
+    def _url(self, service: str) -> str:
+        return "https://%s.invalid" % service  # simple nom d'enregistrement, jamais appele
+
+    def saved(self, service: str) -> bool:
+        return bool(self._auth_id(self._url(service)))
+
+    def key(self, service: str) -> str:
+        return self.load(self._url(service)) or ""
+
+    def save_key(self, service: str, value: str) -> None:
+        self.save(self._url(service), value)
+
+    def delete_key(self, service: str) -> None:
+        self.delete(self._url(service))
+        QgsSettings().remove(self._key(self._url(service)))

@@ -228,7 +228,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 # 8) fournisseur Processing : les algorithmes tournent comme dans la boite a outils / le modeleur / qgis_process
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
-check("19 algorithmes et 3 modeles enregistres", len(ids) == 22 and all(m in ids for m in MODELS), ids)
+check("20 algorithmes et 3 modeles enregistres", len(ids) == 23 and all(m in ids for m in MODELS), ids)
 
 
 def run(alg, params, feedback=None):
@@ -236,6 +236,38 @@ def run(alg, params, feedback=None):
 
 
 api = {"INSTANCE": BASE, "TOKEN": "TOK"}
+
+# itineraire de collecte : rues et couverture simulees
+import json as _json
+from streetcam2panoramax import algorithms as algs, layers as lay_mod
+from streetcam2panoramax.core.panoramax_api import Response
+
+
+class Streets:
+    def request(self, method, url, headers, body, timeout):
+        if url.endswith(".mvt"):
+            return Response(204)
+        if "geocodage" in url:
+            return Response(200, {}, _json.dumps({"features": [{"geometry": {"coordinates": [2.004, 48.85]},
+                            "properties": {"label": "Rue test", "score": 0.9}}]}).encode())
+        nodes = [{"type": "node", "id": i, "lon": 2.0 + 0.002 * i, "lat": 48.85} for i in range(3)]
+        way = {"type": "way", "id": 9, "nodes": [0, 1, 2], "tags": {"highway": "residential", "name": "Rue test"}}
+        return Response(200, {}, _json.dumps({"elements": nodes + [way]}).encode())
+
+
+real_transport, algs.QgisTransport = algs.QgisTransport, Streets
+gpx_out = os.path.join(tmp, "collecte.gpx")
+r = run("plan_route", {"START": "2.0,48.85 [EPSG:4326]", "END": "2.004,48.85 [EPSG:4326]", "DETOUR": 30, "YEARS": 2,
+                       "INSTANCES": "ign", "ENGINE": 0, "BASEMAP": 0, "OUTPUT": "TEMPORARY_OUTPUT", "GPX": gpx_out})
+t = run("plan_route", {"START_TEXT": "Depart @2.000000,48.850000", "END_TEXT": "rue test", "DETOUR": 30, "YEARS": 2,
+                       "INSTANCES": "ign", "ENGINE": 0, "BASEMAP": 0, "OUTPUT": "TEMPORARY_OUTPUT"})
+check("itineraire : depart et arrivee saisis en texte", 280 < t["LENGTH"] < 310, t)
+algs.QgisTransport = real_transport
+check("itineraire de collecte : couche, longueur, GPX",
+      r["OUTPUT"].featureCount() == 1 and 280 < r["LENGTH"] < 310 and r["NEW"] == r["LENGTH"]
+      and os.path.getsize(gpx_out) > 100, r)
+check("cartes cyclables : CyclOSM sans cle, OpenCycleMap avec cle",
+      "cyclosm" in lay_mod.basemap_uri("cyclosm") and set(lay_mod.CYCLE_MAPS) <= set(lay_mod.BASEMAPS))
 folder2 = os.path.join(tmp, "lot2")
 os.makedirs(folder2)
 for n in ("x.jpg", "y.jpg"):

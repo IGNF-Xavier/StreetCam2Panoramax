@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.6.0 - 2026-12-24
+
+- Itinéraire vélo de collecte : détour par les rues jamais ou anciennement photographiées, étapes, export GPX
+- Départ, arrivée et étapes par adresse, lieu ou commune (Géoplateforme, Nominatim en secours) ou sur la carte
+- Connecteurs Geovelo et GraphHopper (clé personnelle)
+- Cartes vélo CyclOSM et OpenCycleMap
+
 ## 0.5.0 - 2026-12-24
 
 - Une seule fenêtre pour saisir et relire les objets : familles et types à gauche, vue par photo ou par type

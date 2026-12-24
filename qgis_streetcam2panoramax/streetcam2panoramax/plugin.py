@@ -31,9 +31,26 @@ class PanoramaxGoproPlugin:
         self.action.triggered.connect(self.show)
         self.iface.addToolBarIcon(self.action)
         self.iface.addPluginToMenu("StreetCam2Panoramax", self.action)
+        self.route_action = QAction("Itinéraire vélo de collecte...", self.iface.mainWindow())
+        self.route_action.triggered.connect(self.open_route)
+        self.iface.addPluginToMenu("StreetCam2Panoramax", self.route_action)
+        self.keys_action = QAction("Clés des services vélo...", self.iface.mainWindow())
+        self.keys_action.triggered.connect(self.open_keys)
+        self.iface.addPluginToMenu("StreetCam2Panoramax", self.keys_action)
         self.help_action = QAction("Documentation", self.iface.mainWindow())
         self.help_action.triggered.connect(self.open_help)
         self.iface.addPluginToMenu("StreetCam2Panoramax", self.help_action)
+
+    def open_route(self):
+        """Fenetre Processing habituelle du traitement."""
+        import processing
+
+        processing.execAlgorithmDialog("streetcam2panoramax:plan_route", {})
+
+    def open_keys(self):
+        from .keys_dialog import KeysDialog
+
+        KeysDialog(self.iface.mainWindow()).exec()
 
     def open_help(self):
         from qgis.PyQt.QtCore import QUrl
@@ -44,6 +61,14 @@ class PanoramaxGoproPlugin:
         QDesktopServices.openUrl(QUrl(doc_url()))
 
     def unload(self):
+        if getattr(self, "keys_action", None) is not None:
+            self.iface.removePluginMenu("StreetCam2Panoramax", self.keys_action)
+            self.keys_action.deleteLater()
+            self.keys_action = None
+        if getattr(self, "route_action", None) is not None:
+            self.iface.removePluginMenu("StreetCam2Panoramax", self.route_action)
+            self.route_action.deleteLater()
+            self.route_action = None
         if getattr(self, "help_action", None) is not None:
             self.iface.removePluginMenu("StreetCam2Panoramax", self.help_action)
             self.help_action.deleteLater()

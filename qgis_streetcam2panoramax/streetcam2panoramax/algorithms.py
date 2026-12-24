@@ -14,20 +14,25 @@ from typing import Dict, List, Optional
 
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureSink, QgsField, QgsFields,
                        QgsGeometry, QgsPointXY, QgsProcessing, QgsProcessingAlgorithm, QgsProcessingException,
+                       QgsCoordinateTransform, QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterBoolean, QgsProcessingParameterDefinition, QgsProcessingParameterEnum, QgsProcessingParameterFeatureSink,
-                       QgsProcessingParameterFile, QgsProcessingParameterFolderDestination,
+                       QgsProcessingParameterFile, QgsProcessingParameterFileDestination,
+                       QgsProcessingParameterFolderDestination, QgsProcessingUtils,
+                       QgsCategorizedSymbolRenderer, QgsRendererCategory, QgsLineSymbol,
+                       QgsSimpleLineSymbolLayer,
                        QgsProcessingParameterMultipleLayers, QgsProcessingParameterNumber,
                        QgsProcessingParameterString, QgsProcessingOutputNumber, QgsProcessingOutputString,
                        QgsProcessingOutputFolder, QgsProcessingParameterPoint, QgsWkbTypes, QgsSettings)
-from qgis.PyQt.QtCore import QMetaType, QVariant
+from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
+from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import catalog, curation, service, tags as pano_tags, review
+from .core import catalog, curation, geocodage, itineraire, services_velo, service, tags as pano_tags, review
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
 from .core.panoramax_api import ApiError, PanoramaxClient, licence_for, normalize_url
-from .qgis_io import QgisTokenStore, QgisTransport, history_path
+from .qgis_io import ServiceKeys, QgisTokenStore, QgisTransport, history_path
 
 VISIBILITIES = [None, "owner-only", "logged-only", "anyone"]
 VISIBILITY_LABELS = ["Par défaut (compte / instance)", "Moi seul",
@@ -995,7 +1000,176 @@ class EditObjectAlgorithm(PanoramaxAlgorithm):
         return {"MESSAGE": "Cadre existant complété, sans doublon." if action == 0 else "Objet corrigé."}
 
 
-ALGORITHMS = [LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, GeotagAlgorithm,
+# ------------------------------------------------------------ preparer une sortie --
+
+class PlanRouteAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "plan_route", "Calculer un itinéraire vélo de collecte", ("preparer", "Préparer une sortie")
+    HELP = ("Trajet à vélo de A à B qui fait des détours, dans la limite choisie, par les rues <b>jamais "
+            "photographiées</b> ou dont la dernière prise de vue est <b>ancienne</b>. Rues : OpenStreetMap "
+            "(service Overpass) ; prises de vue : couverture des instances Panoramax indiquées. La zone du "
+            "trajet est envoyée à ces services. Départ, arrivée et étapes : texte (avec suggestions) "
+            "ou point sur la carte. 25 km au plus entre deux points, 100 km au total. Vérifiez le trajet avant de partir.")
+    # couleurs absentes des cartes velo, cernees de noir pour rester lisibles sur tout fond
+    COLOURS = ((itineraire.NEVER, "Jamais photographié", "#ff00aa", 2.4),
+               (itineraire.OLD, "Ancien", "#ffd500", 2.4), (itineraire.RECENT, "Récent", "#ffffff", 1.6))
+    ENGINES = [(None, "Calcul interne (gratuit, sans compte)"), ("geovelo", "Geovelo (clé nécessaire)"),
+               ("graphhopper", "GraphHopper (clé nécessaire)")]
+    BASEMAP_CHOICES = [(None, "Ne rien ajouter"), ("cyclosm", "CyclOSM (carte vélo)"),
+                       ("opencyclemap", "OpenCycleMap (clé Thunderforest)")]
+
+    def initAlgorithm(self, config=None):
+        self._add_place("START_TEXT", "Départ : adresse, lieu ou commune")
+        self.addParameter(QgsProcessingParameterPoint("START", "... ou point de départ sur la carte", optional=True))
+        self._add_place("END_TEXT", "Arrivée : adresse, lieu ou commune")
+        self.addParameter(QgsProcessingParameterPoint("END", "... ou point d'arrivée sur la carte", optional=True))
+        self.addParameter(QgsProcessingParameterString(
+            "STEPS_TEXT", "Étapes : adresses ou lieux, séparés par des points-virgules", optional=True))
+        self.addParameter(QgsProcessingParameterFeatureSource(
+            "STEPS", "... ou couche de points, dans l'ordre de passage", [QgsProcessing.SourceType.TypeVectorPoint],
+            optional=True))
+        self.addParameter(QgsProcessingParameterNumber(
+            "DETOUR", "Détour maximal (% de plus que le trajet direct)",
+            QgsProcessingParameterNumber.Type.Double, 30.0, minValue=0.0, maxValue=200.0))
+        self.addParameter(QgsProcessingParameterNumber(
+            "YEARS", "Refaire les prises de vue de plus de (années)",
+            QgsProcessingParameterNumber.Type.Double, 2.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterString(
+            "INSTANCES", "Instances Panoramax à consulter (séparées par des virgules)", defaultValue="ign,osm-fr"))
+        self.addParameter(QgsProcessingParameterEnum("ENGINE", "Calculateur d'itinéraire",
+                                                     [label for _, label in self.ENGINES], defaultValue=0))
+        self.addParameter(QgsProcessingParameterEnum("BASEMAP", "Carte vélo en fond",
+                                                     [label for _, label in self.BASEMAP_CHOICES], defaultValue=1))
+        self.add_sink("OUTPUT", "Itinéraire de collecte", QgsProcessing.SourceType.TypeVectorLine, optional=False)
+        self.addParameter(QgsProcessingParameterFileDestination("GPX", "Trace GPX pour le téléphone",
+                                                                "GPX (*.gpx)", optional=True,
+                                                                createByDefault=False))
+        for name, label in (("LENGTH", "Longueur (m)"), ("DIRECT", "Trajet direct (m)"),
+                            ("NEW", "Jamais photographié (m)"), ("OLD", "Ancien (m)")):
+            self.addOutput(QgsProcessingOutputNumber(name, label))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        crs = QgsCoordinateReferenceSystem(WGS84)
+        start, end = self._ends(parameters, context, crs, feedback)
+        instances = [i.strip() for i in self.parameterAsString(parameters, "INSTANCES", context).split(",")
+                     if i.strip()]
+        if not instances:
+            raise QgsProcessingException("Indiquez au moins une instance Panoramax.")
+        typed, near = [], start
+        for text in self.parameterAsString(parameters, "STEPS_TEXT", context).split(";"):
+            if text.strip():
+                near = self._place(text.strip(), near, "étape", feedback)
+                typed.append(near)
+        steps = []
+        source = self.parameterAsSource(parameters, "STEPS", context)
+        if source is not None:
+            to_wgs = QgsCoordinateTransform(source.sourceCrs(), crs, context.transformContext())
+            for feature in source.getFeatures():
+                geometry = feature.geometry()
+                if not geometry.isEmpty():
+                    geometry.transform(to_wgs)
+                    point = geometry.centroid().asPoint()
+                    steps.append((point.x(), point.y()))
+        steps = typed + steps
+        engine = self.ENGINES[self.parameterAsEnum(parameters, "ENGINE", context)][0]
+        self._basemap = self.BASEMAP_CHOICES[self.parameterAsEnum(parameters, "BASEMAP", context)][0]
+        try:
+            external_service = None
+            if engine:
+                external_service = services_velo.SERVICES[engine](ServiceKeys().key(engine), QgisTransport())
+            route = itineraire.plan_route(
+                start, end,
+                self.parameterAsDouble(parameters, "DETOUR", context) / 100.0,
+                self.parameterAsDouble(parameters, "YEARS", context), instances,
+                transport=QgisTransport(), log=feedback.pushInfo, steps=steps, service=external_service,
+                cancelled=feedback.isCanceled,
+                progress=lambda done, total: feedback.setProgress(95.0 * done / total))
+        except itineraire.Cancelled as e:
+            raise QgsProcessingException(str(e))
+        except (ApiError, OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        rows = [({"ordre": i + 1, "etat": p["status"], "rue": p["name"],
+                  "derniere_vue": p["last"].isoformat() if p["last"] else None, "longueur_m": round(p["length"])},
+                 QgsGeometry.fromPolylineXY([QgsPointXY(*c) for c in p["points"]]))
+                for i, p in enumerate(route.parts)]
+        result = self.fill_sink(parameters, context, "OUTPUT", QgsWkbTypes.Type.LineString, rows)
+        self._dest = result.get("OUTPUT")
+        gpx = self.parameterAsFileOutput(parameters, "GPX", context)
+        if gpx:
+            with open(gpx, "w", encoding="utf-8") as f:
+                f.write(itineraire.to_gpx(route))
+            result["GPX"] = gpx
+        feedback.pushInfo(
+            "Trajet : %.1f km (direct : %.1f km). À photographier : %.1f km jamais vus et %.1f km anciens "
+            "(le trajet direct en aurait couvert %.1f km)."
+            % (route.length / 1000, route.direct_length / 1000, route.new_length / 1000,
+               route.old_length / 1000, route.direct_collect / 1000))
+        result.update({"LENGTH": round(route.length), "DIRECT": round(route.direct_length),
+                       "NEW": round(route.new_length), "OLD": round(route.old_length)})
+        return result
+
+    def _add_place(self, name, label):
+        parameter = QgsProcessingParameterString(name, label, optional=True)
+        try:  # suggestions pendant la frappe, dans l'interface seulement
+            from .place_widget import PlaceWrapper
+
+            parameter.setMetadata({"widget_wrapper": {"class": PlaceWrapper}})
+        except ImportError:
+            pass
+        self.addParameter(parameter)
+
+    def _ends(self, parameters, context, crs, feedback):
+        """Depart et arrivee : texte saisi (prioritaire) ou point de la carte."""
+        points = {}
+        for name in ("START", "END"):
+            if parameters.get(name) not in (None, ""):
+                point = self.parameterAsPoint(parameters, name, context, crs)
+                points[name] = (point.x(), point.y())
+        for name, label in (("START", "départ"), ("END", "arrivée")):
+            text = self.parameterAsString(parameters, name + "_TEXT", context).strip()
+            if text:
+                near = points.get("END" if name == "START" else "START")
+                points[name] = self._place(text, near, label, feedback)
+            if name not in points:
+                raise QgsProcessingException("Indiquez le point de %s : texte ou clic sur la carte." % label)
+        return points["START"], points["END"]
+
+    @staticmethod
+    def _place(text, near, label, feedback):
+        try:
+            place = geocodage.resolve(text, near, QgisTransport())
+        except (ApiError, OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        feedback.pushInfo("%s : %s (%.5f, %.5f) - %s" % (label.capitalize(), place.label, place.lat, place.lon,
+                                                         place.source))
+        return (place.lon, place.lat)
+
+    def postProcessAlgorithm(self, context, feedback):  # fil principal : style de la couche
+        from . import layers
+
+        choice = getattr(self, "_basemap", None)
+        if choice and not layers.show_basemap(choice):
+            feedback.pushWarning("Carte vélo non ajoutée : clé Thunderforest absente ou service injoignable.")
+        layer = QgsProcessingUtils.mapLayerFromString(getattr(self, "_dest", None) or "", context)
+        if layer is not None:
+            categories = []
+            for value, label, colour, width in self.COLOURS:
+                symbol = QgsLineSymbol.createSimple({"capstyle": "round", "joinstyle": "round"})
+                symbol.setColor(QColor(colour))
+                symbol.setWidth(width)
+                casing = QgsSimpleLineSymbolLayer(QColor("#000000"), width + 1.4)
+                casing.setPenCapStyle(Qt.PenCapStyle.RoundCap)
+                casing.setPenJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                casing.setRenderingPass(0)  # tout le contour d'abord, les couleurs par-dessus
+                symbol.symbolLayer(0).setRenderingPass(1)
+                symbol.insertSymbolLayer(0, casing)
+                categories.append(QgsRendererCategory(value, symbol, label))
+            renderer = QgsCategorizedSymbolRenderer("etat", categories)
+            renderer.setUsingSymbolLevels(True)
+            layer.setRenderer(renderer)
+        return {}
+
+
+ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, GeotagAlgorithm,
               TagPicturesAlgorithm, LoadFolderAlgorithm, RemovePhotosAlgorithm, SyncTrackAlgorithm, CoverageAlgorithm,
               UploadAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
               ListObjectsAlgorithm, EditObjectAlgorithm]

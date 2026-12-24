@@ -82,6 +82,7 @@ nav:
       - Le panneau, onglet par onglet: guide/assistant.md
       - Gérer ses envois: guide/envois.md
       - Les trois modèles: guide/modeles.md
+      - Itinéraire vélo de collecte: guide/itineraire.md
       - Dépannage: depannage.md
   - Référence:
       - Algorithmes Processing: algorithmes.md

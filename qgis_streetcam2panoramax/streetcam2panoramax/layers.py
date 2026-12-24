@@ -23,9 +23,27 @@ BASEMAP_SETTING = "streetcam2panoramax/basemap"
 # Services ouverts de la Geoplateforme (IGN), sans cle.
 BASEMAPS = {"plan": ("Plan IGN", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png"),
             "ortho": ("Photographies aériennes IGN", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg")}
+# Cartes cyclables (OpenStreetMap) : CyclOSM sans cle, OpenCycleMap avec la cle Thunderforest de l'utilisateur.
+CYCLE_MAPS = {"cyclosm": ("CyclOSM (carte vélo)", "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
+                          "© OpenStreetMap contributors, CyclOSM, OSM France"),
+              "opencyclemap": ("OpenCycleMap (clé Thunderforest)",
+                               "https://api.thunderforest.com/cycle/{z}/{x}/{y}.png?apikey=%s",
+                               "Maps © Thunderforest, Data © OpenStreetMap contributors")}
+BASEMAPS.update({k: (v[0], None, None) for k, v in CYCLE_MAPS.items()})
 
 
 def basemap_uri(key: str) -> str:
+    """Adresse de la couche, ou "" s'il manque la cle."""
+    if key in CYCLE_MAPS:
+        url = CYCLE_MAPS[key][1]
+        if "%s" in url:
+            from .qgis_io import ServiceKeys
+
+            secret = ServiceKeys().key("thunderforest")
+            if not secret:
+                return ""
+            url = url % secret
+        return "type=xyz&zmin=0&zmax=19&url=" + url.replace("=", "%3D").replace("&", "%26")
     _, layer, fmt = BASEMAPS[key]
     url = ("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=%s&STYLE=normal"
            "&TILEMATRIXSET=PM&FORMAT=%s&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}" % (layer, fmt))
@@ -44,10 +62,15 @@ def show_basemap(key: str) -> Optional[QgsRasterLayer]:
     present = _basemap_layers()
     layer = present.get(key)
     if layer is None:
-        layer = QgsRasterLayer(basemap_uri(key), BASEMAPS[key][0], "wms")
-        if not layer.isValid():
+        uri = basemap_uri(key)
+        layer = QgsRasterLayer(uri, BASEMAPS[key][0], "wms") if uri else None
+        if layer is None or not layer.isValid():
             return None
         layer.setCustomProperty(BASEMAP_PROPERTY, key)
+        if key in CYCLE_MAPS:  # mention obligatoire des auteurs
+            meta = layer.metadata()
+            meta.setRights([CYCLE_MAPS[key][2]])
+            layer.setMetadata(meta)
         project.addMapLayer(layer, False)
         root.insertLayer(len(root.children()), layer)
     for other, lyr in _basemap_layers().items():

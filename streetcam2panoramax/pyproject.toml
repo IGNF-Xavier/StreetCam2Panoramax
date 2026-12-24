@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "streetcam2panoramax"
-version = "0.5.0"
+version = "0.6.0"
 description = "Cameras de rue -> images geolocalisees -> Panoramax"
 requires-python = ">=3.9"
 dependencies = []  # le coeur (GPS, API, authentification) est en Python pur

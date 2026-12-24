@@ -843,7 +843,8 @@ class PanoramaxDialog(QWidget):
         below = QHBoxLayout()
         below.addWidget(QLabel("Fond de plan si aucun :"))
         combo = QComboBox()
-        for label, key in (("Plan IGN", "plan"), ("Photos aériennes IGN", "ortho"), ("Aucun", "")):
+        for label, key in (("Plan IGN", "plan"), ("Photos aériennes IGN", "ortho"),
+                           ("CyclOSM (vélo)", "cyclosm"), ("OpenCycleMap (clé)", "opencyclemap"), ("Aucun", "")):
             combo.addItem(label, key)
         combo.setCurrentIndex(max(0, combo.findData(QgsSettings().value(layers.BASEMAP_SETTING, "plan"))))
         combo.currentIndexChanged.connect(

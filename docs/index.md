@@ -14,6 +14,9 @@
 
 [Voir le parcours en vidéo](tutoriels/videos.md)
 
+**Avant de sortir** : l'[itinéraire vélo de collecte](guide/itineraire.md) passe par les rues jamais ou anciennement
+photographiées.
+
 ## Le parcours
 
 <div class="etapes" markdown>

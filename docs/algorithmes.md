@@ -8,6 +8,7 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 
 | Identifiant | Rôle | Paramètres | Sorties |
 |---|---|---|---|
+| `plan_route` | itinéraire vélo de collecte ([guide](guide/itineraire.md)) | `START_TEXT` ou `START`, `END_TEXT` ou `END`, `STEPS_TEXT` ou `STEPS`, `DETOUR` (30), `YEARS` (2), `INSTANCES`, `ENGINE`, `BASEMAP` | `OUTPUT` (lignes), `GPX`, `LENGTH`, `DIRECT`, `NEW`, `OLD` |
 | `login` | se connecter (ouvre le navigateur) | `INSTANCE` | `USER` |
 | `inspect_video` | vérifier le GPS d'une vidéo | `VIDEO`, `GPX` (ou FIT), `OFFSET_MS`, `MAX_DOP`, `START` | `TRACK` (ligne), `REPORT`, `DISTANCE_M` |
 | `extract_video` | extraire des images (outil externe) | `VIDEOS`, `GPX`, `EVERY` (5 m), `OFFSET_MS`, `HEADING_OFFSET`, `MAX_DOP`, `START`, `BLUR_FILTER`, `TRIM_START`, `TRIM_END`, `MAKE`, `MODEL`, `PYTHON`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `COUNT` |
@@ -43,7 +44,7 @@ Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, *Exécut
 adapter, ouvrez le fichier `.model3` (dossier `models` de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de les lancer.
 
-Les trois fichiers se téléchargent aussi séparément : [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.5.0/dossier_vers_panoramax.model3).
+Les trois fichiers se téléchargent aussi séparément : [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.0/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.0/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.0/dossier_vers_panoramax.model3).
 
 Schémas et paramètres : [les trois modèles](guide/modeles.md).
 
