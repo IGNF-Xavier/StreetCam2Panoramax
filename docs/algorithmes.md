@@ -31,22 +31,23 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 
 ## Modèles prêts à l'emploi
 
-Trois modèles apparaissent dans la boîte à outils, groupe *Chaînes complètes*. Ils envoient en « moi seul » par
+Quatre modèles apparaissent dans la boîte à outils, groupe *Chaînes complètes*. Les modèles d'envoi envoient en « moi seul » par
 défaut et ne publient jamais : la publication reste une action séparée.
 
 | Modèle | Enchaînement |
 |---|---|
+| `itineraire_de_collecte` | trajet de A à B, carte vélo, traces Panoramax et GPX |
 | `video_vers_panoramax` | extraire (départ et arrivée coupés au choix), envoyer, attendre le serveur, charger la séquence |
 | `photos_gpx_vers_panoramax` | positionner avec la trace, écarter les floues, envoyer, attendre, charger |
 | `dossier_vers_panoramax` | photos déjà géolocalisées : écarter les floues, envoyer, attendre, charger |
 
 Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, *Exécuter comme processus de lot*. Pour les
 adapter, ouvrez le fichier `.model3` (dossier `models` de l'extension) dans le modeleur graphique et enregistrez-le
-sous un autre nom. Connectez-vous une fois avant de les lancer.
+sous un autre nom. Connectez-vous une fois avant de lancer un envoi.
 
-Les trois fichiers se téléchargent aussi séparément : [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/dossier_vers_panoramax.model3).
+Les fichiers se téléchargent aussi séparément : [itineraire_de_collecte.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/itineraire_de_collecte.model3), [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/dossier_vers_panoramax.model3).
 
-Schémas et paramètres : [les trois modèles](guide/modeles.md).
+Schémas et paramètres : [les quatre modèles](guide/modeles.md).
 
 ## Exemple avec la console Python de QGIS
 

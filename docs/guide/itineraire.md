@@ -27,6 +27,8 @@ lots.
 | jaune | dernière prise de vue plus ancienne que l'âge choisi |
 | blanc | photographiée récemment |
 
+Pour l'automatiser, le [modèle `itineraire_de_collecte`](modeles.md#itineraire) enchaîne calcul, carte et GPX.
+
 ## Réglages du traitement
 
 ![Fenêtre du traitement](../images/itineraire-traitement.png)

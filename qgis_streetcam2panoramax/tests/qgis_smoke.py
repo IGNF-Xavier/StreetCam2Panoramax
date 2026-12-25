@@ -45,6 +45,7 @@ print("python de l'outil :", _exe[:1])
 Processing.initialize()
 provider = PanoramaxProvider()
 QgsApplication.processingRegistry().addProvider(provider)
+provider.refreshAlgorithms()  # comme l'extension
 from test_manage import FakeServer  # noqa: E402
 
 fake = FakeServer()
@@ -229,7 +230,8 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 # 8) fournisseur Processing : les algorithmes tournent comme dans la boite a outils / le modeleur / qgis_process
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
-check("20 algorithmes et 3 modeles enregistres", len(ids) == 23 and all(m in ids for m in MODELS), ids)
+ROUTE_MODEL = "streetcam2panoramax:itineraire_de_collecte"
+check("20 algorithmes et 4 modeles enregistres", len(ids) == 24 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
 
 
 def run(alg, params, feedback=None):
@@ -263,6 +265,25 @@ r = run("plan_route", {"START": "2.0,48.85 [EPSG:4326]", "END": "2.004,48.85 [EP
 t = run("plan_route", {"START_TEXT": "Depart @2.000000,48.850000", "END_TEXT": "rue test", "DETOUR": 30, "YEARS": 2,
                        "INSTANCES": "ign", "ENGINE": 0, "BASEMAP": 0, "OUTPUT": "TEMPORARY_OUTPUT"})
 check("itineraire : depart et arrivee saisis en texte", 280 < t["LENGTH"] < 310, t)
+model = QgsApplication.processingRegistry().algorithmById(ROUTE_MODEL)
+outputs = [d.name() for d in model.destinationParameterDefinitions()]
+check("modele itineraire : champs de sortie", len(outputs) == 2 and "trace_gpx" in outputs, outputs)
+model_gpx = os.path.join(tmp, "modele.gpx")
+params = {"depart": "Depart @2.000000,48.850000", "arrivee": "rue test", "detour": 30, "annees": 2, "instances": "ign"}
+params.update({name: model_gpx if "gpx" in name.lower() else "TEMPORARY_OUTPUT" for name in outputs})
+before = set(QgsProject.instance().mapLayers())
+processing.runAndLoadResults(ROUTE_MODEL, params)
+new = [QgsProject.instance().mapLayer(k) for k in set(QgsProject.instance().mapLayers()) - before]
+line = [l for l in new if l.customProperty(algs.ROUTE_PROPERTY)]
+check("modele itineraire : couche stylee, recalculable, et GPX",
+      len(line) == 1 and line[0].renderer().type() == "categorizedSymbol" and os.path.getsize(model_gpx) > 100,
+      [(l.name(), l.renderer().type() if hasattr(l, "renderer") and l.renderer() else None) for l in new])
+params = dict(params, **{name: "TEMPORARY_OUTPUT" for name in outputs if "gpx" not in name.lower()})
+params = {k: v for k, v in params.items() if "gpx" not in k.lower()}
+res = processing.run(ROUTE_MODEL, params)
+check("modele itineraire sans GPX", any(hasattr(v, "featureCount") or v for v in res.values()), res)
+QgsProject.instance().removeMapLayers([k for k in set(QgsProject.instance().mapLayers()) - before
+                                      if QgsProject.instance().mapLayer(k).customProperty(algs.ROUTE_PROPERTY)])  # la suite repart de l'itineraire precedent
 algs.QgisTransport = real_transport
 traces = [l for l in QgsProject.instance().mapLayers().values() if l.customProperty(lay_mod.TRACES_PROPERTY)]
 check("traces Panoramax affichees avec l'itineraire", len(traces) == 1 and len(traces[0].renderer().styles()) == 2, traces)

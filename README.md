@@ -6,7 +6,7 @@ Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue 
 [Panoramax](https://panoramax.fr)** : vidéos GoPro ou photos géolocalisées d'autres appareils (dont 360), extraction,
 tri des images floues, envoi, contrôle sur la carte et publication.
 
-> **Version expérimentale (0.6.1), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (0.6.2), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -31,7 +31,7 @@ Anciennement « Panoramax GoPro » (`gopro2panoramax`).
 Dans QGIS, tout est disponible de deux façons :
 
 - un **panneau guidé** à côté de la carte (icône dans la barre d'outils) ;
-- un **fournisseur Processing « StreetCam2Panoramax »** (20 algorithmes et 3 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
+- un **fournisseur Processing « StreetCam2Panoramax »** (20 algorithmes et 4 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
   graphique, le traitement par lots et `qgis_process`.
 
 ## Installation rapide
@@ -42,7 +42,7 @@ Dans QGIS, tout est disponible de deux façons :
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/streetcam2panoramax-0.6.1-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/streetcam2panoramax-0.6.2-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

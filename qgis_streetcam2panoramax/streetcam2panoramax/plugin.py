@@ -30,6 +30,8 @@ class PanoramaxGoproPlugin:
         migrate_old_name()
         self.provider = PanoramaxProvider()
         QgsApplication.processingRegistry().addProvider(self.provider)
+        # les modeles ne trouvent leurs traitements (donc leurs champs de sortie) qu'une fois le fournisseur inscrit
+        self.provider.refreshAlgorithms()
 
     def initGui(self):
         self.initProcessing()

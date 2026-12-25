@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.join(ROOT, "qgis_streetcam2panoramax"))
 from qgis.core import (QgsApplication, QgsProcessingModelAlgorithm, QgsProcessingModelChildAlgorithm,  # noqa: E402
                        QgsProcessingModelChildParameterSource as Source, QgsProcessingModelOutput,
                        QgsProcessingModelParameter, QgsProcessingParameterEnum, QgsProcessingParameterFile,
-                       QgsProcessingParameterNumber, QgsProcessingParameterString)
+                       QgsProcessingParameterNumber, QgsProcessingParameterPoint,
+                       QgsProcessingParameterString)
 from qgis.PyQt.QtCore import QPointF  # noqa: E402
 
 app = QgsApplication([], False)
@@ -54,12 +55,12 @@ class Model:
                 src = Source.fromStaticValue(value)
             c.addParameterSources(key, [src])
         outs = {}
-        for output, label in outputs:
+        for k, (output, label) in enumerate(outputs):
             o = QgsProcessingModelOutput(label)
             o.setChildId(child_id)
             o.setChildOutputName(output)
             o.setDescription(label)  # sinon champ sans nom dans la boite de dialogue
-            o.setPosition(QPointF(820, c.position().y()))
+            o.setPosition(QPointF(820, c.position().y() + 70 * k))
             outs[label] = o
         c.setModelOutputs(outs)
         self.m.addChildAlgorithm(c)
@@ -126,4 +127,23 @@ d.send_inputs()
 d.add("flou", "filter_blur", "Écarter les floues", {"FOLDER": "@dossier"})
 d.send(("flou", "OUTPUT_FOLDER"))
 d.save()
+i = Model("itineraire_de_collecte", "Itinéraire de collecte",
+          "Avant de sortir : trajet à vélo de A à B qui passe par les rues jamais ou anciennement photographiées, avec "
+          "la carte vélo, les traces Panoramax existantes et le GPX à suivre. Départ et arrivée : texte (adresse, lieu, "
+          "commune) ou point sur la carte. Étapes : adresses séparées par des points-virgules. La zone du trajet est "
+          "envoyée aux services consultés ; rien n'est envoyé à Panoramax.")
+i.input(QgsProcessingParameterString("depart", "Départ : adresse, lieu ou commune", optional=True))
+i.input(QgsProcessingParameterPoint("point_depart", "... ou point de départ sur la carte", optional=True))
+i.input(QgsProcessingParameterString("arrivee", "Arrivée : adresse, lieu ou commune", optional=True))
+i.input(QgsProcessingParameterPoint("point_arrivee", "... ou point d'arrivée sur la carte", optional=True))
+i.input(QgsProcessingParameterString("etapes", "Étapes, séparées par des points-virgules", optional=True))
+i.input(QgsProcessingParameterNumber("detour", "Détour maximal (%)", NUMBER, 30.0, minValue=0.0, maxValue=200.0))
+i.input(QgsProcessingParameterNumber("annees", "Refaire les prises de vue de plus de (années)", NUMBER, 2.0, minValue=0.0))
+i.input(QgsProcessingParameterString("instances", "Instances Panoramax à consulter", "ign,osm-fr"))
+i.add("itineraire", "plan_route", "Calculer l'itinéraire",
+      {"START_TEXT": "@depart", "START": "@point_depart", "END_TEXT": "@arrivee", "END": "@point_arrivee",
+       "STEPS_TEXT": "@etapes", "DETOUR": "@detour", "YEARS": "@annees", "INSTANCES": "@instances",
+       "TRACES": True, "BASEMAP": 1},
+      [("OUTPUT", "Itinéraire"), ("GPX", "Trace GPX")])
+i.save()
 app.exitQgis()

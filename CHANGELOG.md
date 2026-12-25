@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.6.2 - 2026-12-25
+
+- Nouveau modèle `itineraire_de_collecte` : trajet, carte vélo, traces et GPX en un lancement
+- Correction : les modèles livrés proposent bien leurs champs de sortie dès le démarrage de QGIS
+
 ## 0.6.1 - 2026-12-24
 
 - Nouvel onglet « Itinéraire » dans le panneau : départ, arrivée et étapes par texte ou clic sur la carte,
