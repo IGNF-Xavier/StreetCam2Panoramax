@@ -27,7 +27,7 @@
     
     
       
-        <title>Les trois modèles - StreetCam2Panoramax</title>
+        <title>Les quatre modèles - StreetCam2Panoramax</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#les-trois-modèles" class="md-skip">
+        <a href="#les-quatre-modèles" class="md-skip">
           Aller au contenu
         </a>
       
@@ -109,7 +109,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Les trois modèles
+              Les quatre modèles
             
           </span>
         </div>
@@ -755,7 +755,7 @@
   <span class="md-ellipsis">
     
   
-    Les trois modèles
+    Les quatre modèles
   
 
     
@@ -773,7 +773,7 @@
   <span class="md-ellipsis">
     
   
-    Les trois modèles
+    Les quatre modèles
   
 
     
@@ -797,6 +797,17 @@
       Table des matières
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#itineraire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Itinéraire de collecte
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#video" class="md-nav__link">
@@ -1175,6 +1186,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#itineraire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Itinéraire de collecte
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#video" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1243,8 +1265,8 @@
   
 
 
-<h1 id="les-trois-modèles">Les trois modèles<a class="headerlink" href="#les-trois-modèles" title="Permanent link">&para;</a></h1>
-<p>Trois chaînes prêtes à l'emploi, construites avec le modeleur de QGIS à partir des <a href="../../algorithmes/">traitements</a> de
+<h1 id="les-quatre-modèles">Les quatre modèles<a class="headerlink" href="#les-quatre-modèles" title="Permanent link">&para;</a></h1>
+<p>Quatre chaînes prêtes à l'emploi, construites avec le modeleur de QGIS à partir des <a href="../../algorithmes/">traitements</a> de
 l'extension. Elles apparaissent dans la boîte à outils, groupe <strong>Chaînes complètes</strong>.</p>
 <table>
 <thead>
@@ -1256,29 +1278,71 @@ l'extension. Elles apparaissent dans la boîte à outils, groupe <strong>Chaîne
 </thead>
 <tbody>
 <tr>
+<td><a href="#itineraire"><code>itineraire_de_collecte</code></a></td>
+<td>un départ et une arrivée, avant de sortir</td>
+<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/itineraire_de_collecte.model3">télécharger</a></td>
+</tr>
+<tr>
 <td><a href="#video"><code>video_vers_panoramax</code></a></td>
 <td>une vidéo</td>
-<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/video_vers_panoramax.model3">télécharger</a></td>
+<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/video_vers_panoramax.model3">télécharger</a></td>
 </tr>
 <tr>
 <td><a href="#photos-gpx"><code>photos_gpx_vers_panoramax</code></a></td>
 <td>des photos sans position et une trace</td>
-<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/photos_gpx_vers_panoramax.model3">télécharger</a></td>
+<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/photos_gpx_vers_panoramax.model3">télécharger</a></td>
 </tr>
 <tr>
 <td><a href="#dossier"><code>dossier_vers_panoramax</code></a></td>
 <td>des photos déjà géolocalisées</td>
-<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/dossier_vers_panoramax.model3">télécharger</a></td>
+<td><a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/dossier_vers_panoramax.model3">télécharger</a></td>
 </tr>
 </tbody>
 </table>
 <div class="admonition warning">
 <p class="admonition-title">Avant de lancer</p>
 <p>Installez l'extension et connectez-vous à l'instance Panoramax : les modèles utilisent ses traitements et votre
-connexion. L'envoi se fait en « Moi seul » par défaut et aucun modèle ne publie.</p>
+connexion (l'itinéraire n'en demande pas). L'envoi se fait en « Moi seul » par défaut et aucun modèle ne publie.</p>
 </div>
-<p>Réglages communs aux trois : <strong>Titre de la séquence</strong> (facultatif), <strong>Visibilité</strong> (« Moi seul » par défaut),
+<p>Réglages communs aux trois modèles d'envoi : <strong>Titre de la séquence</strong> (facultatif), <strong>Visibilité</strong> (« Moi seul » par défaut),
 <strong>Mode de déplacement</strong>, <strong>Instance Panoramax</strong> (<code>ign</code> par défaut, <code>osm-fr</code> ou une adresse).</p>
+<h2 id="itineraire">Itinéraire de collecte<a class="headerlink" href="#itineraire" title="Permanent link">&para;</a></h2>
+<p><img alt="Schéma du modèle d'itinéraire" src="../../images/modele-itineraire_de_collecte.png" /></p>
+<p>Un seul lancement calcule le trajet à vélo qui passe par les rues jamais ou anciennement photographiées, l'affiche avec
+la carte CyclOSM et les traces Panoramax, et enregistre le GPX. Le calcul est le même que dans
+l'<a href="../itineraire/">onglet Itinéraire</a> ; le résultat peut d'ailleurs y être repris pour ajouter des étapes.</p>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur par défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Départ, arrivée : adresse, lieu ou commune, <strong>ou</strong> point sur la carte</td>
+<td>à indiquer</td>
+</tr>
+<tr>
+<td>Étapes, séparées par des points-virgules</td>
+<td>aucune</td>
+</tr>
+<tr>
+<td>Détour maximal (%)</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Refaire les prises de vue de plus de (années)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Instances Panoramax à consulter</td>
+<td><code>ign,osm-fr</code></td>
+</tr>
+</tbody>
+</table>
+<p>Sorties : la couche de l'itinéraire et la trace GPX (à choisir si vous voulez le fichier). Rien n'est envoyé à
+Panoramax.</p>
 <h2 id="video">Vidéo vers Panoramax<a class="headerlink" href="#video" title="Permanent link">&para;</a></h2>
 <p><img alt="Schéma du modèle vidéo" src="../../images/modele-video_vers_panoramax.png" /></p>
 <ol>
@@ -1368,7 +1432,7 @@ connexion. L'envoi se fait en « Moi seul » par défaut et aucun modèle ne pub
 <h2 id="utiliser-un-modèle">Utiliser un modèle<a class="headerlink" href="#utiliser-un-modèle" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Lancer</strong> : double-clic dans la boîte à outils.</li>
-<li><strong>En série</strong> : clic droit, <em>Exécuter comme processus de lot</em> (une ligne par vidéo ou par dossier).</li>
+<li><strong>En série</strong> : clic droit, <em>Exécuter comme processus de lot</em> (une ligne par vidéo, dossier ou trajet).</li>
 <li><strong>Adapter</strong> : ouvrez le fichier <code>.model3</code> dans <em>Traitement → Modeleur graphique</em>, modifiez-le, enregistrez-le sous un
   autre nom.</li>
 <li><strong>Fichier téléchargé seul</strong> : boîte à outils → icône des modèles → <em>Ajouter un modèle à la boîte à outils</em>.</li>

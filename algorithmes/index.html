@@ -746,7 +746,7 @@
   <span class="md-ellipsis">
     
   
-    Les trois modèles
+    Les quatre modèles
   
 
     
@@ -1359,7 +1359,7 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 </tbody>
 </table>
 <h2 id="modèles-prêts-à-lemploi">Modèles prêts à l'emploi<a class="headerlink" href="#modèles-prêts-à-lemploi" title="Permanent link">&para;</a></h2>
-<p>Trois modèles apparaissent dans la boîte à outils, groupe <em>Chaînes complètes</em>. Ils envoient en « moi seul » par
+<p>Quatre modèles apparaissent dans la boîte à outils, groupe <em>Chaînes complètes</em>. Les modèles d'envoi envoient en « moi seul » par
 défaut et ne publient jamais : la publication reste une action séparée.</p>
 <table>
 <thead>
@@ -1369,6 +1369,10 @@ défaut et ne publient jamais : la publication reste une action séparée.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>itineraire_de_collecte</code></td>
+<td>trajet de A à B, carte vélo, traces Panoramax et GPX</td>
+</tr>
 <tr>
 <td><code>video_vers_panoramax</code></td>
 <td>extraire (départ et arrivée coupés au choix), envoyer, attendre le serveur, charger la séquence</td>
@@ -1385,9 +1389,9 @@ défaut et ne publient jamais : la publication reste une action séparée.</p>
 </table>
 <p>Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, <em>Exécuter comme processus de lot</em>. Pour les
 adapter, ouvrez le fichier <code>.model3</code> (dossier <code>models</code> de l'extension) dans le modeleur graphique et enregistrez-le
-sous un autre nom. Connectez-vous une fois avant de les lancer.</p>
-<p>Les trois fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.1/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
-<p>Schémas et paramètres : <a href="../guide/modeles/">les trois modèles</a>.</p>
+sous un autre nom. Connectez-vous une fois avant de lancer un envoi.</p>
+<p>Les fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/itineraire_de_collecte.model3">itineraire_de_collecte.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
+<p>Schémas et paramètres : <a href="../guide/modeles/">les quatre modèles</a>.</p>
 <h2 id="exemple-avec-la-console-python-de-qgis">Exemple avec la console Python de QGIS<a class="headerlink" href="#exemple-avec-la-console-python-de-qgis" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">processing</span>
 
