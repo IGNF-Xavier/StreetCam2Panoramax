@@ -817,6 +817,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Envoi">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#meteo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ajouter la météo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1343,6 +1360,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Envoi">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#meteo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ajouter la météo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1623,6 +1657,46 @@ un second écran. Elle sert à voir, trier, publier, décrire et relire.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="meteo">Ajouter la météo<a class="headerlink" href="#meteo" title="Permanent link">&para;</a></h3>
+<p>Cochez <strong>Ajouter la météo</strong> (décochée par défaut). Le temps au moment de chaque prise de vue
+est demandé à <a href="https://open-meteo.com">Open-Meteo</a> et résumé avant la confirmation, par exemple « 9 h à 11 h nuageux,
+7 °C ; 12 h pluie, 6 °C ».</p>
+<p><img alt="Confirmation avec la météo" src="../../images/envoi-meteo.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Valeurs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>weather</code></td>
+<td><code>sun</code>, <code>clouds</code>, <code>fog</code>, <code>rain</code> (dictionnaire Panoramax), <code>snow</code> pour la neige</td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td>degrés Celsius</td>
+</tr>
+<tr>
+<td><code>precipitation</code></td>
+<td>millimètres sur une heure</td>
+</tr>
+<tr>
+<td><code>source[weather=…]</code></td>
+<td><code>Open-Meteo.com</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Une sortie longue est découpée par heure et par secteur d'environ 10 km. Une valeur identique partout devient un tag
+  de la séquence ; sinon chaque photo reçoit la sienne.</li>
+<li>Pour corriger, saisissez par exemple <code>weather=fog</code> dans les tags de la séquence : votre saisie l'emporte. Un tag posé
+  à la main sur une photo l'emporte aussi.</li>
+<li>La position (à environ 1 km près) et la date des photos sont envoyées au service. Celui-ci est gratuit pour un usage
+  non commercial ; ses données sont sous licence CC BY 4.0.</li>
+<li>Ce sont des estimations d'un modèle météo, pas des mesures sur place.</li>
+</ul>
 <h2 id="décrire-les-objets">Décrire les objets<a class="headerlink" href="#décrire-les-objets" title="Permanent link">&para;</a></h2>
 <p><strong>Photos → Décrire les objets des photos...</strong> (avant l'envoi)</p>
 <p>La même fenêtre sert avant et après l'envoi. C'est une fenêtre ordinaire : agrandissez-la ou posez-la sur un second écran,
