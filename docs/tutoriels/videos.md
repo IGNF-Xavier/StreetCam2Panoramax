@@ -16,7 +16,7 @@ Choisir une famille et un objet, tracer son cadre, utiliser la loupe, noter « r
 
 ## 3. Envoyer et suivre
 
-Envoyer en visibilité « Moi seul », confirmer, suivre le traitement du serveur.
+Envoyer en visibilité « Moi seul » en ajoutant la météo, lire son résumé dans la confirmation, suivre le traitement du serveur.
 
 <video controls preload="metadata" style="width:100%;max-width:622px" src="../../videos/3-envoyer.mp4"></video>
 
