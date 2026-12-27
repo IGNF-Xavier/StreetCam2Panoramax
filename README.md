@@ -6,7 +6,7 @@ Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue 
 [Panoramax](https://panoramax.fr)** : vidéos GoPro ou photos géolocalisées d'autres appareils (dont 360), extraction,
 tri des images floues, envoi, contrôle sur la carte et publication.
 
-> **Version expérimentale (0.6.2), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (0.7.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -18,7 +18,7 @@ tri des images floues, envoi, contrôle sur la carte et publication.
 | Préparer | calcule un itinéraire vélo qui passe par les rues jamais ou anciennement photographiées (adresses ou clic sur la carte, étapes, export GPX) |
 | Vidéo | lit le GPS de la vidéo (GoPro, piste `camm`, Insta360), accepte une trace GPX (téléphone) ou FIT (Garmin) quand il manque ou est mauvais, extrait une image tous les N mètres, en coupant au besoin le départ et l'arrivée |
 | Photos | écarte les images floues et les photos que vous retirez (déplacées, jamais supprimées) ; positionne avec un GPX des images prises autrement ; cale la trace sur la carte |
-| Envoi | connexion par le navigateur, envoi par l'API avec reprise, licence et visibilité affichées avant envoi |
+| Envoi | connexion par le navigateur, envoi par l'API avec reprise, licence et visibilité affichées avant envoi ; [météo](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/assistant/#meteo) des prises de vue en option |
 | Suivi | liste des envois, motif des refus, fenêtre « Photos » (image du serveur ou fichier local, tri, objets), publication par lot, photo ou sélection, suppression |
 | Carte | couverture Panoramax existante |
 | Objets | saisie assistée selon des listes OpenStreetMap modifiables, relecture des détections du serveur |
@@ -42,7 +42,7 @@ Dans QGIS, tout est disponible de deux façons :
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/streetcam2panoramax-0.6.2-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.7.0/streetcam2panoramax-0.7.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

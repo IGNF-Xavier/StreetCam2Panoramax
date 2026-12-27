@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import catalog, curation, geocodage, itineraire, services_velo, service, tags as pano_tags, review
+from .core import catalog, curation, geocodage, itineraire, meteo, services_velo, service, tags as pano_tags, review
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -670,6 +670,8 @@ class UploadAlgorithm(PanoramaxAlgorithm):
                                                      defaultValue=0))
         self.addParameter(QgsProcessingParameterString(
             "TAGS", "Autres tags de la séquence (clé=valeur, séparés par ;)", multiLine=True, optional=True))
+        self.addParameter(QgsProcessingParameterBoolean(
+            "WEATHER", "Ajouter la météo (position et date envoyées à Open-Meteo.com)", False))
         self.addOutput(QgsProcessingOutputString("UPLOAD_SET", "Identifiant du lot"))
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -687,6 +689,17 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             n_tagged, n_boxes = pano_tags.summary(folder, [os.path.basename(f) for f in files])
         except ValueError as e:
             raise QgsProcessingException(str(e))
+        extra = {}
+        if self.parameterAsBool(parameters, "WEATHER", context):
+            try:
+                weather = meteo.observe(files, QgisTransport())
+                semantics, extra = meteo.merge(weather, semantics, pano_tags.load(folder))
+            except (OSError, ValueError) as e:
+                raise QgsProcessingException("Météo indisponible, rien n'a été envoyé : %s. Décochez la météo "
+                                             "pour envoyer sans elle." % e)
+            feedback.pushInfo("Météo : %s." % (weather.summary or "aucune donnée"))
+            if weather.missing:
+                feedback.pushWarning("%d photo(s) sans météo (position ou heure absente)." % weather.missing)
         feedback.pushInfo("Tags de la séquence : %s ; photos taguées : %d ; cadres : %d."
                           % (pano_tags.format_tags(semantics) or "aucun", n_tagged, n_boxes))
         feedback.pushInfo("Instance : %s ; licence : %s ; visibilité : %s ; %d images."
@@ -695,7 +708,7 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             us_id = service.upload_folder(
                 client, folder, files, title, visibility=vis, semantics=semantics, history=self.history(),
                 log=feedback.pushInfo,
-                progress=lambda d, n: feedback.setProgress(100.0 * d / n if n else 0), should_cancel=feedback.isCanceled)
+                progress=lambda d, n: feedback.setProgress(100.0 * d / n if n else 0), should_cancel=feedback.isCanceled, extra=extra)
         except service.Cancelled as e:
             raise QgsProcessingException(str(e))
         except ApiError as e:

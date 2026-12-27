@@ -103,6 +103,29 @@ Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. L
 | Utilisateurs connectés | les personnes connectées à l'instance |
 | Tout le monde | public |
 
+### Ajouter la météo { #meteo }
+
+Cochez **Ajouter la météo** (décochée par défaut). Le temps au moment de chaque prise de vue
+est demandé à [Open-Meteo](https://open-meteo.com) et résumé avant la confirmation, par exemple « 9 h à 11 h nuageux,
+7 °C ; 12 h pluie, 6 °C ».
+
+![Confirmation avec la météo](../images/envoi-meteo.png)
+
+| Tag | Valeurs |
+|---|---|
+| `weather` | `sun`, `clouds`, `fog`, `rain` (dictionnaire Panoramax), `snow` pour la neige |
+| `temperature` | degrés Celsius |
+| `precipitation` | millimètres sur une heure |
+| `source[weather=…]` | `Open-Meteo.com` |
+
+- Une sortie longue est découpée par heure et par secteur d'environ 10 km. Une valeur identique partout devient un tag
+  de la séquence ; sinon chaque photo reçoit la sienne.
+- Pour corriger, saisissez par exemple `weather=fog` dans les tags de la séquence : votre saisie l'emporte. Un tag posé
+  à la main sur une photo l'emporte aussi.
+- La position (à environ 1 km près) et la date des photos sont envoyées au service. Celui-ci est gratuit pour un usage
+  non commercial ; ses données sont sous licence CC BY 4.0.
+- Ce sont des estimations d'un modèle météo, pas des mesures sur place.
+
 ## Décrire les objets
 
 **Photos → Décrire les objets des photos...** (avant l'envoi)

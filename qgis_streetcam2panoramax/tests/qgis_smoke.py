@@ -536,6 +536,20 @@ check("envoi : tag de sequence", b'"transport"' in sent and b'"bike"' in sent an
 check("envoi : tags et cadres des photos", b'name="semantics"' in sent and b'name="annotations"' in sent
       and b"street_lamp" in sent and b"bench" in sent and b"application/json" in sent)
 
+# envoi avec la meteo (service simule)
+real_fetch = algs.meteo._fetch
+algs.meteo._fetch = lambda lat, lon, day, transport, today: {
+    datetime(day.year, day.month, day.day, h, tzinfo=timezone.utc): {"weather": "rain", "temperature": "6"}
+    for h in range(24)}
+bodies[:] = []
+meteo_folder = noise_folder("meteo", 7)
+run("upload", dict(api, FOLDER=meteo_folder, TITLE="meteo", VISIBILITY=1, WEATHER=True))
+sent = b"".join(bodies)
+check("envoi avec meteo : tags du lot", b'"weather"' in sent and b'"rain"' in sent and b"Open-Meteo.com" in sent)
+check("meteo : fichier de tags de l'utilisateur non modifie",
+      not os.path.exists(os.path.join(meteo_folder, pano_tags.PICTURE_FILE)))
+algs.meteo._fetch = real_fetch
+
 # 9ter) relecture des objets du serveur, sans doublon
 us3 = r["UPLOAD_SET"]
 col = fake.sets[us3]["associated_collections"][0]["id"]

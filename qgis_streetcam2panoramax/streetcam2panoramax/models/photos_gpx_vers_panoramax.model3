@@ -99,6 +99,12 @@
             <Option type="int" value="0" name="source"/>
           </Option>
         </Option>
+        <Option type="List" name="WEATHER">
+          <Option type="Map">
+            <Option type="QString" value="meteo" name="parameter_name"/>
+            <Option type="int" value="0" name="source"/>
+          </Option>
+        </Option>
       </Option>
     </Option>
     <Option type="Map" name="flou">
@@ -372,6 +378,16 @@
       <Option type="QString" value="instance" name="name"/>
       <Option type="QString" value="string" name="parameter_type"/>
     </Option>
+    <Option type="Map" name="meteo">
+      <Option type="bool" value="false" name="default"/>
+      <Option type="invalid" name="defaultGui"/>
+      <Option type="QString" value="Ajouter la météo (Open-Meteo.com)" name="description"/>
+      <Option type="int" value="0" name="flags"/>
+      <Option type="QString" value="" name="help"/>
+      <Option name="metadata"/>
+      <Option type="QString" value="meteo" name="name"/>
+      <Option type="QString" value="boolean" name="parameter_type"/>
+    </Option>
     <Option type="Map" name="sequence">
       <Option type="bool" value="true" name="create_by_default"/>
       <Option type="int" value="0" name="data_type"/>
@@ -524,6 +540,27 @@
       <Option type="double" value="560" name="component_pos_y"/>
       <Option type="double" value="200" name="component_width"/>
       <Option type="QString" value="instance" name="name"/>
+      <Option type="bool" value="true" name="outputs_collapsed"/>
+      <Option type="bool" value="true" name="parameters_collapsed"/>
+    </Option>
+    <Option type="Map" name="meteo">
+      <Option type="QString" value="" name="color"/>
+      <Option type="Map" name="comment">
+        <Option type="QString" value="" name="color"/>
+        <Option type="QString" value="" name="component_description"/>
+        <Option type="double" value="60" name="component_height"/>
+        <Option type="double" value="0" name="component_pos_x"/>
+        <Option type="double" value="0" name="component_pos_y"/>
+        <Option type="double" value="100" name="component_width"/>
+        <Option type="bool" value="true" name="outputs_collapsed"/>
+        <Option type="bool" value="true" name="parameters_collapsed"/>
+      </Option>
+      <Option type="QString" value="" name="component_description"/>
+      <Option type="double" value="30" name="component_height"/>
+      <Option type="double" value="150" name="component_pos_x"/>
+      <Option type="double" value="640" name="component_pos_y"/>
+      <Option type="double" value="200" name="component_width"/>
+      <Option type="QString" value="meteo" name="name"/>
       <Option type="bool" value="true" name="outputs_collapsed"/>
       <Option type="bool" value="true" name="parameters_collapsed"/>
     </Option>

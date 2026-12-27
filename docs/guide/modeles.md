@@ -10,17 +10,17 @@ l'extension. Elles apparaissent dans la boîte à outils, groupe **Chaînes comp
 | [`photos_gpx_vers_panoramax`](#photos-gpx) | des photos sans position et une trace | [télécharger][gpx] |
 | [`dossier_vers_panoramax`](#dossier) | des photos déjà géolocalisées | [télécharger][dossier] |
 
-[itineraire]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/itineraire_de_collecte.model3
-[video]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/video_vers_panoramax.model3
-[gpx]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/photos_gpx_vers_panoramax.model3
-[dossier]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.6.2/dossier_vers_panoramax.model3
+[itineraire]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.7.0/itineraire_de_collecte.model3
+[video]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.7.0/video_vers_panoramax.model3
+[gpx]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.7.0/photos_gpx_vers_panoramax.model3
+[dossier]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.7.0/dossier_vers_panoramax.model3
 
 !!! warning "Avant de lancer"
     Installez l'extension et connectez-vous à l'instance Panoramax : les modèles utilisent ses traitements et votre
     connexion (l'itinéraire n'en demande pas). L'envoi se fait en « Moi seul » par défaut et aucun modèle ne publie.
 
 Réglages communs aux trois modèles d'envoi : **Titre de la séquence** (facultatif), **Visibilité** (« Moi seul » par défaut),
-**Mode de déplacement**, **Instance Panoramax** (`ign` par défaut, `osm-fr` ou une adresse).
+**Mode de déplacement**, **Instance Panoramax** (`ign` par défaut, `osm-fr` ou une adresse), **Ajouter la météo** ([détail](assistant.md#meteo), non cochée par défaut).
 
 ## Itinéraire de collecte { #itineraire }
 

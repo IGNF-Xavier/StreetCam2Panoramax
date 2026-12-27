@@ -16,13 +16,13 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
 from qgis.gui import QgsCollapsibleGroupBox, QgsFileWidget, QgsMapToolEmitPoint, QgsMessageBar
 from qgis.PyQt.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication
-from qgis.PyQt.QtWidgets import (QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
+from qgis.PyQt.QtWidgets import (QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
                                  QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox,
                                  QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTableWidget,
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
 from . import external, layers, qt_sharpness
-from .core import service, tags
+from .core import meteo, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -1089,6 +1089,11 @@ class PanoramaxDialog(QWidget):
         self.seq_tags.setPlaceholderText("facultatif, un par ligne : clé=valeur (ex. osm|highway=cycleway)")
         self.seq_tags.setMaximumHeight(70)
         form.addRow("Tags de la séquence :", self.seq_tags)
+        self.weather = QCheckBox("Ajouter la météo")
+        self.weather.setChecked(False)
+        self.weather.setToolTip("La position et la date des photos sont envoyées à Open-Meteo.com (gratuit, usage non "
+                                "commercial). Pour corriger, saisissez weather=... dans les tags de la séquence.")
+        form.addRow("Météo :", self.weather)
         self.transport_mode.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
         lay.addLayout(form)
         lay.addWidget(_hint("Le flou des visages et des plaques est appliqué par le serveur. Un envoi interrompu "
@@ -1155,6 +1160,18 @@ class PanoramaxDialog(QWidget):
         others = [t for t in semantics if t["key"] != "transport"]
         if others:
             note += "\nTags de la séquence : %s" % tags.format_tags(others)
+        if self.weather.isChecked():
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                observed = meteo.observe(files, self.transport)
+            except (OSError, ValueError) as e:
+                self.warn("Météo indisponible : %s. Décochez « Ajouter la météo » pour envoyer sans elle." % e)
+                return
+            finally:
+                QApplication.restoreOverrideCursor()
+            note += "\nMétéo : %s" % (observed.summary or "aucune donnée")
+            if any(t["key"] == "weather" for t in semantics):
+                note += " (remplacée par votre tag weather)"
         ok = QMessageBox.question(
             self, "Envoyer ?",
             "Envoyer %d images vers %s ?\n\nLicence appliquée par l'instance : %s\nVisibilité : %s%s"
@@ -1172,7 +1189,7 @@ class PanoramaxDialog(QWidget):
 
         self.run_alg("upload", {"FOLDER": d, "INSTANCE": inst, "TITLE": title,
                                 "VISIBILITY": self.visibility.currentIndex(), "TRANSPORT": mode,
-                                "TAGS": self.seq_tags.toPlainText()}, "Envoi des images", done, load=False)
+                                "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked()}, "Envoi des images", done, load=False)
 
     # ------------------------------------------------------------------ envois --
     def _tab_uploads(self):

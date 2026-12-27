@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.7.0 - 2026-12-27
+
+- Envoi : option « Ajouter la météo » (Open-Meteo.com), relevée par heure et par secteur pour les sorties longues,
+  avec les tags `weather`, `temperature` et `precipitation`
+- Les trois modèles d'envoi proposent le même réglage
+
 ## 0.6.2 - 2026-12-25
 
 - Nouveau modèle `itineraire_de_collecte` : trajet, carte vélo, traces et GPX en un lancement

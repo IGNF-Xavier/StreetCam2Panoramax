@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Callable, List, Optional
+from typing import Dict, Callable, List, Optional
 
 from . import tags
 from .history import UploadHistory
@@ -115,7 +115,8 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
                   visibility: Optional[str] = None, semantics: Optional[List[dict]] = None,
                   history: Optional[UploadHistory] = None, log: Log = lambda m: None,
                   progress: Callable[[int, int], None] = lambda d, t: None,
-                  should_cancel: Callable[[], bool] = lambda: False) -> str:
+                  should_cancel: Callable[[], bool] = lambda: False,
+                  extra: Optional[Dict[str, list]] = None) -> str:
     """Envoie `files`, reprend un envoi interrompu, termine le lot. Retourne l'id du lot."""
     history = history or UploadHistory()
     state_path = os.path.join(folder, STATE_FILE)
@@ -157,7 +158,8 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         if should_cancel():
             raise Cancelled("Envoi interrompu : relancez pour reprendre.")
         entry = picture_tags.get(os.path.basename(path), {})
-        client.add_file(us_id, path, semantics=entry.get("semantics"), annotations=entry.get("annotations"))
+        semantics = list(entry.get("semantics") or []) + (extra or {}).get(os.path.basename(path), [])
+        client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"))
         progress(i, len(todo))
     client.complete_upload_set(us_id)
     history.update(client.base_url, us_id, status="envoye")

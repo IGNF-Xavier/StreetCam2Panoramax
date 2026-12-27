@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.join(ROOT, "qgis_streetcam2panoramax"))
 
 from qgis.core import (QgsApplication, QgsProcessingModelAlgorithm, QgsProcessingModelChildAlgorithm,  # noqa: E402
                        QgsProcessingModelChildParameterSource as Source, QgsProcessingModelOutput,
-                       QgsProcessingModelParameter, QgsProcessingParameterEnum, QgsProcessingParameterFile,
+                       QgsProcessingModelParameter, QgsProcessingParameterBoolean, QgsProcessingParameterEnum,
+                       QgsProcessingParameterFile,
                        QgsProcessingParameterNumber, QgsProcessingParameterPoint,
                        QgsProcessingParameterString)
 from qgis.PyQt.QtCore import QPointF  # noqa: E402
@@ -69,7 +70,7 @@ class Model:
         """Fin commune : envoi, attente du serveur, chargement de la sequence."""
         self.add("envoi", "upload", "Envoyer sur Panoramax",
                  {"FOLDER": folder_from, "INSTANCE": "@instance", "TITLE": "@titre", "VISIBILITY": "@visibilite",
-                  "TRANSPORT": "@deplacement"})
+                  "TRANSPORT": "@deplacement", "WEATHER": "@meteo"})
         self.add("attente", "wait_upload", "Attendre le serveur",
                  {"UPLOAD_SET": ("envoi", "UPLOAD_SET"), "INSTANCE": "@instance"})
         self.add("sequence", "load_sequence", "Charger la séquence publiée",
@@ -80,6 +81,7 @@ class Model:
         self.input(QgsProcessingParameterEnum("visibilite", "Visibilité", VISIBILITY_LABELS, defaultValue=1))
         self.input(QgsProcessingParameterEnum("deplacement", "Mode de déplacement", TRANSPORT_LABELS, defaultValue=0))
         self.input(QgsProcessingParameterString("instance", "Instance Panoramax (ign, osm-fr ou URL)", "ign"))
+        self.input(QgsProcessingParameterBoolean("meteo", "Ajouter la météo (Open-Meteo.com)", False))
 
     def save(self):
         os.makedirs(MODELS, exist_ok=True)
