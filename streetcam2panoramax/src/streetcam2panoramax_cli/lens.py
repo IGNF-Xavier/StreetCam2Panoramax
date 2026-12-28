@@ -4,6 +4,15 @@ Une photo grand angle n'est pas l'image d'un stenope : sans le modele de l'objec
 sur la photo est fausse de plusieurs degres. Le modele est ecrit au format JSON des cameras d'OpenSfM
 (`cameras.json`, aussi lu par OpenDroneMap) et part avec chaque photo dans le tag `camera:distortion`.
 
+Une image etiree (SuperView, HyperView d'une GoPro, ou autre) n'entre dans aucune de ces projections. Elle porte
+a la place le tag `camera:warp` : un polynome qui defait l'etirement, suivi de la camera OpenSfM de l'image non
+etiree. Le format ne depend pas de l'appareil. Dans un dossier d'images il est note dans `warp.json`, a part de
+`cameras.json` qu'OpenSfM ne saurait pas lire sinon.
+
+    x = u / width - 0.5, y = v / height - 0.5             (u, v : pixel depuis le coin haut gauche)
+    x' = somme c * x^i * y^j (liste "x"), y' de meme (liste "y")
+    u' = (x' + 0.5) * camera.width, v' = (y' + 0.5) * camera.height, puis le modele "camera"
+
 Sources, dans cet ordre :
 
 1. l'objectif choisi par l'utilisateur (un fichier `cameras.json`) ;
@@ -16,6 +25,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import struct
 from typing import Dict, List, Optional
 
@@ -24,6 +34,9 @@ from .gpmf import _boxes, _child
 
 TAG = "camera:distortion"
 FILE = "cameras.json"
+WARP_TAG = "camera:warp"
+WARP_FILE = "warp.json"
+WARPED_FIELDS = {"S": "SuperView", "H": "HyperView", "X": "Max SuperView"}
 BUNDLED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lensfun_cameras.json")
 RATIO_TOLERANCE = 0.02
 #: projections OpenSfM acceptees : parametres obligatoires, puis facultatifs
@@ -111,6 +124,25 @@ def fisheye_camera(samples: List[tuple], width: int, height: int) -> dict:
     return camera
 
 
+def _warp(values: dict) -> str:
+    """Le champ etire (SuperView, HyperView) annonce par les reglages de la camera, ou ""."""
+    field = str(values.get("VFOV", ""))
+    if field in WARPED_FIELDS:
+        return WARPED_FIELDS[field]
+    # MAPX/MAPY : polynomes d'etirement, reduits a 1 quand l'image n'est pas etiree
+    return "image étirée" if any(len(values.get(key) or ()) > 1 for key in ("MAPX", "MAPY")) else ""
+
+
+def video_warp(path: str) -> str:
+    return _warp(read_settings(path))
+
+
+def _warped_camera(camera: dict) -> bool:
+    """Un modele tire des reglages d'une video SuperView / HyperView par une version anterieure : faux."""
+    return ("camera" not in camera and camera.get("source") in (CAMERA_SOURCE, PHOTO_SOURCE)
+            and str(camera.get("name", "")).endswith(tuple(WARPED_FIELDS.values())))
+
+
 def from_video(path: str) -> Optional[dict]:
     """La camera (format OpenSfM) decrite par les reglages de la video, ou None."""
     values = read_settings(path)
@@ -156,6 +188,8 @@ def from_photo(path: str, model: str = "", size: Optional[tuple] = None) -> Opti
 def _gopro_camera(values: dict, model: str, width: int, height: int, medium: str, source: str) -> Optional[dict]:
     if not values.get("POLY") or not values.get("ZMPL"):
         return None
+    if _warp(values):
+        return _gopro_warp(values, model, width, height, medium, source)
     model = model.replace("GoPro", "").strip("\0 ")
     field = str(values.get("VFOV", ""))
     half_diagonal = math.hypot(width, height) / 2
@@ -171,8 +205,10 @@ def _gopro_camera(values: dict, model: str, width: int, height: int, medium: str
 
 
 def camera_id(camera: dict) -> str:
-    """Cle d'une camera dans un cameras.json."""
-    return " ".join(str(v) for v in (camera.get("make", ""), camera.get("camera_model", ""), camera["width"],
+    """Cle d'une camera dans un cameras.json (ou d'une entree de warp.json)."""
+    if "projection_type" not in camera:
+        camera = dict(camera, projection_type="warp", width=camera.get("width"), height=camera.get("height"))
+    return " ".join(str(v) for v in (camera.get("make", ""), camera.get("camera_model", ""), camera["width"] or camera.get("field"),
                                      camera["height"], camera["projection_type"]) if v).lower()
 
 
@@ -182,6 +218,8 @@ def check(camera: dict) -> dict:
     """Verifie une camera OpenSfM. Leve ValueError avec la raison."""
     if not isinstance(camera, dict):
         raise ValueError("une caméra doit être un objet JSON")
+    if "camera" in camera:
+        return _check_warp(camera)
     projection = camera.get("projection_type", "perspective")
     if projection not in PROJECTIONS:
         raise ValueError("projection « %s » non prise en charge (%s)" % (projection, ", ".join(PROJECTIONS)))
@@ -195,6 +233,25 @@ def check(camera: dict) -> dict:
     return dict(camera, projection_type=projection)
 
 
+def _number(value) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+
+def _check_warp(entry: dict) -> dict:
+    if entry.get("type", "polynomial") != "polynomial":
+        raise ValueError("étirement « %s » non pris en charge (polynomial)" % entry.get("type"))
+    for key in ("width", "height"):
+        if not _number(entry.get(key)) or entry[key] <= 0:
+            raise ValueError("« %s » doit être un nombre positif" % key)
+    for key in ("x", "y"):
+        terms = entry.get(key)
+        if not (isinstance(terms, list) and terms and all(
+                isinstance(t, list) and len(t) == 3 and all(_number(v) for v in t)
+                and all(isinstance(v, int) and v >= 0 for v in t[:2]) for t in terms)):
+            raise ValueError("« %s » doit être une liste de termes [puissance de x, puissance de y, coefficient]" % key)
+    return dict(entry, type="polynomial", camera=check(entry["camera"]))
+
+
 def load_cameras(path: str) -> Dict[str, dict]:
     """Les cameras d'un cameras.json (OpenSfM / OpenDroneMap). Leve ValueError s'il est inutilisable."""
     try:
@@ -202,11 +259,51 @@ def load_cameras(path: str) -> Dict[str, dict]:
             data = json.load(f)
         if not isinstance(data, dict) or not data:
             raise ValueError("le fichier ne contient pas de caméra")
-        if "projection_type" in data:  # une seule camera, sans son identifiant
+        if "projection_type" in data or "camera" in data:  # une seule camera, sans son identifiant
             data = {os.path.splitext(os.path.basename(path))[0]: data}
-        return {key: check(camera) for key, camera in data.items()}
+        cameras = {key: check(camera) for key, camera in data.items()}
+        kept = {key: camera for key, camera in cameras.items() if not _warped_camera(camera)}
+        if not kept:
+            raise ValueError("modèle SuperView / HyperView écrit par une version antérieure, il est faux")
+        return kept
     except (OSError, ValueError) as e:
         raise ValueError("Modèle d'objectif illisible (%s) : %s" % (os.path.basename(path), e))
+
+
+def _terms(names: str, coefficients: tuple, axis: str) -> Optional[list]:
+    """Les termes [i, j, c] (c * x^i * y^j) nommes par MXCF / MYCF : "x1", "x3", "y1x2", "yx4"..."""
+    other = "y" if axis == "x" else "x"
+    found = re.findall(r"%s\d*(?:%s\d*)?" % (axis, other), names)
+    if not found or len(found) != len(coefficients):
+        return None
+    terms = []
+    for name, value in zip(found, coefficients):
+        powers = {letter: int(power or 1) for letter, power in re.findall(r"([xy])(\d*)", name)}
+        terms.append([powers.get("x", 0), powers.get("y", 0), round(value, 8)])
+    return terms
+
+
+def _gopro_warp(values: dict, model: str, width: int, height: int, medium: str, source: str) -> Optional[dict]:
+    """L'entree `camera:warp` d'une GoPro : MAPX / MAPY, puis l'objectif de l'image non etiree (POLY, ARUW)."""
+    x = _terms(str(values.get("MXCF", "")), values.get("MAPX") or (), "x")
+    y = _terms(str(values.get("MYCF", "")), values.get("MAPY") or (), "y")
+    aspect = (values.get("ARUW") or (0,))[0]
+    if not x or not y or not aspect:
+        return None
+    straight = dict(values, VFOV="W", MAPX=(1.0,), MAPY=(1.0,))
+    camera = _gopro_camera(straight, model, round(height * aspect), height, medium, source)
+    for key in ("make", "camera_model", "source", "name"):
+        camera.pop(key)
+    model = model.replace("GoPro", "").strip("\0 ")
+    field = _warp(values)
+    return {"type": "polynomial", "width": width, "height": height, "x": x, "y": y, "camera": camera,
+            "make": "GoPro", "camera_model": model, "field": field, "source": source,
+            "name": "GoPro %s, %s %dx%d, champ %s" % (model, medium, width, height, field)}
+
+
+def is_warp(entry: dict) -> bool:
+    """Entree de `warp.json` : un etirement et sa camera, ou le seul nom du champ faute de reglages."""
+    return "camera" in entry or set(entry) - {"images"} == {"field"}
 
 
 def fits(camera: dict, width: int, height: int) -> bool:
@@ -216,7 +313,7 @@ def fits(camera: dict, width: int, height: int) -> bool:
 
 def label(camera: dict) -> str:
     return camera.get("name") or "%s (%s)" % (camera.get("camera_model") or "caméra importée",
-                                              camera["projection_type"])
+                                              camera.get("projection_type", WARP_TAG))
 
 
 # ---------------------------------------------------- objectifs en reserve -----
@@ -313,35 +410,16 @@ def pick(cameras: Dict[str, dict], model: str, width: int, height: int, chosen: 
     return next(iter(fitting.values())) if chosen and len(cameras) == 1 and fitting else None
 
 
-def _read_folder(folder: str) -> dict:
+def _read_folder(folder: str, file: str = FILE) -> dict:
     try:
-        with open(os.path.join(folder, FILE), encoding="utf-8-sig") as f:
+        with open(os.path.join(folder, file), encoding="utf-8-sig") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
-def remember(folder: str, camera: Optional[dict], names: List[str]) -> None:
-    """Note dans `cameras.json` la camera des images `names` tirees d'une video.
-
-    La liste des images est le champ `images` ; les cameras sans ce champ ne sont pas touchees.
-    """
-    path = os.path.join(folder, FILE)
-    data = _read_folder(folder)
-    if not data and os.path.exists(path):
-        return  # fichier illisible : ce n'est pas le notre, on le laisse
-    for key, entry in list(data.items()):
-        if isinstance(entry, dict) and "images" in entry:
-            entry["images"] = [n for n in entry["images"] if n not in names]
-            if not entry["images"]:
-                del data[key]
-    if camera:
-        key, n = camera_id(camera), 2
-        while key in data and {k: v for k, v in data[key].items() if k != "images"} != camera:
-            key, n = "%s %d" % (camera_id(camera), n), n + 1
-        entry = data.setdefault(key, dict(camera, images=[]))
-        entry["images"] = entry.get("images", []) + list(names)
+def _write(path: str, data: dict) -> None:
     if data:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
@@ -349,27 +427,84 @@ def remember(folder: str, camera: Optional[dict], names: List[str]) -> None:
         os.remove(path)
 
 
+def remember(folder: str, camera: Optional[dict], names: List[str]) -> None:
+    """Note la camera (cameras.json) ou l'etirement (warp.json) des images `names` tirees d'une video.
+
+    La liste des images est le champ `images` ; les entrees sans ce champ ne sont pas touchees.
+    """
+    target = WARP_FILE if camera and is_warp(camera) else FILE
+    for file in (FILE, WARP_FILE):
+        path = os.path.join(folder, file)
+        data = _read_folder(folder, file)
+        if not data and os.path.exists(path):
+            continue  # fichier illisible : ce n'est pas le notre, on le laisse
+        for key, entry in list(data.items()):
+            if isinstance(entry, dict) and "images" in entry:
+                entry["images"] = [n for n in entry["images"] if n not in names]
+                if not entry["images"]:
+                    del data[key]
+        if camera and file == target:
+            key, n = camera_id(camera), 2
+            while key in data and {k: v for k, v in data[key].items() if k != "images"} != camera:
+                key, n = "%s %d" % (camera_id(camera), n), n + 1
+            entry = data.setdefault(key, dict(camera, images=[]))
+            entry["images"] = entry.get("images", []) + list(names)
+        _write(path, data)
+
+
 def carry(source: str, destination: str, names: List[str]) -> None:
     """Reporte les objectifs des images `names` d'un dossier vers les copies d'un autre."""
-    for entry in _read_folder(source).values():
-        if isinstance(entry, dict) and "images" in entry:
-            copied = [n for n in entry["images"] if n in names]
-            if copied:
-                remember(destination, {k: v for k, v in entry.items() if k != "images"}, copied)
+    for file in (FILE, WARP_FILE):
+        for entry in _read_folder(source, file).values():
+            if isinstance(entry, dict) and "images" in entry:
+                copied = [n for n in entry["images"] if n in names]
+                if copied:
+                    remember(destination, {k: v for k, v in entry.items() if k != "images"}, copied)
+
+
+def _listing(data: dict, name: str) -> Optional[dict]:
+    return next((e for e in data.values() if isinstance(e, dict) and name in e.get("images", [])), None)
+
+
+def warped_pictures(files: List[str]) -> Dict[str, str]:
+    """Les photos etirees : {nom: champ}."""
+    found: Dict[str, str] = {}
+    folders: Dict[str, tuple] = {}
+    for path in files:
+        folder, name = os.path.split(path)
+        if folder not in folders:
+            folders[folder] = (_read_folder(folder), _read_folder(folder, WARP_FILE))
+        cameras, warps = folders[folder]
+        entry, old = _listing(warps, name), _listing(cameras, name)
+        if entry:
+            field = entry.get("field") or "image étirée"
+        elif old and _warped_camera(old):
+            field = str(old["name"]).rsplit("champ ", 1)[-1]
+        else:
+            field = _warp(read_photo_settings(path))
+        if field:
+            found[name] = field
+    return found
 
 
 def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple]:
-    """La camera de chaque photo qui en a une, et d'ou elle vient : {nom: (camera, origine)}."""
+    """La camera (ou l'etirement) de chaque photo qui en a une, et d'ou elle vient : {nom: (camera, origine)}."""
     from PIL import Image
 
     chosen = load_cameras(lens_file) if lens_file else {}
-    imported = {path: camera for path, camera in library()}
+    imported = dict(library())
+    # un etirement lu dans une GoPro ne vaut que pour les photos qu'on sait etirees dans ce champ
+    plain = {k: c for k, c in imported.items() if "camera" not in c or not c.get("field")}
+    stretched = {k: c for k, c in imported.items() if "camera" in c}
     bundled = load_cameras(BUNDLED)
+    warped = warped_pictures(files)
     found: Dict[str, tuple] = {}
-    folders: Dict[str, dict] = {}
+    folders: Dict[tuple, dict] = {}
     for path in files:
         folder, name = os.path.split(path)
-        data = folders.setdefault(folder, _read_folder(folder))
+        file = WARP_FILE if name in warped else FILE
+        if (folder, file) not in folders:
+            folders[folder, file] = _read_folder(folder, file)
         try:
             with Image.open(path) as im:
                 width, height = im.size
@@ -378,7 +513,7 @@ def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple
             continue
         camera, origin = pick(chosen, model, width, height, chosen=True), CHOSEN
         if not camera:
-            own = next((e for e in data.values() if isinstance(e, dict) and name in e.get("images", [])), None)
+            own = _listing(folders[folder, file], name)
             if own:
                 try:
                     camera, origin = pick({"": check(own)}, model, width, height, chosen=True), VIDEO
@@ -387,10 +522,14 @@ def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple
         if not camera:
             camera, origin = from_photo(path, model, (width, height)), PHOTO
         if not camera:
-            camera, origin = pick(imported, model, width, height), LIBRARY
-        if not camera:
-            camera, origin = pick(bundled, model, width, height), LENSFUN
-        if camera:  # parametres relatifs au plus grand cote : on donne la taille reelle de la photo
+            if name in warped:  # ni modele d'un champ non etire, ni Lensfun
+                wanted = {k: c for k, c in stretched.items() if c.get("field") in (None, warped[name])}
+                camera, origin = pick(wanted, model, width, height), LIBRARY
+            else:
+                camera, origin = pick(plain, model, width, height), LIBRARY
+                if not camera:
+                    camera, origin = pick(bundled, model, width, height), LENSFUN
+        if camera:  # parametres relatifs : on donne la taille reelle de la photo
             camera = dict({k: v for k, v in camera.items() if k != "images"}, width=width, height=height)
             found[name] = (camera, origin)
     return found
@@ -407,7 +546,7 @@ def tags(files: List[str], lens_file: Optional[str] = None) -> Dict[str, list]:
     for name, camera in of_pictures(files, lens_file).items():
         value = json.dumps(camera, ensure_ascii=False, separators=(",", ":"))
         if len(value) <= 2048:  # limite des valeurs de tag du serveur
-            out[name] = [{"key": TAG, "value": value}]
+            out[name] = [{"key": WARP_TAG if "camera" in camera else TAG, "value": value}]
     return out
 
 

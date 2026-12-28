@@ -20,6 +20,51 @@ L'étape **3. Envoi** indique l'objectif reconnu et sa provenance. La ligne « O
 Si des photos restent sans objectif connu au moment d'envoyer, l'outil propose d'en importer un, ou de les envoyer sans
 modèle.
 
+## Images étirées : le tag `camera:warp`
+
+SuperView et HyperView étirent l'image, différemment en largeur et en hauteur. Aucun modèle d'objectif standard ne le
+décrit. Ces photos ne portent donc **pas** de `camera:distortion`, mais un tag `camera:warp` : un polynôme qui défait
+l'étirement, suivi du modèle standard de l'image non étirée. Le format ne dépend pas de l'appareil.
+
+Exemple pour une GoPro en SuperView (les valeurs de la caméra interne sont illustratives) :
+
+```json
+{
+  "type": "polynomial",
+  "width": 1920,
+  "height": 1080,
+  "x": [[1, 0, 1.2100393], [3, 0, -1.2758402], [5, 0, 1.7751845]],
+  "y": [[0, 1, 0.9364505], [0, 3, 0.4465308], [0, 5, -0.7683315],
+        [2, 1, -0.3574087], [2, 3, 1.1584653], [4, 1, 0.3529348]],
+  "camera": {
+    "projection_type": "fisheye_opencv", "width": 1440, "height": 1080,
+    "focal_x": 0.6, "focal_y": 0.6, "c_x": 0.0, "c_y": 0.0, "k1": 0.03, "k2": 0.05, "k3": -0.05, "k4": 0.01
+  },
+  "make": "GoPro",
+  "camera_model": "HERO11 Black",
+  "field": "SuperView"
+}
+```
+
+Chaque terme de `x` et `y` est `[i, j, c]`, pour `c·xⁱ·yʲ`. Pour un pixel `(u, v)` compté depuis le coin haut gauche :
+
+```python
+x = u / warp["width"] - 0.5
+y = v / warp["height"] - 0.5
+x2 = sum(c * x**i * y**j for i, j, c in warp["x"])
+y2 = sum(c * x**i * y**j for i, j, c in warp["y"])
+camera = warp["camera"]
+u2 = (x2 + 0.5) * camera["width"]     # pixel de l'image non étirée
+v2 = (y2 + 0.5) * camera["height"]    # à corriger ensuite avec le modèle de `camera`
+```
+
+Pour une GoPro, l'extraction lit ces polynômes dans la vidéo et les note dans `warp.json`, à côté des images. Pour un
+autre appareil, écrivez un fichier JSON de cette forme (`width`, `height`, `x`, `y`, `camera`) et importez-le à
+l'étape **3. Envoi**.
+
+Les versions 0.8.0 à 1.0.0 joignaient un `camera:distortion` faux en SuperView et HyperView : les photos déjà envoyées
+le gardent. Un dossier extrait avec ces versions part sans modèle ; extrayez-le à nouveau, ou importez la vidéo.
+
 ## Un seul format : les caméras d'OpenSfM
 
 Tous les modèles (ceux de l'outil, les vôtres et ce qui est envoyé) sont au format JSON `cameras.json`

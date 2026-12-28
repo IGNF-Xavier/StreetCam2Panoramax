@@ -10,7 +10,7 @@ Pour exploiter ensuite les images dans QGIS (saisie d'objets depuis les photos P
 **[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme)** : StreetCam2Panoramax lui fournit les photos et le
 modèle de leur objectif.
 
-> **Version expérimentale (1.0.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (1.0.1), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -46,6 +46,7 @@ Dans QGIS, tout est disponible de deux façons :
 | `weather`, `source[weather=…]` | temps au moment de la prise de vue et son origine (option) |
 | `temperature`, `precipitation` | degrés Celsius et millimètres dans l'heure (option) |
 | `camera:distortion` | modèle de distorsion de l'objectif, en JSON |
+| `camera:warp` | à la place du précédent pour une image étirée (SuperView, HyperView), en JSON |
 | `osm\|clé` | objets saisis sur les photos |
 | vos tags | ce que vous saisissez, qui l'emporte |
 
@@ -65,6 +66,10 @@ fausse de plusieurs degrés. Chaque photo dont l'objectif est connu part avec ce
    ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr)) pour les photos 4:3 des GoPro HD2, HERO4,
    HERO5, HERO10 et de la GitUp Git2 ; modèles approximatifs, surtout dans les coins.
 
+**SuperView et HyperView** (ou tout autre étirement) n'entrent dans aucun modèle standard : ces photos portent à la
+place le tag `camera:warp`, un polynôme qui défait l'étirement suivi du modèle de l'image non étirée
+([format](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/#images-étirées--le-tag-camerawarp)).
+
 L'onglet Envoi indique l'objectif reconnu. S'il ne l'est pas, choisissez-en un ou **importez-le** (`cameras.json`, ou une
 vidéo de la même caméra) : il est conservé pour les fois suivantes.
 
@@ -82,7 +87,7 @@ Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.0/streetcam2panoramax-1.0.0-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.1/streetcam2panoramax-1.0.1-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

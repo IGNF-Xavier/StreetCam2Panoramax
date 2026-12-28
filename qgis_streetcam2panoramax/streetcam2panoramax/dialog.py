@@ -1217,12 +1217,16 @@ class PanoramaxDialog(QWidget):
         if files:
             try:
                 found = lens.detect(files, self._lens_file())
+                warped = {n: w for n, w in lens.warped_pictures(files).items() if n not in found}
+                if warped:
+                    lines.append("%s %s : photos étirées sans modèle (%d sur %d) ; importez la vidéo d'origine."
+                                 % (TODO, " / ".join(sorted(set(warped.values()))), len(warped), len(files)))
                 if entry and not any(origin == lens.CHOSEN for _camera, origin in found.values()):
                     lines.append("%s L'objectif choisi ne convient pas à ces photos (autres proportions)." % KO)
                 if found:
                     lines.append("%s Objectif : %s" % (OK if len(found) == len(files) else TODO,
                                                        html.escape(lens.describe(found, len(files)))))
-                else:
+                elif len(warped) < len(files):
                     lines.append("%s Objectif non reconnu : choisissez-en un ci-dessous ou importez-le." % TODO)
             except ValueError as e:
                 lines.append("%s %s" % (KO, html.escape(str(e))))
@@ -1273,14 +1277,19 @@ class PanoramaxDialog(QWidget):
             if lens_file and not any(origin == lens.CHOSEN for _camera, origin in found.values()):
                 self.warn("L'objectif choisi ne convient pas à ces photos (proportions ou modèle d'appareil).")
                 return
-            if len(found) == len(files):
+            warped = {n: w for n, w in lens.warped_pictures(files).items() if n not in found}
+            missing = len(files) - len(found) - len(warped)
+            if not missing:
                 break
-            answer = self.ask_lens(len(files) - len(found), len(files))
+            answer = self.ask_lens(missing, len(files))
             if answer == "send":
                 break
             if answer == "cancel" or not self.import_lens():
                 return
         note += "\nObjectif : %s" % (lens.describe(found, len(files)) or "aucun modèle joint")
+        if warped:
+            note += "\n%s : aucun modèle pour %d photo(s) étirée(s)" % (" / ".join(sorted(set(warped.values()))),
+                                                                       len(warped))
         if self.weather.isChecked():
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             try:

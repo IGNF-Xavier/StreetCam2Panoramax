@@ -20,11 +20,18 @@ def box(name, payload):
     return struct.pack(">I4s", 8 + len(payload), name) + payload
 
 
-def gopro_video(path, poly=(0.0, 1.815, 0.106, -0.655, 0.35, 0.0)):
-    data = (klv(b"MINF", b"c", 1, b"HERO11 Black") + klv(b"VFOV", b"c", 1, b"W")
+def gopro_video(path, poly=(0.0, 1.815, 0.106, -0.655, 0.35, 0.0), field=b"W", mapx=(1.0,), terms=None):
+    data = (klv(b"MINF", b"c", 1, b"HERO11 Black") + klv(b"VFOV", b"c", 1, field)
+            + klv(b"MAPX", b"f", 4, struct.pack(">%df" % len(mapx), *mapx))
             + klv(b"VRES", b"L", 8, struct.pack(">2I", 1920, 1080))
             + klv(b"POLY", b"f", 4, struct.pack(">%df" % len(poly), *poly))
             + klv(b"ZMPL", b"f", 4, struct.pack(">f", 0.6314)))
+    if terms:  # etirement complet : noms des termes (cases de 4 octets) et coefficients de y
+        x_names, y_names, mapy, aspect = terms
+        data += (klv(b"MXCF", b"c", 4, b"".join(n.ljust(4, b"\0") for n in x_names))
+                 + klv(b"MYCF", b"c", 4, b"".join(n.ljust(4, b"\0") for n in y_names))
+                 + klv(b"MAPY", b"f", 4, struct.pack(">%df" % len(mapy), *mapy))
+                 + klv(b"ARUW", b"f", 4, struct.pack(">f", aspect)))
     with open(path, "wb") as f:
         f.write(box(b"ftyp", b"mp41") + box(b"moov", box(b"udta", box(b"GPMF", data))))
 
@@ -173,6 +180,67 @@ class LensTest(unittest.TestCase):
             f.write(jpeg[:2] + b"\xff\xe6" + struct.pack(">H", len(segment) + 2) + segment + jpeg[2:])
         camera, origin = lens.detect([path])["a.jpg"]
         self.assertEqual((origin, camera["width"], camera["camera_model"]), (lens.PHOTO, 1920, "HERO11 Black"))
+
+    SUPERVIEW = ((b"x1", b"x3", b"x5"), (b"y1", b"y3", b"y5", b"y1x2", b"y3x2", b"yx4"),
+                 (0.9364505, 0.4465308, -0.7683315, -0.3574087, 1.1584653, 0.3529348), 4 / 3)
+    MAPX = (1.2100393, -1.2758402, 1.7751845)
+
+    def test_stretched_field_gives_a_warp_tag(self):
+        gopro_video(self.path("v.mp4"), field=b"S", mapx=self.MAPX, terms=self.SUPERVIEW)
+        warp = lens.from_video(self.path("v.mp4"))
+        self.assertEqual([t[:2] for t in warp["x"]], [[1, 0], [3, 0], [5, 0]])
+        self.assertEqual([t[:2] for t in warp["y"]], [[0, 1], [0, 3], [0, 5], [2, 1], [2, 3], [4, 1]])
+        self.assertEqual((warp["width"], warp["camera"]["width"], warp["camera"]["height"]), (1920, 1440, 1080))
+        # le coin de l'image etiree tombe sur le coin de l'image non etiree
+        for terms in (warp["x"], warp["y"]):
+            self.assertAlmostEqual(sum(c * 0.5 ** (i + j) for i, j, c in terms), 0.5, delta=0.005)
+        picture = photo(self.folder, "a.jpg")
+        lens.remember(self.folder, warp, ["a.jpg"])
+        self.assertFalse(os.path.exists(self.path(lens.FILE)))
+        self.assertEqual(lens.warped_pictures([picture]), {"a.jpg": "SuperView"})
+        tag = lens.tags([picture])["a.jpg"][0]
+        self.assertEqual(tag["key"], "camera:warp")
+        self.assertLess(len(tag["value"]), 2048)
+        self.assertEqual(json.loads(tag["value"])["camera"]["projection_type"], "fisheye_opencv")
+
+    def test_imported_warp_applies_only_to_the_same_stretched_field(self):
+        gopro_video(self.path("v.mp4"), field=b"S", mapx=self.MAPX, terms=self.SUPERVIEW)
+        lens.import_lens(self.path("v.mp4"))
+        picture = photo(self.folder, "a.jpg")
+        self.assertEqual(lens.detect([picture]), {})  # photo non etiree
+        lens.remember(self.folder, {"field": "HyperView"}, ["a.jpg"])
+        self.assertEqual(lens.detect([picture]), {})
+        lens.remember(self.folder, {"field": "SuperView"}, ["a.jpg"])
+        self.assertEqual(lens.detect([picture])["a.jpg"][1], lens.LIBRARY)
+
+    def test_warp_of_any_camera_can_be_imported(self):
+        entry = {"width": 4000, "height": 3000, "x": [[1, 0, 1.1]], "y": [[0, 1, 1.0]], "camera_model": "Autre",
+                 "camera": self.brown()}
+        lens.import_lens(self.write(entry))
+        picture = photo(self.folder, "a.jpg", (4000, 3000), make="X", model="Autre")
+        self.assertEqual(lens.tags([picture])["a.jpg"][0]["key"], "camera:warp")
+        with self.assertRaises(ValueError):
+            lens.import_lens(self.write(dict(entry, x=[[1, 0]]), "bad.json"))
+
+    def test_incomplete_settings_give_no_model(self):
+        lens.import_lens(self.write({"m": self.brown(width=1920, height=1080, camera_model="HERO11 Black")}))
+        picture = photo(self.folder, "a.jpg")
+        gopro_video(self.path("v.mp4"), field=b"H", mapx=self.MAPX)  # sans MXCF
+        self.assertIsNone(lens.from_video(self.path("v.mp4")))
+        with self.assertRaises(ValueError):
+            lens.import_lens(self.path("v.mp4"))
+        lens.remember(self.folder, {"field": lens.video_warp(self.path("v.mp4"))}, ["a.jpg"])
+        self.assertEqual(lens.warped_pictures([picture]), {"a.jpg": "HyperView"})
+        self.assertEqual(lens.detect([picture]), {})  # pas de repli sur un modele importe
+
+    def test_wrong_model_written_by_an_earlier_version_is_dropped(self):
+        old = self.brown(width=1920, height=1080, source=lens.CAMERA_SOURCE, name="GoPro X, vidéo 1920x1080, champ SuperView")
+        lens.remember(self.folder, old, ["a.jpg"])
+        picture = photo(self.folder, "a.jpg")
+        self.assertEqual(lens.warped_pictures([picture]), {"a.jpg": "SuperView"})
+        self.assertEqual(lens.detect([picture]), {})
+        with self.assertRaises(ValueError):
+            lens.load_cameras(self.path(lens.FILE))
 
     def test_lenses_follow_the_copies_of_the_pictures(self):
         lens.remember(self.folder, self.brown(), ["a.jpg", "b.jpg"])

@@ -593,6 +593,23 @@ check("objectif : conserve pour la fois suivante", again.lens_choice.count() == 
 chooser.setCurrentIndex(2)  # un modele Lensfun 4:3 sur des photos carrees
 check("objectif : proportions differentes signalees", "ne convient pas" in lens_dlg.send_summary.text())
 again.close()
+chooser.setCurrentIndex(0)
+_names = [n for n in os.listdir(import_folder) if n.endswith(".jpg")]
+pano_lens.remember(import_folder, {"field": "SuperView"}, _names)
+lens_dlg.refresh_send_summary()
+check("objectif : SuperView, aucun modele et pas de demande d'import",
+      "étirées" in lens_dlg.send_summary.text() and "non reconnu" not in lens_dlg.send_summary.text(),
+      lens_dlg.send_summary.text())
+warp_folder = noise_folder("etire", 13)  # dossier neuf : un dossier deja envoye reprend son lot sans rien renvoyer
+pano_lens.remember(warp_folder, {"type": "polynomial", "width": _w, "height": _h, "x": [[1, 0, 1.21]],
+                                 "y": [[0, 1, 0.94]], "field": "SuperView",
+                                 "camera": {"projection_type": "perspective", "width": _w, "height": _h,
+                                            "focal": 0.9}},
+                   [n for n in os.listdir(warp_folder) if n.endswith(".jpg")])
+bodies[:] = []
+run("upload", dict(api, FOLDER=warp_folder, TITLE="warp", VISIBILITY=1))
+check("envoi : tag camera:warp sur une image etiree",
+      pano_lens.WARP_TAG.encode() in b"".join(bodies) and pano_lens.TAG.encode() not in b"".join(bodies))
 lens_dlg.close()
 
 # 9ter) relecture des objets du serveur, sans doublon

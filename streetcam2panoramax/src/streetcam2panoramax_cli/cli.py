@@ -131,7 +131,12 @@ def cmd_extract(args) -> int:
         index += len(written)
         all_items.extend(written)
         model_of_lens = lens.from_video(video)
-        lens.remember(args.output, model_of_lens, [os.path.basename(path) for _plan, path in written])
+        names = [os.path.basename(path) for _plan, path in written]
+        warp = lens.video_warp(video)
+        lens.remember(args.output, model_of_lens or ({"field": warp} if warp else None), names)
+        if warp:
+            _out("  Objectif : %s étire l'image, %s" % (warp, "le tag camera:warp sera joint à ces photos."
+                 if model_of_lens else "réglages incomplets : aucun modèle ne sera joint à ces photos."))
         if model_of_lens:
             _out("  - objectif : %s" % model_of_lens["name"])
     with open(os.path.join(args.output, "track.geojson"), "w", encoding="utf-8") as f:

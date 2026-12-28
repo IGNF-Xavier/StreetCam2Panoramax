@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 1.0.1 - 2026-12-28
+
+- Correction : en SuperView et HyperView, un `camera:distortion` faux était joint aux photos
+- Nouveau tag `camera:warp` pour les images étirées, quel que soit l'appareil : polynôme de l'étirement et modèle de
+  l'image non étirée. Lu dans les vidéos GoPro, ou importé
+
 ## 1.0.0 - 2026-12-28
 
 - Envoi : l'onglet indique l'objectif reconnu ; liste des objectifs en réserve (importés et Lensfun)
