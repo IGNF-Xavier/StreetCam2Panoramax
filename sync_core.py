@@ -15,7 +15,7 @@ if os.path.isdir(DST):
     shutil.rmtree(DST)
 os.makedirs(DST)
 for name in sorted(os.listdir(SRC)):
-    if name in EXCLUDE or not name.endswith(".py"):
+    if name in EXCLUDE or not name.endswith((".py", ".json")):
         continue
     shutil.copy2(os.path.join(SRC, name), os.path.join(DST, name))
     print("copie", name)

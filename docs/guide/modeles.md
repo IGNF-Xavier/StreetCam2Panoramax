@@ -10,10 +10,10 @@ l'extension. Elles apparaissent dans la boîte à outils, groupe **Chaînes comp
 | [`photos_gpx_vers_panoramax`](#photos-gpx) | des photos sans position et une trace | [télécharger][gpx] |
 | [`dossier_vers_panoramax`](#dossier) | des photos déjà géolocalisées | [télécharger][dossier] |
 
-[itineraire]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.8.0/itineraire_de_collecte.model3
-[video]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.8.0/video_vers_panoramax.model3
-[gpx]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.8.0/photos_gpx_vers_panoramax.model3
-[dossier]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.8.0/dossier_vers_panoramax.model3
+[itineraire]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.9.0/itineraire_de_collecte.model3
+[video]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.9.0/video_vers_panoramax.model3
+[gpx]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.9.0/photos_gpx_vers_panoramax.model3
+[dossier]: https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.9.0/dossier_vers_panoramax.model3
 
 !!! warning "Avant de lancer"
     Installez l'extension et connectez-vous à l'instance Panoramax : les modèles utilisent ses traitements et votre

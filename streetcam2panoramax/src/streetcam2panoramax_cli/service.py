@@ -116,9 +116,12 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
                   history: Optional[UploadHistory] = None, log: Log = lambda m: None,
                   progress: Callable[[int, int], None] = lambda d, t: None,
                   should_cancel: Callable[[], bool] = lambda: False,
-                  extra: Optional[Dict[str, list]] = None) -> str:
+                  extra: Optional[Dict[str, list]] = None,
+                  lens_file: Optional[str] = None) -> str:
     """Envoie `files`, reprend un envoi interrompu, termine le lot. Retourne l'id du lot."""
     history = history or UploadHistory()
+    if lens_file:
+        lens.load_cameras(lens_file)  # illisible : on s'arrete avant de creer le lot
     state_path = os.path.join(folder, STATE_FILE)
     old = os.path.join(folder, OLD_STATE_FILE)
     if os.path.exists(old) and not os.path.exists(state_path):
@@ -155,7 +158,7 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
     done = {x["file_name"] for x in client.list_files(us_id)}
     todo = [p for p in files if os.path.basename(p) not in done]
     log("%d déjà envoyées, %d à envoyer" % (len(done), len(todo)))
-    lens_tags = lens.tags(todo)
+    lens_tags = lens.tags(todo, lens_file)
     for i, path in enumerate(todo, 1):
         if should_cancel():
             raise Cancelled("Envoi interrompu : relancez pour reprendre.")

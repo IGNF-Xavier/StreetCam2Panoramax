@@ -1094,6 +1094,12 @@ class PanoramaxDialog(QWidget):
         self.weather.setToolTip("La position et la date des photos sont envoyées à Open-Meteo.com (gratuit, usage non "
                                 "commercial). Pour corriger, saisissez weather=... dans les tags de la séquence.")
         form.addRow("Météo :", self.weather)
+        self.lens_file = _file_widget(QgsFileWidget.StorageMode.GetFile, "Modèle d'objectif (cameras.json)",
+                                      "Caméras OpenSfM / OpenDroneMap (*.json)")
+        self.lens_file.lineEdit().setPlaceholderText("automatique")
+        self.lens_file.setToolTip("Facultatif : importer votre étalonnage, au format cameras.json d'OpenSfM / "
+                                  "OpenDroneMap. Sinon : réglages de la GoPro, à défaut Lensfun.")
+        form.addRow("Objectif :", self.lens_file)
         self.transport_mode.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
         lay.addLayout(form)
         lay.addWidget(_hint("Le flou des visages et des plaques est appliqué par le serveur. Un envoi interrompu "
@@ -1160,9 +1166,17 @@ class PanoramaxDialog(QWidget):
         others = [t for t in semantics if t["key"] != "transport"]
         if others:
             note += "\nTags de la séquence : %s" % tags.format_tags(others)
-        objective = lens.summary(files)
+        lens_file = self.lens_file.filePath().strip()
+        try:
+            objective = lens.summary(files, lens_file)
+        except ValueError as e:
+            self.warn(str(e))
+            return
         if objective:
             note += "\nObjectif : %s" % objective
+        elif lens_file:
+            self.warn("Aucune caméra du fichier ne correspond à ces photos (proportions ou modèle d'appareil).")
+            return
         if self.weather.isChecked():
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             try:
@@ -1192,7 +1206,7 @@ class PanoramaxDialog(QWidget):
 
         self.run_alg("upload", {"FOLDER": d, "INSTANCE": inst, "TITLE": title,
                                 "VISIBILITY": self.visibility.currentIndex(), "TRANSPORT": mode,
-                                "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked()}, "Envoi des images", done, load=False)
+                                "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked(), "LENS": lens_file}, "Envoi des images", done, load=False)
 
     # ------------------------------------------------------------------ envois --
     def _tab_uploads(self):

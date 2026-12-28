@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.9.0 - 2026-12-28
+
+- Objectif : importez votre modèle (`cameras.json` d'OpenSfM / OpenDroneMap) à l'envoi
+- Tous les modèles, et le tag `camera:distortion`, sont à ce format ; le fichier noté à l'extraction s'appelle
+  `cameras.json`
+
 ## 0.8.0 - 2026-12-28
 
 - Le modèle de distorsion de l'objectif part avec chaque photo (tag `camera:distortion`) : réglages écrits par

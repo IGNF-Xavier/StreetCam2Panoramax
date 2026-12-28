@@ -4,59 +4,97 @@ Une photo grand angle n'est pas l'image d'un sténopé : sans le modèle de l'ob
 photo peut être fausse de plusieurs degrés. StreetCam2Panoramax joint ce modèle à chaque photo envoyée dont
 l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images.
 
-Il n'y a rien à régler. La confirmation d'envoi indique l'objectif reconnu (ligne « Objectif »). Le traitement
-`upload`, les modèles et la ligne de commande l'envoient de la même façon.
+Sans rien régler, le modèle vient de la caméra ou de Lensfun. Vous pouvez aussi **importer le vôtre**. La
+confirmation d'envoi indique l'objectif retenu (ligne « Objectif »).
+
+## Un seul format : les caméras d'OpenSfM
+
+Tous les modèles (ceux de l'outil, les vôtres et ce qui est envoyé) sont au format JSON `cameras.json`
+d'[OpenSfM](https://opensfm.org/docs/geometry.html), aussi lu par
+[OpenDroneMap](https://docs.opendronemap.org/). C'est un format répandu, pas une norme officielle.
 
 ## D'où vient le modèle
 
+Dans cet ordre :
+
 | Source | Photos concernées |
 |---|---|
+| votre fichier `cameras.json` | les photos aux mêmes proportions (et du même appareil s'il contient plusieurs caméras) |
 | réglages écrits par la GoPro (HERO10 et suivantes) dans sa vidéo | images extraites de cette vidéo |
-| base [Lensfun](https://lensfun.github.io), à défaut | photos GoPro HD2, HERO4, HERO5, HERO10 et GitUp Git2, en 4:3 |
+| base [Lensfun](https://lensfun.github.io), livrée dans `lensfun_cameras.json` | photos GoPro HD2, HERO4, HERO5, HERO10 et GitUp Git2, en 4:3 |
 
-À l'extraction, le modèle est noté dans le fichier `lens.json` du dossier d'images : gardez-le avec les images. Il
-faut partir de la vidéo d'origine de la caméra, un logiciel de montage ne conserve pas ces réglages. Une photo dont
-l'objectif est inconnu part sans modèle.
+À l'extraction, la caméra est notée dans le fichier `cameras.json` du dossier d'images, avec la liste des images
+(champ `images`) : gardez-le avec elles. Il faut partir de la vidéo d'origine de la caméra, un logiciel de montage ne
+conserve pas ces réglages. Une photo dont l'objectif est inconnu part sans modèle. Un dossier extrait avec une
+version antérieure à 0.9.0 est à extraire à nouveau.
 
-Un dossier extrait avec une version antérieure à 0.8.0 n'a pas ce fichier : extrayez à nouveau la vidéo.
+## Importer un modèle
 
-## Ce qui est envoyé
+Si vous avez étalonné votre appareil (OpenDroneMap, OpenSfM, ou un autre outil dont vous reportez les valeurs) :
 
-Un tag `camera:distortion` sur chaque photo, au format `panoramax-lens` des modèles d'objectif de
-[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme). Exemple pour une HERO11 Black, champ Large :
+- dans le panneau, à l'étape **3. Envoi**, choisissez le fichier à la ligne « Objectif » (vide : automatique) ;
+- dans le traitement `upload`, paramètre « Modèle d'objectif » ;
+- en ligne de commande, `upload ... --lens cameras.json`.
 
 ```json
 {
-  "format": "panoramax-lens",
-  "version": 1,
-  "name": "GoPro HERO11 Black, vidéo 1920x1080, champ Large",
-  "match": {"camera_model": ["HERO11 Black"], "image_ratio": 1.7778},
-  "model": "angle_polynomial",
-  "coefficients": [0.0, 1.8151295, 0.1058947, -0.6546844, 0.3502334],
-  "radius_scale": 0.6314453,
-  "source": "Réglages écrits par la caméra dans sa vidéo"
+  "gopro hero11 black 5312 4648 brown": {
+    "projection_type": "brown",
+    "width": 5312,
+    "height": 4648,
+    "focal_x": 0.52,
+    "focal_y": 0.52,
+    "c_x": 0.0,
+    "c_y": 0.0,
+    "k1": -0.24,
+    "k2": 0.07,
+    "p1": 0.0,
+    "p2": 0.0,
+    "k3": -0.01
+  }
 }
 ```
 
-Le serveur conserve ce texte et le restitue avec la photo, il ne corrige pas l'image. Il devient public en même
-temps que la photo. Il ne contient ni position ni nom de fichier. Si vous saisissez vous-même un tag
-`camera:distortion`, c'est le vôtre qui est envoyé.
+(Les valeurs de cet exemple sont illustratives.)
 
-Les autres tags sont décrits dans [Ce qui est inscrit dans les tags](tags.md).
+| `projection_type` | Obligatoire | Facultatif |
+|---|---|---|
+| `perspective` | `focal` | `k1`, `k2` |
+| `fisheye` | `focal` | `k1`, `k2` |
+| `brown` | `focal_x`, `focal_y` | `c_x`, `c_y`, `k1`, `k2`, `p1`, `p2`, `k3` |
+| `fisheye_opencv` | `focal_x`, `focal_y` | `c_x`, `c_y`, `k1`, `k2`, `k3`, `k4` |
 
-## Lire le modèle
+`width` et `height` sont toujours requis. Les focales et le centre optique (`c_x`, `c_y`, compté depuis le milieu de
+l'image) sont exprimés en fraction du plus grand côté de l'image.
 
-Le tag se trouve dans `properties.semantics` de chaque photo renvoyée par l'API.
+## Ce qui est envoyé
 
-Avec le modèle `angle_polynomial`, l'angle entre l'axe de la caméra et la direction vue par un pixel vaut, en
-radians :
+Un tag `camera:distortion` sur chaque photo : la caméra au format ci-dessus, à la taille de la photo. Exemple pour
+une HERO11 Black, champ Large :
 
+```json
+{
+  "projection_type": "fisheye_opencv",
+  "width": 1920,
+  "height": 1080,
+  "focal_x": 0.49850033,
+  "focal_y": 0.49850033,
+  "c_x": 0.0,
+  "c_y": 0.0,
+  "k1": 0.03537151,
+  "k2": 0.05612266,
+  "k3": -0.05085111,
+  "k4": 0.01599675,
+  "make": "GoPro",
+  "camera_model": "HERO11 Black",
+  "source": "Réglages écrits par la caméra dans sa vidéo",
+  "name": "GoPro HERO11 Black, vidéo 1920x1080, champ Large"
+}
 ```
-angle = c0 + c1·x + c2·x² + c3·x³ + ...      x = radius_scale · r / demi-diagonale
-```
 
-`r` est la distance du pixel au centre de l'image, dans la même unité que la demi-diagonale, et les `c` sont les
-`coefficients`.
+Le serveur conserve ce texte et le restitue avec la photo (`properties.semantics`), il ne corrige pas l'image. Il
+devient public en même temps que la photo. Si vous saisissez vous-même un tag `camera:distortion`, c'est le vôtre qui
+est envoyé. Les autres tags sont décrits dans [Ce qui est inscrit dans les tags](tags.md).
 
 ## Saisie photogrammétrique avec d'autres outils
 
@@ -65,39 +103,18 @@ position et le cap sont connus, on obtient sa position par intersection : c'est 
 photogrammétrique. [qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme) permet de saisir des objets
 depuis les photos Panoramax, et le tag est lisible par tout autre outil capable d'interroger l'API.
 
-La plupart des logiciels de photogrammétrie et de vision (OpenCV, COLMAP...) n'attendent pas un polynôme d'angle mais
-leur propre modèle. La conversion vers le modèle *fisheye* d'OpenCV (`OPENCV_FISHEYE` dans COLMAP) se fait par
-ajustement. Pour l'exemple ci-dessus, avec des images de 1920x1080 :
+Le modèle `fisheye_opencv` est celui d'[OpenCV](https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html),
+repris par COLMAP (`OPENCV_FISHEYE`). Pour passer aux pixels, multipliez par le plus grand côté de l'image :
 
 ```python
-import math
-import numpy as np
-
-lens = {"coefficients": [0.0, 1.8151295, 0.1058947, -0.6546844, 0.3502334], "radius_scale": 0.6314453}
-width, height = 1920, 1080
-
-half_diagonal = math.hypot(width, height) / 2
-r = np.linspace(1, half_diagonal, 500)                       # distance au centre, en pixels
-x = lens["radius_scale"] * r / half_diagonal
-angle = sum(c * x ** i for i, c in enumerate(lens["coefficients"]))
-# modele fisheye d'OpenCV : r = f * angle * (1 + k1 angle^2 + ... + k4 angle^8)
-terms = np.column_stack([angle ** p for p in (1, 3, 5, 7, 9)])
-solution = np.linalg.lstsq(terms, r, rcond=None)[0]
-f, k = solution[0], solution[1:] / solution[0]
-print("fx = fy = %.2f, cx = %.1f, cy = %.1f" % (f, width / 2, height / 2))
-print("k1..k4 =", ", ".join("%.6f" % v for v in k))
-print("ecart maximal : %.3f pixel" % np.abs(terms @ solution - r).max())
+size = max(camera["width"], camera["height"])
+fx, fy = camera["focal_x"] * size, camera["focal_y"] * size
+cx = camera["width"] / 2 + camera["c_x"] * size
+cy = camera["height"] / 2 + camera["c_y"] * size
+k = [camera[n] for n in ("k1", "k2", "k3", "k4")]
 ```
 
-Résultat :
-
-```
-fx = fy = 957.12, cx = 960.0, cy = 540.0
-k1..k4 = 0.035305, 0.056374, -0.051197, 0.016152
-ecart maximal : 0.149 pixel
-```
-
-L'écart indiqué est celui entre les deux écritures du modèle, pas la précision sur le terrain. Celle-ci dépend aussi :
+La précision sur le terrain dépend :
 
 - du modèle lui-même, fourni par le constructeur et non issu d'un étalonnage de votre appareil (le centre optique est
   supposé au milieu de l'image) ;
@@ -108,7 +125,8 @@ Pour des mesures métriques, il faut un étalonnage et un positionnement adapté
 
 ## Lensfun
 
-Les coefficients de secours viennent de la base [Lensfun](https://github.com/lensfun/lensfun)
+Les modèles de secours sont tirés de la base [Lensfun](https://github.com/lensfun/lensfun)
 (`data/db/actioncams.xml`), diffusée sous licence
-[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr). Ils sont convertis en polynôme d'angle, et
-chaque modèle envoyé cite Lensfun dans son champ `source`. Ce sont des modèles approximatifs, surtout dans les coins.
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr). Ils sont convertis au modèle
+`fisheye_opencv` ; le fichier `lensfun_cameras.json` est diffusé sous la même licence et chaque modèle cite Lensfun
+dans son champ `source`. Ce sont des modèles approximatifs, surtout dans les coins.

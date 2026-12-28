@@ -555,10 +555,23 @@ from streetcam2panoramax.core import lens as pano_lens  # noqa: E402
 
 lens_folder = noise_folder("objectif", 9)
 names = [n for n in os.listdir(lens_folder) if n.endswith(".jpg")]
-pano_lens.remember(lens_folder, {"format": "panoramax-lens", "name": "essai", "match": {}}, names)
+pano_lens.remember(lens_folder, {"projection_type": "brown", "width": 256, "height": 256, "focal_x": 0.8,
+                                 "focal_y": 0.8, "make": "essai"}, names)
 bodies[:] = []
 run("upload", dict(api, FOLDER=lens_folder, TITLE="objectif", VISIBILITY=1))
 check("envoi : modele de l'objectif sur les photos", pano_lens.TAG.encode() in b"".join(bodies))
+from PIL import Image as _Image  # noqa: E402
+import json as _json  # noqa: E402
+
+with _Image.open(os.path.join(lens_folder, names[0])) as _im:
+    _w, _h = _im.size
+imported = os.path.join(lens_folder, "import.json")
+with open(imported, "w", encoding="utf-8") as _f:
+    _json.dump({"m": {"projection_type": "perspective", "width": _w, "height": _h, "focal": 0.9, "k1": -0.123}}, _f)
+import_folder = noise_folder("import", 11)
+bodies[:] = []
+run("upload", dict(api, FOLDER=import_folder, TITLE="import", VISIBILITY=1, LENS=imported))
+check("envoi : modele d'objectif importe", b"-0.123" in b"".join(bodies))
 
 # 9ter) relecture des objets du serveur, sans doublon
 us3 = r["UPLOAD_SET"]

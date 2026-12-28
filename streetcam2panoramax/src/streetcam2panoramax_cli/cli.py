@@ -286,6 +286,7 @@ def cmd_upload(args) -> int:
     try:
         us_id = service.upload_folder(
             client, folder, files, title, visibility=args.visibility, semantics=semantics, history=UploadHistory(),
+            lens_file=args.lens,
             log=_out, progress=lambda i, n: _out("  %d / %d" % (i, n)) if i % 10 == 0 or i == n else None)
         _out("Envoi termine. Traitement par le serveur...")
         if args.wait:
@@ -543,6 +544,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--transport", choices=tags.TRANSPORTS, help="mode de déplacement (tag transport)")
     s.add_argument("--wait", action="store_true", help="attendre la fin du traitement serveur")
     s.add_argument("--yes", action="store_true", help="ne pas demander de confirmation")
+    s.add_argument("--lens", metavar="cameras.json", help="modèle d'objectif (format OpenSfM / OpenDroneMap)")
     s.set_defaults(func=cmd_upload)
 
     s = sub.add_parser("status", help="état d'un lot envoyé")

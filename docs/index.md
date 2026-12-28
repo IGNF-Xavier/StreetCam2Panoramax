@@ -18,7 +18,7 @@
 photographiées.
 
 **Exploiter les images** : chaque photo part avec le [modèle de distorsion de l'objectif](guide/objectif.md) quand
-il est connu, lu dans la vidéo de la GoPro ou tiré de Lensfun.
+il est connu : importé par vous (format OpenSfM / OpenDroneMap), lu dans la vidéo de la GoPro ou tiré de Lensfun.
 
 ## Le parcours
 

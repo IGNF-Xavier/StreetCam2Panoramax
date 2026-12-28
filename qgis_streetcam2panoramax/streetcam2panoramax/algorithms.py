@@ -672,6 +672,9 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             "TAGS", "Autres tags de la séquence (clé=valeur, séparés par ;)", multiLine=True, optional=True))
         self.addParameter(QgsProcessingParameterBoolean(
             "WEATHER", "Ajouter la météo (position et date envoyées à Open-Meteo.com)", False))
+        self.addParameter(QgsProcessingParameterFile(
+            "LENS", "Modèle d'objectif (cameras.json OpenSfM / OpenDroneMap ; vide : automatique)",
+            optional=True, fileFilter="JSON (*.json)"))
         self.addOutput(QgsProcessingOutputString("UPLOAD_SET", "Identifiant du lot"))
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -700,8 +703,12 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             feedback.pushInfo("Météo : %s." % (weather.summary or "aucune donnée"))
             if weather.missing:
                 feedback.pushWarning("%d photo(s) sans météo (position ou heure absente)." % weather.missing)
-        feedback.pushInfo("Objectif : %s." % (lens.summary(service.jpeg_files(folder)) or
-                                              "inconnu, envoi sans modèle de distorsion"))
+        lens_file = self.parameterAsString(parameters, "LENS", context).strip() or None
+        try:
+            objective = lens.summary(service.jpeg_files(folder), lens_file)
+        except ValueError as e:
+            raise QgsProcessingException(str(e))
+        feedback.pushInfo("Objectif : %s." % (objective or "inconnu, envoi sans modèle de distorsion"))
         feedback.pushInfo("Tags de la séquence : %s ; photos taguées : %d ; cadres : %d."
                           % (pano_tags.format_tags(semantics) or "aucun", n_tagged, n_boxes))
         feedback.pushInfo("Instance : %s ; licence : %s ; visibilité : %s ; %d images."
@@ -710,7 +717,8 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             us_id = service.upload_folder(
                 client, folder, files, title, visibility=vis, semantics=semantics, history=self.history(),
                 log=feedback.pushInfo,
-                progress=lambda d, n: feedback.setProgress(100.0 * d / n if n else 0), should_cancel=feedback.isCanceled, extra=extra)
+                progress=lambda d, n: feedback.setProgress(100.0 * d / n if n else 0), should_cancel=feedback.isCanceled, extra=extra,
+                lens_file=lens_file)
         except service.Cancelled as e:
             raise QgsProcessingException(str(e))
         except ApiError as e:

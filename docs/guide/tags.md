@@ -10,7 +10,7 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 | `source[weather=…]` | `Open-Meteo.com` | comme `weather` | avec `weather` ; indique son origine |
 | `temperature` | degrés Celsius, nombre entier (`7`) | la séquence ou chaque photo | avec « Ajouter la météo » |
 | `precipitation` | millimètres dans l'heure (`0`, `1.2`) | la séquence ou chaque photo | avec « Ajouter la météo » |
-| `camera:distortion` | [modèle de l'objectif](objectif.md) en JSON | chaque photo | dès que l'objectif est connu |
+| `camera:distortion` | [modèle de l'objectif](objectif.md), JSON au format des caméras d'OpenSfM | chaque photo | dès que l'objectif est connu |
 | `osm\|clé` | valeur OpenStreetMap, par exemple `osm\|amenity=bench` | une photo ou un cadre dans la photo | pour les objets que vous saisissez |
 | vos tags | toute saisie `clé=valeur` | la séquence, une photo ou un cadre | quand vous les saisissez |
 
@@ -31,7 +31,7 @@ séquence   transport=bike
            source[weather=clouds]=Open-Meteo.com
            temperature=7
            precipitation=0
-photo      camera:distortion={"format":"panoramax-lens", ... }
+photo      camera:distortion={"projection_type":"fisheye_opencv", ... }
 cadre      osm|amenity=bench
 ```
 

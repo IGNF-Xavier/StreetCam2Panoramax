@@ -45,12 +45,27 @@ class LensTest(unittest.TestCase):
     def path(self, name):
         return os.path.join(self.folder, name)
 
-    def test_video_settings(self):
+    def write(self, data, name="mine.json"):
+        with open(self.path(name), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        return self.path(name)
+
+    def brown(self, **more):
+        return dict({"projection_type": "brown", "width": 4000, "height": 3000, "focal_x": 0.8, "focal_y": 0.8,
+                     "k1": -0.1}, **more)
+
+    def test_video_settings_give_the_same_angles(self):
         gopro_video(self.path("v.mp4"))
-        model = lens.from_video(self.path("v.mp4"))
-        self.assertEqual(model["match"], {"camera_model": ["HERO11 Black"], "image_ratio": 1.7778})
-        self.assertEqual(len(model["coefficients"]), 5)
-        self.assertNotIn("v.mp4", json.dumps(model))
+        camera = lens.from_video(self.path("v.mp4"))
+        self.assertEqual((camera["projection_type"], camera["camera_model"]), ("fisheye_opencv", "HERO11 Black"))
+        self.assertNotIn("v.mp4", json.dumps(camera))
+        half = math.hypot(1920, 1080) / 2
+        for part in (0.25, 0.6, 1.0):
+            x = 0.6314 * part
+            angle = sum(c * x ** i for i, c in enumerate((0.0, 1.815, 0.106, -0.655, 0.35)))
+            a2 = angle * angle
+            distorted = angle * (1 + a2 * (camera["k1"] + a2 * (camera["k2"] + a2 * (camera["k3"] + a2 * camera["k4"]))))
+            self.assertAlmostEqual(camera["focal_x"] * 1920 * distorted, half * part, delta=0.5)
 
     def test_video_without_lens(self):
         with open(self.path("v.mp4"), "wb") as f:
@@ -62,37 +77,46 @@ class LensTest(unittest.TestCase):
         a, b = photo(self.folder, "a.jpg"), photo(self.folder, "b.jpg")
         lens.remember(self.folder, lens.from_video(self.path("v.mp4")), ["a.jpg"])
         tags = lens.tags([a, b])
-        self.assertEqual(list(tags), ["a.jpg"])  # 16:9 sans reglages : pas de modele Lensfun
-        self.assertEqual(tags["a.jpg"][0]["key"], lens.TAG)
+        self.assertEqual(list(tags), ["a.jpg"])
+        value = json.loads(tags["a.jpg"][0]["value"])
+        self.assertNotIn("images", value)
         self.assertLessEqual(len(tags["a.jpg"][0]["value"]), 2048)
         self.assertIn("(1 photos sur 2)", lens.summary([a, b]))
 
+    def test_a_cameras_file_of_the_user_is_not_touched(self):
+        self.write({"leur": self.brown()}, lens.FILE)
+        lens.remember(self.folder, None, ["a.jpg"])
+        self.assertIn("leur", lens.load_cameras(self.path(lens.FILE)))
+
     def test_new_extraction_without_lens_forgets_the_old_one(self):
-        lens.remember(self.folder, {"name": "x"}, ["a.jpg"])
+        gopro_video(self.path("v.mp4"))
+        lens.remember(self.folder, lens.from_video(self.path("v.mp4")), ["a.jpg"])
         lens.remember(self.folder, None, ["a.jpg"])
         self.assertFalse(os.path.exists(self.path(lens.FILE)))
 
-    def test_lensfun_only_at_the_calibrated_ratio(self):
-        model = lens.from_lensfun("GoPro", "HERO10 Black", 4000, 3000)
-        self.assertIn("CC BY-SA 3.0", model["source"])
-        self.assertIsNone(lens.from_lensfun("GoPro", "HERO10 Black", 1920, 1080))
-        self.assertIsNone(lens.from_lensfun("Canon", "EOS", 4000, 3000))
+    def test_imported_file_wins(self):
+        picture = photo(self.folder, "a.jpg", size=(1600, 1200))
+        value = json.loads(lens.tags([picture], self.write({"ma camera": self.brown()}))["a.jpg"][0]["value"])
+        self.assertEqual((value["projection_type"], value["width"], value["k1"]), ("brown", 1600, -0.1))
 
-    def test_lensfun_conversion(self):
-        # au milieu du grand cote court (u = 1), Hugin laisse le rayon inchange : angle = atan(h / f)
-        model = lens.from_lensfun("GoPro", "HERO10 Black", 4000, 3000)
-        x = 1 / math.hypot(4 / 3, 1)
-        angle = sum(c * x ** i for i, c in enumerate(model["coefficients"]))
-        half_side = math.hypot(36, 24) / 5.5 / math.hypot(4 / 3, 1) / 2
-        self.assertAlmostEqual(angle, math.atan(half_side / 2.7), delta=0.01)  # ajustement : 0,6 degre au pire
+    def test_imported_file_with_several_cameras_needs_the_model(self):
+        picture = photo(self.folder, "a.jpg", size=(1600, 1200))
+        path = self.write({"v2 gopro hero11 black 4000 3000 brown": self.brown(k1=-0.2), "autre": self.brown()})
+        self.assertIn('"k1":-0.2', lens.tags([picture], path)["a.jpg"][0]["value"])
 
-    def test_every_lensfun_entry_gives_a_growing_angle(self):
-        for (make, name), entry in lens.LENSFUN.items():
-            size = (4000, 3000)
-            model = lens.from_lensfun(make, name, *size)
-            self.assertIsNotNone(model, name)
-            values = [sum(c * (i / 50) ** p for p, c in enumerate(model["coefficients"])) for i in range(51)]
-            self.assertEqual(values, sorted(values), name)
+    def test_imported_file_must_be_usable(self):
+        for data in ({"x": {"projection_type": "dual", "width": 4, "height": 3, "focal": 1}},
+                     {"x": {"projection_type": "brown", "width": 4, "height": 3}}, []):
+            with self.assertRaises(ValueError):
+                lens.load_cameras(self.write(data))
+
+    def test_bundled_lensfun_cameras(self):
+        cameras = lens.load_cameras(lens.BUNDLED)
+        self.assertEqual(len(cameras), 6)
+        self.assertTrue(all("CC BY-SA 3.0" in c["source"] for c in cameras.values()))
+        self.assertIsNotNone(lens.pick(cameras, "HERO10 Black", 4000, 3000))
+        self.assertIsNone(lens.pick(cameras, "HERO10 Black", 1920, 1080))
+        self.assertIsNone(lens.pick(cameras, "EOS", 4000, 3000))
 
 
 if __name__ == "__main__":
