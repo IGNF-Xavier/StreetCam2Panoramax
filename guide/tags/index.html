@@ -1349,6 +1349,12 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 <td>dès que l'objectif est connu</td>
 </tr>
 <tr>
+<td><code>camera:warp</code></td>
+<td><a href="../objectif/#images-étirées--le-tag-camerawarp">étirement et modèle de l'objectif</a>, JSON</td>
+<td>chaque photo</td>
+<td>à la place de <code>camera:distortion</code>, pour une image étirée (SuperView, HyperView)</td>
+</tr>
+<tr>
 <td><code>osm\|clé</code></td>
 <td>valeur OpenStreetMap, par exemple <code>osm\|amenity=bench</code></td>
 <td>une photo ou un cadre dans la photo</td>
@@ -1362,7 +1368,7 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 </tr>
 </tbody>
 </table>
-<p><code>weather=snow</code>, <code>temperature</code>, <code>precipitation</code> et <code>camera:distortion</code> ne figurent pas parmi les valeurs habituelles
+<p><code>weather=snow</code>, <code>temperature</code>, <code>precipitation</code>, <code>camera:distortion</code> et <code>camera:warp</code> ne figurent pas parmi les valeurs habituelles
 de Panoramax : ils sont propres à cet outil.</p>
 <h2 id="ce-que-vous-saisissez-lemporte">Ce que vous saisissez l'emporte<a class="headerlink" href="#ce-que-vous-saisissez-lemporte" title="Permanent link">&para;</a></h2>
 <p>Un tag que vous saisissez remplace celui que l'outil aurait ajouté avec la même clé.</p>

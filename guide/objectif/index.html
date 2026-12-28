@@ -838,6 +838,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#images-étirées--le-tag-camerawarp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images étirées : le tag camera:warp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#un-seul-format--les-caméras-dopensfm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1275,6 +1286,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#images-étirées--le-tag-camerawarp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Images étirées : le tag camera:warp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#un-seul-format--les-caméras-dopensfm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1382,6 +1404,41 @@ l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images
 </ul>
 <p>Si des photos restent sans objectif connu au moment d'envoyer, l'outil propose d'en importer un, ou de les envoyer sans
 modèle.</p>
+<h2 id="images-étirées--le-tag-camerawarp">Images étirées : le tag <code>camera:warp</code><a class="headerlink" href="#images-étirées--le-tag-camerawarp" title="Permanent link">&para;</a></h2>
+<p>SuperView et HyperView étirent l'image, différemment en largeur et en hauteur. Aucun modèle d'objectif standard ne le
+décrit. Ces photos ne portent donc <strong>pas</strong> de <code>camera:distortion</code>, mais un tag <code>camera:warp</code> : un polynôme qui défait
+l'étirement, suivi du modèle standard de l'image non étirée. Le format ne dépend pas de l'appareil.</p>
+<p>Exemple pour une GoPro en SuperView (les valeurs de la caméra interne sont illustratives) :</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"polynomial"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"width"</span><span class="p">:</span><span class="w"> </span><span class="mi">1920</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"height"</span><span class="p">:</span><span class="w"> </span><span class="mi">1080</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.2100393</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">-1.2758402</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.7751845</span><span class="p">]],</span>
+<span class="w">  </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.9364505</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mf">0.4465308</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7683315</span><span class="p">],</span>
+<span class="w">        </span><span class="p">[</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.3574087</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mf">1.1584653</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3529348</span><span class="p">]],</span>
+<span class="w">  </span><span class="nt">"camera"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"projection_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fisheye_opencv"</span><span class="p">,</span><span class="w"> </span><span class="nt">"width"</span><span class="p">:</span><span class="w"> </span><span class="mi">1440</span><span class="p">,</span><span class="w"> </span><span class="nt">"height"</span><span class="p">:</span><span class="w"> </span><span class="mi">1080</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"focal_x"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6</span><span class="p">,</span><span class="w"> </span><span class="nt">"focal_y"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6</span><span class="p">,</span><span class="w"> </span><span class="nt">"c_x"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"c_y"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"k1"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.03</span><span class="p">,</span><span class="w"> </span><span class="nt">"k2"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="nt">"k3"</span><span class="p">:</span><span class="w"> </span><span class="mf">-0.05</span><span class="p">,</span><span class="w"> </span><span class="nt">"k4"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.01</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"make"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GoPro"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"camera_model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"HERO11 Black"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SuperView"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Chaque terme de <code>x</code> et <code>y</code> est <code>[i, j, c]</code>, pour <code>c·xⁱ·yʲ</code>. Pour un pixel <code>(u, v)</code> compté depuis le coin haut gauche :</p>
+<div class="highlight"><pre><span></span><code><span class="n">x</span> <span class="o">=</span> <span class="n">u</span> <span class="o">/</span> <span class="n">warp</span><span class="p">[</span><span class="s2">"width"</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.5</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">v</span> <span class="o">/</span> <span class="n">warp</span><span class="p">[</span><span class="s2">"height"</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.5</span>
+<span class="n">x2</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="o">*</span> <span class="n">x</span><span class="o">**</span><span class="n">i</span> <span class="o">*</span> <span class="n">y</span><span class="o">**</span><span class="n">j</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">warp</span><span class="p">[</span><span class="s2">"x"</span><span class="p">])</span>
+<span class="n">y2</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="o">*</span> <span class="n">x</span><span class="o">**</span><span class="n">i</span> <span class="o">*</span> <span class="n">y</span><span class="o">**</span><span class="n">j</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">warp</span><span class="p">[</span><span class="s2">"y"</span><span class="p">])</span>
+<span class="n">camera</span> <span class="o">=</span> <span class="n">warp</span><span class="p">[</span><span class="s2">"camera"</span><span class="p">]</span>
+<span class="n">u2</span> <span class="o">=</span> <span class="p">(</span><span class="n">x2</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"width"</span><span class="p">]</span>     <span class="c1"># pixel de l'image non étirée</span>
+<span class="n">v2</span> <span class="o">=</span> <span class="p">(</span><span class="n">y2</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"height"</span><span class="p">]</span>    <span class="c1"># à corriger ensuite avec le modèle de `camera`</span>
+</code></pre></div>
+<p>Pour une GoPro, l'extraction lit ces polynômes dans la vidéo et les note dans <code>warp.json</code>, à côté des images. Pour un
+autre appareil, écrivez un fichier JSON de cette forme (<code>width</code>, <code>height</code>, <code>x</code>, <code>y</code>, <code>camera</code>) et importez-le à
+l'étape <strong>3. Envoi</strong>.</p>
+<p>Les versions 0.8.0 à 1.0.0 joignaient un <code>camera:distortion</code> faux en SuperView et HyperView : les photos déjà envoyées
+le gardent. Un dossier extrait avec ces versions part sans modèle ; extrayez-le à nouveau, ou importez la vidéo.</p>
 <h2 id="un-seul-format--les-caméras-dopensfm">Un seul format : les caméras d'OpenSfM<a class="headerlink" href="#un-seul-format--les-caméras-dopensfm" title="Permanent link">&para;</a></h2>
 <p>Tous les modèles (ceux de l'outil, les vôtres et ce qui est envoyé) sont au format JSON <code>cameras.json</code>
 d'<a href="https://opensfm.org/docs/geometry.html">OpenSfM</a>, aussi lu par
