@@ -827,6 +827,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#un-seul-format--les-caméras-dopensfm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un seul format : les caméras d'OpenSfM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#doù-vient-le-modèle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -838,10 +849,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ce-qui-est-envoyé" class="md-nav__link">
+  <a href="#importer-un-modèle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ce qui est envoyé
+        Importer un modèle
       
     </span>
   </a>
@@ -849,10 +860,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#lire-le-modèle" class="md-nav__link">
+  <a href="#ce-qui-est-envoyé" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Lire le modèle
+        Ce qui est envoyé
       
     </span>
   </a>
@@ -1242,6 +1253,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#un-seul-format--les-caméras-dopensfm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Un seul format : les caméras d'OpenSfM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#doù-vient-le-modèle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1253,10 +1275,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ce-qui-est-envoyé" class="md-nav__link">
+  <a href="#importer-un-modèle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ce qui est envoyé
+        Importer un modèle
       
     </span>
   </a>
@@ -1264,10 +1286,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#lire-le-modèle" class="md-nav__link">
+  <a href="#ce-qui-est-envoyé" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Lire le modèle
+        Ce qui est envoyé
       
     </span>
   </a>
@@ -1325,9 +1347,14 @@
 <p>Une photo grand angle n'est pas l'image d'un sténopé : sans le modèle de l'objectif, une direction visée sur la
 photo peut être fausse de plusieurs degrés. StreetCam2Panoramax joint ce modèle à chaque photo envoyée dont
 l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images.</p>
-<p>Il n'y a rien à régler. La confirmation d'envoi indique l'objectif reconnu (ligne « Objectif »). Le traitement
-<code>upload</code>, les modèles et la ligne de commande l'envoient de la même façon.</p>
+<p>Sans rien régler, le modèle vient de la caméra ou de Lensfun. Vous pouvez aussi <strong>importer le vôtre</strong>. La
+confirmation d'envoi indique l'objectif retenu (ligne « Objectif »).</p>
+<h2 id="un-seul-format--les-caméras-dopensfm">Un seul format : les caméras d'OpenSfM<a class="headerlink" href="#un-seul-format--les-caméras-dopensfm" title="Permanent link">&para;</a></h2>
+<p>Tous les modèles (ceux de l'outil, les vôtres et ce qui est envoyé) sont au format JSON <code>cameras.json</code>
+d'<a href="https://opensfm.org/docs/geometry.html">OpenSfM</a>, aussi lu par
+<a href="https://docs.opendronemap.org/">OpenDroneMap</a>. C'est un format répandu, pas une norme officielle.</p>
 <h2 id="doù-vient-le-modèle">D'où vient le modèle<a class="headerlink" href="#doù-vient-le-modèle" title="Permanent link">&para;</a></h2>
+<p>Dans cet ordre :</p>
 <table>
 <thead>
 <tr>
@@ -1337,77 +1364,119 @@ l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images
 </thead>
 <tbody>
 <tr>
+<td>votre fichier <code>cameras.json</code></td>
+<td>les photos aux mêmes proportions (et du même appareil s'il contient plusieurs caméras)</td>
+</tr>
+<tr>
 <td>réglages écrits par la GoPro (HERO10 et suivantes) dans sa vidéo</td>
 <td>images extraites de cette vidéo</td>
 </tr>
 <tr>
-<td>base <a href="https://lensfun.github.io">Lensfun</a>, à défaut</td>
+<td>base <a href="https://lensfun.github.io">Lensfun</a>, livrée dans <code>lensfun_cameras.json</code></td>
 <td>photos GoPro HD2, HERO4, HERO5, HERO10 et GitUp Git2, en 4:3</td>
 </tr>
 </tbody>
 </table>
-<p>À l'extraction, le modèle est noté dans le fichier <code>lens.json</code> du dossier d'images : gardez-le avec les images. Il
-faut partir de la vidéo d'origine de la caméra, un logiciel de montage ne conserve pas ces réglages. Une photo dont
-l'objectif est inconnu part sans modèle.</p>
-<p>Un dossier extrait avec une version antérieure à 0.8.0 n'a pas ce fichier : extrayez à nouveau la vidéo.</p>
-<h2 id="ce-qui-est-envoyé">Ce qui est envoyé<a class="headerlink" href="#ce-qui-est-envoyé" title="Permanent link">&para;</a></h2>
-<p>Un tag <code>camera:distortion</code> sur chaque photo, au format <code>panoramax-lens</code> des modèles d'objectif de
-<a href="https://github.com/IGNF-Xavier/qgis_panoramax#readme">qgis_panoramax</a>. Exemple pour une HERO11 Black, champ Large :</p>
+<p>À l'extraction, la caméra est notée dans le fichier <code>cameras.json</code> du dossier d'images, avec la liste des images
+(champ <code>images</code>) : gardez-le avec elles. Il faut partir de la vidéo d'origine de la caméra, un logiciel de montage ne
+conserve pas ces réglages. Une photo dont l'objectif est inconnu part sans modèle. Un dossier extrait avec une
+version antérieure à 0.9.0 est à extraire à nouveau.</p>
+<h2 id="importer-un-modèle">Importer un modèle<a class="headerlink" href="#importer-un-modèle" title="Permanent link">&para;</a></h2>
+<p>Si vous avez étalonné votre appareil (OpenDroneMap, OpenSfM, ou un autre outil dont vous reportez les valeurs) :</p>
+<ul>
+<li>dans le panneau, à l'étape <strong>3. Envoi</strong>, choisissez le fichier à la ligne « Objectif » (vide : automatique) ;</li>
+<li>dans le traitement <code>upload</code>, paramètre « Modèle d'objectif » ;</li>
+<li>en ligne de commande, <code>upload ... --lens cameras.json</code>.</li>
+</ul>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"panoramax-lens"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GoPro HERO11 Black, vidéo 1920x1080, champ Large"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"match"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"camera_model"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"HERO11 Black"</span><span class="p">],</span><span class="w"> </span><span class="nt">"image_ratio"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.7778</span><span class="p">},</span>
-<span class="w">  </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"angle_polynomial"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"coefficients"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.8151295</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1058947</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.6546844</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3502334</span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"radius_scale"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6314453</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Réglages écrits par la caméra dans sa vidéo"</span>
+<span class="w">  </span><span class="nt">"gopro hero11 black 5312 4648 brown"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"projection_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"brown"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"width"</span><span class="p">:</span><span class="w"> </span><span class="mi">5312</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"height"</span><span class="p">:</span><span class="w"> </span><span class="mi">4648</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"focal_x"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.52</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"focal_y"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.52</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"c_x"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"c_y"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"k1"</span><span class="p">:</span><span class="w"> </span><span class="mf">-0.24</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"k2"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.07</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"p1"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"p2"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"k3"</span><span class="p">:</span><span class="w"> </span><span class="mf">-0.01</span>
+<span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Le serveur conserve ce texte et le restitue avec la photo, il ne corrige pas l'image. Il devient public en même
-temps que la photo. Il ne contient ni position ni nom de fichier. Si vous saisissez vous-même un tag
-<code>camera:distortion</code>, c'est le vôtre qui est envoyé.</p>
-<p>Les autres tags sont décrits dans <a href="../tags/">Ce qui est inscrit dans les tags</a>.</p>
-<h2 id="lire-le-modèle">Lire le modèle<a class="headerlink" href="#lire-le-modèle" title="Permanent link">&para;</a></h2>
-<p>Le tag se trouve dans <code>properties.semantics</code> de chaque photo renvoyée par l'API.</p>
-<p>Avec le modèle <code>angle_polynomial</code>, l'angle entre l'axe de la caméra et la direction vue par un pixel vaut, en
-radians :</p>
-<div class="highlight"><pre><span></span><code>angle = c0 + c1·x + c2·x² + c3·x³ + ...      x = radius_scale · r / demi-diagonale
+<p>(Les valeurs de cet exemple sont illustratives.)</p>
+<table>
+<thead>
+<tr>
+<th><code>projection_type</code></th>
+<th>Obligatoire</th>
+<th>Facultatif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>perspective</code></td>
+<td><code>focal</code></td>
+<td><code>k1</code>, <code>k2</code></td>
+</tr>
+<tr>
+<td><code>fisheye</code></td>
+<td><code>focal</code></td>
+<td><code>k1</code>, <code>k2</code></td>
+</tr>
+<tr>
+<td><code>brown</code></td>
+<td><code>focal_x</code>, <code>focal_y</code></td>
+<td><code>c_x</code>, <code>c_y</code>, <code>k1</code>, <code>k2</code>, <code>p1</code>, <code>p2</code>, <code>k3</code></td>
+</tr>
+<tr>
+<td><code>fisheye_opencv</code></td>
+<td><code>focal_x</code>, <code>focal_y</code></td>
+<td><code>c_x</code>, <code>c_y</code>, <code>k1</code>, <code>k2</code>, <code>k3</code>, <code>k4</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>width</code> et <code>height</code> sont toujours requis. Les focales et le centre optique (<code>c_x</code>, <code>c_y</code>, compté depuis le milieu de
+l'image) sont exprimés en fraction du plus grand côté de l'image.</p>
+<h2 id="ce-qui-est-envoyé">Ce qui est envoyé<a class="headerlink" href="#ce-qui-est-envoyé" title="Permanent link">&para;</a></h2>
+<p>Un tag <code>camera:distortion</code> sur chaque photo : la caméra au format ci-dessus, à la taille de la photo. Exemple pour
+une HERO11 Black, champ Large :</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"projection_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fisheye_opencv"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"width"</span><span class="p">:</span><span class="w"> </span><span class="mi">1920</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"height"</span><span class="p">:</span><span class="w"> </span><span class="mi">1080</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"focal_x"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.49850033</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"focal_y"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.49850033</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"c_x"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"c_y"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"k1"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.03537151</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"k2"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.05612266</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"k3"</span><span class="p">:</span><span class="w"> </span><span class="mf">-0.05085111</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"k4"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.01599675</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"make"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GoPro"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"camera_model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"HERO11 Black"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Réglages écrits par la caméra dans sa vidéo"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GoPro HERO11 Black, vidéo 1920x1080, champ Large"</span>
+<span class="p">}</span>
 </code></pre></div>
-<p><code>r</code> est la distance du pixel au centre de l'image, dans la même unité que la demi-diagonale, et les <code>c</code> sont les
-<code>coefficients</code>.</p>
+<p>Le serveur conserve ce texte et le restitue avec la photo (<code>properties.semantics</code>), il ne corrige pas l'image. Il
+devient public en même temps que la photo. Si vous saisissez vous-même un tag <code>camera:distortion</code>, c'est le vôtre qui
+est envoyé. Les autres tags sont décrits dans <a href="../tags/">Ce qui est inscrit dans les tags</a>.</p>
 <h2 id="saisie-photogrammétrique-avec-dautres-outils">Saisie photogrammétrique avec d'autres outils<a class="headerlink" href="#saisie-photogrammétrique-avec-dautres-outils" title="Permanent link">&para;</a></h2>
 <p>Avec le modèle de l'objectif, chaque pixel donne une direction. En visant un même objet depuis deux photos dont la
 position et le cap sont connus, on obtient sa position par intersection : c'est le principe de la saisie
 photogrammétrique. <a href="https://github.com/IGNF-Xavier/qgis_panoramax#readme">qgis_panoramax</a> permet de saisir des objets
 depuis les photos Panoramax, et le tag est lisible par tout autre outil capable d'interroger l'API.</p>
-<p>La plupart des logiciels de photogrammétrie et de vision (OpenCV, COLMAP...) n'attendent pas un polynôme d'angle mais
-leur propre modèle. La conversion vers le modèle <em>fisheye</em> d'OpenCV (<code>OPENCV_FISHEYE</code> dans COLMAP) se fait par
-ajustement. Pour l'exemple ci-dessus, avec des images de 1920x1080 :</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-
-<span class="n">lens</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"coefficients"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.8151295</span><span class="p">,</span> <span class="mf">0.1058947</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.6546844</span><span class="p">,</span> <span class="mf">0.3502334</span><span class="p">],</span> <span class="s2">"radius_scale"</span><span class="p">:</span> <span class="mf">0.6314453</span><span class="p">}</span>
-<span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="mi">1920</span><span class="p">,</span> <span class="mi">1080</span>
-
-<span class="n">half_diagonal</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
-<span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">half_diagonal</span><span class="p">,</span> <span class="mi">500</span><span class="p">)</span>                       <span class="c1"># distance au centre, en pixels</span>
-<span class="n">x</span> <span class="o">=</span> <span class="n">lens</span><span class="p">[</span><span class="s2">"radius_scale"</span><span class="p">]</span> <span class="o">*</span> <span class="n">r</span> <span class="o">/</span> <span class="n">half_diagonal</span>
-<span class="n">angle</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="o">*</span> <span class="n">x</span> <span class="o">**</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lens</span><span class="p">[</span><span class="s2">"coefficients"</span><span class="p">]))</span>
-<span class="c1"># modele fisheye d'OpenCV : r = f * angle * (1 + k1 angle^2 + ... + k4 angle^8)</span>
-<span class="n">terms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">angle</span> <span class="o">**</span> <span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">9</span><span class="p">)])</span>
-<span class="n">solution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">terms</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">f</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="n">solution</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">solution</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">/</span> <span class="n">solution</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"fx = fy = </span><span class="si">%.2f</span><span class="s2">, cx = </span><span class="si">%.1f</span><span class="s2">, cy = </span><span class="si">%.1f</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">width</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">height</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"k1..k4 ="</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"</span><span class="si">%.6f</span><span class="s2">"</span> <span class="o">%</span> <span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">k</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"ecart maximal : </span><span class="si">%.3f</span><span class="s2"> pixel"</span> <span class="o">%</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">terms</span> <span class="o">@</span> <span class="n">solution</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+<p>Le modèle <code>fisheye_opencv</code> est celui d'<a href="https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html">OpenCV</a>,
+repris par COLMAP (<code>OPENCV_FISHEYE</code>). Pour passer aux pixels, multipliez par le plus grand côté de l'image :</p>
+<div class="highlight"><pre><span></span><code><span class="n">size</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">camera</span><span class="p">[</span><span class="s2">"width"</span><span class="p">],</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"height"</span><span class="p">])</span>
+<span class="n">fx</span><span class="p">,</span> <span class="n">fy</span> <span class="o">=</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"focal_x"</span><span class="p">]</span> <span class="o">*</span> <span class="n">size</span><span class="p">,</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"focal_y"</span><span class="p">]</span> <span class="o">*</span> <span class="n">size</span>
+<span class="n">cx</span> <span class="o">=</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"width"</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"c_x"</span><span class="p">]</span> <span class="o">*</span> <span class="n">size</span>
+<span class="n">cy</span> <span class="o">=</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"height"</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">camera</span><span class="p">[</span><span class="s2">"c_y"</span><span class="p">]</span> <span class="o">*</span> <span class="n">size</span>
+<span class="n">k</span> <span class="o">=</span> <span class="p">[</span><span class="n">camera</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"k1"</span><span class="p">,</span> <span class="s2">"k2"</span><span class="p">,</span> <span class="s2">"k3"</span><span class="p">,</span> <span class="s2">"k4"</span><span class="p">)]</span>
 </code></pre></div>
-<p>Résultat :</p>
-<div class="highlight"><pre><span></span><code>fx = fy = 957.12, cx = 960.0, cy = 540.0
-k1..k4 = 0.035305, 0.056374, -0.051197, 0.016152
-ecart maximal : 0.149 pixel
-</code></pre></div>
-<p>L'écart indiqué est celui entre les deux écritures du modèle, pas la précision sur le terrain. Celle-ci dépend aussi :</p>
+<p>La précision sur le terrain dépend :</p>
 <ul>
 <li>du modèle lui-même, fourni par le constructeur et non issu d'un étalonnage de votre appareil (le centre optique est
   supposé au milieu de l'image) ;</li>
@@ -1416,10 +1485,11 @@ ecart maximal : 0.149 pixel
 </ul>
 <p>Pour des mesures métriques, il faut un étalonnage et un positionnement adaptés.</p>
 <h2 id="lensfun">Lensfun<a class="headerlink" href="#lensfun" title="Permanent link">&para;</a></h2>
-<p>Les coefficients de secours viennent de la base <a href="https://github.com/lensfun/lensfun">Lensfun</a>
+<p>Les modèles de secours sont tirés de la base <a href="https://github.com/lensfun/lensfun">Lensfun</a>
 (<code>data/db/actioncams.xml</code>), diffusée sous licence
-<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr">CC BY-SA 3.0</a>. Ils sont convertis en polynôme d'angle, et
-chaque modèle envoyé cite Lensfun dans son champ <code>source</code>. Ce sont des modèles approximatifs, surtout dans les coins.</p>
+<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr">CC BY-SA 3.0</a>. Ils sont convertis au modèle
+<code>fisheye_opencv</code> ; le fichier <code>lensfun_cameras.json</code> est diffusé sous la même licence et chaque modèle cite Lensfun
+dans son champ <code>source</code>. Ce sont des modèles approximatifs, surtout dans les coins.</p>
 
 
 

@@ -1344,7 +1344,7 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 </tr>
 <tr>
 <td><code>camera:distortion</code></td>
-<td><a href="../objectif/">modèle de l'objectif</a> en JSON</td>
+<td><a href="../objectif/">modèle de l'objectif</a>, JSON au format des caméras d'OpenSfM</td>
 <td>chaque photo</td>
 <td>dès que l'objectif est connu</td>
 </tr>
@@ -1373,7 +1373,7 @@ de Panoramax : ils sont propres à cet outil.</p>
            source[weather=clouds]=Open-Meteo.com
            temperature=7
            precipitation=0
-photo      camera:distortion={"format":"panoramax-lens", ... }
+photo      camera:distortion={"projection_type":"fisheye_opencv", ... }
 cadre      osm|amenity=bench
 </code></pre></div>
 <h2 id="ce-qui-nest-pas-un-tag">Ce qui n'est pas un tag<a class="headerlink" href="#ce-qui-nest-pas-un-tag" title="Permanent link">&para;</a></h2>
