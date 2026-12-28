@@ -11,11 +11,16 @@ l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images
 L'étape **3. Envoi** indique l'objectif reconnu et sa provenance. La ligne « Objectif » propose :
 
 - **Automatique** (par défaut) ;
-- les objectifs en réserve : ceux que vous avez **importés** et ceux tirés de **Lensfun**. Un modèle ne s'applique
-  qu'aux photos de mêmes proportions : les modèles Lensfun (4:3) ne conviennent pas à des images 16:9 ;
-- **Importer…** : un fichier `cameras.json`, ou une vidéo (ou photo) d'origine d'une GoPro HERO10 ou suivante, filmée avec
-  les mêmes réglages de champ et de format que vos photos. L'objectif importé est **conservé pour les fois suivantes** ;
-- **Retirer** : enlève de la réserve un objectif importé.
+- les objectifs en réserve : ceux que vous avez **importés**, la **GoPro HERO11 Black en 16:9 Large** (réglages de la
+  caméra) et ceux tirés de **Lensfun**, en 4:3 et recadrés en 16:9. Un modèle ne s'applique qu'aux photos de mêmes
+  proportions : ceux qui ne conviennent pas à vos images sont grisés ;
+- **Importer vidéo ou fichier…** : une vidéo (ou photo) d'origine d'une GoPro HERO10 ou suivante, filmée avec les mêmes
+  réglages de champ et de format que vos photos, ou un fichier `cameras.json`. L'objectif importé est **conservé pour les
+  fois suivantes** ;
+- **Retirer** : enlève de la réserve l'objectif importé sélectionné.
+
+Les modèles 16:9 ne sont **jamais appliqués d'office** : sans les réglages de la vidéo, le champ de prise de vue d'une
+photo est inconnu. À vous de les choisir s'ils correspondent. Les « recadrés » sont approximatifs.
 
 Si des photos restent sans objectif connu au moment d'envoyer, l'outil propose d'en importer un, ou de les envoyer sans
 modèle.

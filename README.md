@@ -10,7 +10,7 @@ Pour exploiter ensuite les images dans QGIS (saisie d'objets depuis les photos P
 **[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme)** : StreetCam2Panoramax lui fournit les photos et le
 modèle de leur objectif.
 
-> **Version expérimentale (1.0.1), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (1.0.2), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -66,6 +66,9 @@ fausse de plusieurs degrés. Chaque photo dont l'objectif est connu part avec ce
    ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr)) pour les photos 4:3 des GoPro HD2, HERO4,
    HERO5, HERO10 et de la GitUp Git2 ; modèles approximatifs, surtout dans les coins.
 
+La liste de choix propose aussi le **16:9** : la HERO11 Black en champ Large (réglages de la caméra) et les modèles
+Lensfun recadrés. Ceux-là ne sont jamais appliqués d'office.
+
 **SuperView et HyperView** (ou tout autre étirement) n'entrent dans aucun modèle standard : ces photos portent à la
 place le tag `camera:warp`, un polynôme qui défait l'étirement suivi du modèle de l'image non étirée
 ([format](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/#images-étirées--le-tag-camerawarp)).
@@ -87,7 +90,7 @@ Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.1/streetcam2panoramax-1.0.1-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.2/streetcam2panoramax-1.0.2-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

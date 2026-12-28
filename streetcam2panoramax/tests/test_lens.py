@@ -124,10 +124,10 @@ class LensTest(unittest.TestCase):
 
     def test_bundled_lensfun_cameras(self):
         cameras = lens.load_cameras(lens.BUNDLED)
-        self.assertEqual(len(cameras), 6)
+        self.assertEqual(len(cameras), 11)
         self.assertTrue(all("CC BY-SA 3.0" in c["source"] for c in cameras.values()))
         self.assertIsNotNone(lens.pick(cameras, "HERO10 Black", 4000, 3000))
-        self.assertIsNone(lens.pick(cameras, "HERO10 Black", 1920, 1080))
+        self.assertIsNone(lens.pick({k: c for k, c in cameras.items() if not c.get("manual")}, "HERO10 Black", 1920, 1080))
         self.assertIsNone(lens.pick(cameras, "EOS", 4000, 3000))
 
     def test_imported_lens_is_kept_and_applied_to_the_same_camera(self):
@@ -162,11 +162,19 @@ class LensTest(unittest.TestCase):
 
     def test_lensfun_stock_can_be_chosen(self):
         entries = [e for e in lens.stock() if e["origin"] == lens.LENSFUN]
-        self.assertEqual(len(entries), 6)
+        self.assertEqual(len(entries), 11)  # 6 en 4:3, et les 5 GoPro recadrees en 16:9
         chosen = lens.as_file(entries[0])
         picture = photo(self.folder, "a.jpg", (4000, 3000), model="Inconnu")
         self.assertEqual(lens.detect([picture], chosen)["a.jpg"][1], lens.CHOSEN)
         self.assertEqual(lens.library(), [])  # choisir n'ajoute rien aux objectifs importes
+
+    def test_16_9_stock_is_offered_but_never_applied_alone(self):
+        wide = [e for e in lens.stock() if lens.format_of(e["camera"]["width"], e["camera"]["height"]) == "16:9"]
+        self.assertEqual(len(wide), 6)
+        hero11 = next(e for e in wide if e["camera"]["camera_model"] == "HERO11 Black")
+        picture = photo(self.folder, "a.jpg")
+        self.assertEqual(lens.detect([picture]), {})
+        self.assertEqual(lens.detect([picture], lens.as_file(hero11))["a.jpg"][1], lens.CHOSEN)
 
     def test_settings_written_in_a_photo(self):
         path = photo(self.folder, "a.jpg")

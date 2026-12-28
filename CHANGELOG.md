@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.0.2 - 2026-12-28
+
+- Objectifs en 16:9 dans la réserve : HERO11 Black (Large) et modèles Lensfun recadrés, à choisir
+- Les objectifs aux proportions différentes de vos images sont grisés, avec leurs noms raccourcis ; « Retirer » ne
+  s'affiche que pour un objectif importé
+- Objectif non reconnu : le message renvoie à la vidéo d'origine
+- Le tableau des envois tient dans le panneau, les onglets Vidéo et Configuration sont moins hauts
+
 ## 1.0.1 - 2026-12-28
 
 - Correction : en SuperView et HyperView, un `camera:distortion` faux était joint aux photos

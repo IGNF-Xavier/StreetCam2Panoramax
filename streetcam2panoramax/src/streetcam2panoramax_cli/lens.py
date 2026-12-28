@@ -19,6 +19,10 @@ Sources, dans cet ordre :
 2. les reglages que la GoPro (HERO10 et suivantes) ecrit dans ses videos ou ses photos ;
 3. les objectifs deja importes, pour les photos du meme appareil ;
 4. a defaut, les modeles `lensfun_cameras.json`, tires de la base Lensfun (CC BY-SA 3.0).
+
+La reserve proposee au choix contient en plus les modeles marques `manual` : le 16:9 obtenu en recadrant les modeles
+Lensfun (approximatif) et `gopro_cameras.json` (reglages d'une HERO11 Black, champ Large). Ils ne sont jamais
+appliques d'office, le champ de prise de vue d'une photo sans reglages etant inconnu.
 """
 from __future__ import annotations
 
@@ -38,6 +42,7 @@ WARP_TAG = "camera:warp"
 WARP_FILE = "warp.json"
 WARPED_FIELDS = {"S": "SuperView", "H": "HyperView", "X": "Max SuperView"}
 BUNDLED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lensfun_cameras.json")
+GOPRO = os.path.join(os.path.dirname(BUNDLED), "gopro_cameras.json")
 RATIO_TOLERANCE = 0.02
 #: projections OpenSfM acceptees : parametres obligatoires, puis facultatifs
 PROJECTIONS = {
@@ -318,6 +323,15 @@ def label(camera: dict) -> str:
 
 # ---------------------------------------------------- objectifs en reserve -----
 
+def format_of(width: int, height: int) -> str:
+    """Les proportions d'une image : "16:9", "4:3"..."""
+    for text in ("16:9", "4:3", "8:7", "3:2", "1:1", "2:1", "9:16", "3:4"):
+        w, h = (int(v) for v in text.split(":"))
+        if abs(width / height - w / h) <= RATIO_TOLERANCE:
+            return text
+    return "%dx%d" % (width, height)
+
+
 def library_dir() -> str:
     """Les objectifs importes, gardes d'un envoi a l'autre : un cameras.json par objectif."""
     return os.path.join(default_config_dir(), "objectifs")
@@ -379,9 +393,10 @@ def library() -> List[tuple]:
 
 def stock() -> List[dict]:
     """Les objectifs proposes au choix : les importes puis ceux tires de Lensfun."""
+    bundled = [(GOPRO, VIDEO), (BUNDLED, LENSFUN)]
     return ([{"origin": LIBRARY, "file": path, "key": "", "camera": camera} for path, camera in library()]
-            + [{"origin": LENSFUN, "file": "", "key": key, "camera": camera}
-               for key, camera in load_cameras(BUNDLED).items()])
+            + [{"origin": origin, "file": "", "key": key, "camera": camera}
+               for source, origin in bundled for key, camera in load_cameras(source).items()])
 
 
 def as_file(entry: dict) -> str:
@@ -496,7 +511,7 @@ def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple
     # un etirement lu dans une GoPro ne vaut que pour les photos qu'on sait etirees dans ce champ
     plain = {k: c for k, c in imported.items() if "camera" not in c or not c.get("field")}
     stretched = {k: c for k, c in imported.items() if "camera" in c}
-    bundled = load_cameras(BUNDLED)
+    bundled = {k: c for k, c in load_cameras(BUNDLED).items() if not c.get("manual")}
     warped = warped_pictures(files)
     found: Dict[str, tuple] = {}
     folders: Dict[tuple, dict] = {}

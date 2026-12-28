@@ -581,15 +581,20 @@ asked_lens = []
 _LensDialog.ask_lens = lambda self, missing, total: asked_lens.append((missing, total)) or "send"  # pas de boite modale
 lens_dlg = _LensDialog(None)
 chooser = lens_dlg.lens_choice
-check("objectif : la reserve Lensfun est proposee", chooser.count() == 7 and chooser.itemText(1).startswith("Lensfun"))
+check("objectif : la reserve est proposee, en 4:3 et en 16:9", chooser.count() == 13
+      and any("16:9" in chooser.itemText(i) for i in range(chooser.count())))
 lens_dlg.folder.setFilePath(import_folder)
 lens_dlg.refresh_send_summary()
-check("objectif : non reconnu, l'onglet Envoi le dit", "Objectif non reconnu" in lens_dlg.send_summary.text())
+check("objectif : non reconnu, l'onglet Envoi renvoie a la video", "Objectif non reconnu" in lens_dlg.send_summary.text()
+      and "vidéo d'origine" in lens_dlg.send_summary.text())
+check("objectif : sur des photos carrees, les formats incompatibles sont grises",
+      not any(chooser.model().item(i).isEnabled() for i in range(1, chooser.count()))
+      and "vos images : 1:1" in chooser.itemText(1), chooser.itemText(1))
 check("objectif : import", lens_dlg.import_lens(imported) and chooser.currentIndex() == 1
-      and chooser.itemText(1).startswith("Importé") and lens_dlg.btn_lens_forget.isEnabled())
+      and chooser.itemText(1).endswith("importé") and not lens_dlg.btn_lens_forget.isHidden(), chooser.itemText(1))
 check("objectif : l'import choisi est annonce", "[choisi]" in lens_dlg.send_summary.text(), lens_dlg.send_summary.text())
 again = _LensDialog(None)
-check("objectif : conserve pour la fois suivante", again.lens_choice.count() == 8)
+check("objectif : conserve pour la fois suivante", again.lens_choice.count() == 14)
 chooser.setCurrentIndex(2)  # un modele Lensfun 4:3 sur des photos carrees
 check("objectif : proportions differentes signalees", "ne convient pas" in lens_dlg.send_summary.text())
 again.close()

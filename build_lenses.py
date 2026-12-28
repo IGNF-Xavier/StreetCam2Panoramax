@@ -62,6 +62,11 @@ def convert(make, name, projection, crop, focal, model, terms, width=4000, heigh
 
 if __name__ == "__main__":
     cameras = {lens.camera_id(c): c for c in (convert(*entry) for entry in CAMERAS)}
+    # 16:9 : ces GoPro recadrent le haut et le bas du 4:3, la focale rapportee a la largeur ne change pas
+    for camera in [c for c in cameras.values() if c["make"] == "GoPro"]:
+        wide = dict(camera, height=2250, manual=True, source=SOURCE + " ; recadrage 16:9 du modèle 4:3",
+                    name="GoPro %s, 16:9 recadré (Lensfun)" % camera["camera_model"])
+        cameras[lens.camera_id(wide)] = wide
     with open(lens.BUNDLED, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cameras, f, ensure_ascii=False, indent=1)
     print(len(cameras), "cameras ->", lens.BUNDLED)

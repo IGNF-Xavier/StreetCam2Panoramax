@@ -16,9 +16,9 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
                        QgsProject, QgsSettings)
 from qgis.gui import QgsCollapsibleGroupBox, QgsFileWidget, QgsMapToolEmitPoint, QgsMessageBar
 from qgis.PyQt.QtCore import Qt, QTimer, QUrl, pyqtSignal
-from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication
+from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QImageReader
 from qgis.PyQt.QtWidgets import (QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
-                                 QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox,
+                                 QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
                                  QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTableWidget,
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
@@ -494,6 +494,7 @@ class PanoramaxDialog(QWidget):
         self.tool_summary = QLabel("")
         rb.addWidget(self.tool_summary, 1)
         tl.addLayout(rb)
+        self.tool_box = tool
         lay.addWidget(tool)
         lay.addStretch(1)
         lay.addLayout(_next_button("Commencer : 1. Vidéo \u2192", lambda: self.goto(TAB_VIDEO)))
@@ -554,6 +555,11 @@ class PanoramaxDialog(QWidget):
                               "Copier la commande", lambda p=pip: self._copy(p)))
             else:
                 steps.append((TODO, "Décodeur vidéo (PyAV) et Pillow : installés avec l'étape précédente", None, None))
+        # tout est pret : le detail se replie, l'onglet tient sans defiler
+        ready = all(step[0] == OK for step in steps)
+        self.tool_box.setTitle("Extraction des images d'une vidéo : " + ("outil prêt" if ready else "outil externe"))
+        if not notify:
+            self.tool_box.setCollapsed(ready)
         for (icon, text, btn), (mark, msg, label, action) in zip(self.steps, steps):
             icon.setText(mark)
             icon.setStyleSheet({OK: "color:#2e7d32", KO: "color:#c62828"}.get(mark, "color:gray"))
@@ -619,8 +625,10 @@ class PanoramaxDialog(QWidget):
     def _tab_video(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.addWidget(_hint("Extrait des images géolocalisées d'une ou plusieurs vidéos (une tous les N mètres le long "
-                            "du trajet). Le GPS de la caméra est utilisé ; à défaut, une trace GPX (téléphone)."))
+        intro = _hint("Extrait des images géolocalisées le long du trajet.")
+        intro.setToolTip("Une image tous les N mètres. Le GPS de la caméra est utilisé ; à défaut, une trace GPX "
+                         "(téléphone).")
+        lay.addWidget(intro)
         self.video_state = QLabel("")
         self.video_state.setWordWrap(True)
         lay.addWidget(self.video_state)
@@ -697,7 +705,12 @@ class PanoramaxDialog(QWidget):
         self.video_report = QPlainTextEdit()
         self.video_report.setReadOnly(True)
         self.video_report.setPlaceholderText("Le compte rendu du GPS et de l'extraction s'affiche ici.")
+        self.video_report.setMinimumHeight(90)
+        self.video_report.setVisible(False)  # montre des qu'il y a un compte rendu
+        self.video_report.textChanged.connect(
+            lambda: self.video_report.setVisible(bool(self.video_report.toPlainText())))
         lay.addWidget(self.video_report, 1)
+        lay.addStretch(0)
         lay.addLayout(_next_button("Déjà des images ? 2. Images \u2192", lambda: self.goto(TAB_IMAGES)))
         return w
 
@@ -1090,7 +1103,7 @@ class PanoramaxDialog(QWidget):
         form.addRow("Mode de déplacement :", self.transport_mode)
         self.seq_tags = QPlainTextEdit()
         self.seq_tags.setPlaceholderText("facultatif, un par ligne : clé=valeur (ex. osm|highway=cycleway)")
-        self.seq_tags.setMaximumHeight(70)
+        self.seq_tags.setMaximumHeight(50)
         form.addRow("Tags de la séquence :", self.seq_tags)
         self.weather = QCheckBox("Ajouter la météo")
         self.weather.setChecked(False)
@@ -1104,7 +1117,7 @@ class PanoramaxDialog(QWidget):
         self.lens_choice.setToolTip("Automatique : réglages écrits par la GoPro, sinon objectif importé pour cet "
                                     "appareil, sinon Lensfun. Ou choisissez un objectif en réserve.")
         row.addWidget(self.lens_choice, 1)
-        self.btn_lens_import = QPushButton("Importer…")
+        self.btn_lens_import = QPushButton("Importer vidéo ou fichier…")
         self.btn_lens_import.setToolTip("Un cameras.json (OpenSfM / OpenDroneMap), ou une vidéo de la même caméra "
                                         "avec les mêmes réglages. L'objectif est conservé pour les fois suivantes.")
         self.btn_lens_import.clicked.connect(lambda _: self.import_lens())
@@ -1114,7 +1127,7 @@ class PanoramaxDialog(QWidget):
         self.btn_lens_forget.clicked.connect(lambda _: self.forget_lens())
         row.addWidget(self.btn_lens_forget)
         form.addRow("Objectif :", row)
-        self._lens_stock = []
+        self._lens_stock, self._picture_size = [], None
         self.fill_lenses()
         self.lens_choice.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
         self.transport_mode.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
@@ -1128,19 +1141,45 @@ class PanoramaxDialog(QWidget):
         lay.addLayout(_next_button("4. Suivi \u2192", lambda: self.goto(TAB_UPLOADS)))
         return w
 
+    def _size_of(self, files):
+        """Dimensions de la premiere photo du dossier, ou None."""
+        if not files:
+            return None
+        size = QImageReader(files[0]).size()
+        return (size.width(), size.height()) if size.width() > 0 and size.height() > 0 else None
+
     def fill_lenses(self, select=""):
         """La liste des objectifs ; `select` : fichier de l'objectif a selectionner."""
+        size = self._picture_size
+        current = self._lens_entry()
+        keep = (current["file"], current["key"]) if current else None
+
+        def fitting(entry):
+            return not size or lens.fits(entry["camera"], *size)
+
         self.lens_choice.blockSignals(True)
-        self._lens_stock = lens.stock()
+        self._lens_stock = sorted(lens.stock(), key=lambda e: not fitting(e))  # ceux qui conviennent d'abord
         self.lens_choice.clear()
         self.lens_choice.addItem("Automatique")
         for entry in self._lens_stock:
             camera = entry["camera"]
-            origin = "Importé" if entry["origin"] == lens.LIBRARY else "Lensfun"
-            self.lens_choice.addItem("%s : %s (%dx%d)" % (origin, lens.label(camera), camera["width"],
-                                                         camera["height"]))
-            if select and entry["file"] == select:
-                self.lens_choice.setCurrentIndex(self.lens_choice.count() - 1)
+            text = "%s · %s" % (re.sub(r", (photo|16:9).*$", "", lens.label(camera))
+                                if entry["origin"] != lens.LIBRARY else lens.label(camera),
+                                lens.format_of(camera["width"], camera["height"]))
+            if entry["origin"] == lens.LIBRARY:
+                text += " · importé"
+            elif entry["origin"] == lens.VIDEO:
+                text += " Large · caméra"
+            else:
+                text += " · Lensfun" + (" recadré" if camera.get("manual") else "")
+            if not fitting(entry):
+                text += " (vos images : %s)" % lens.format_of(*size)
+            self.lens_choice.addItem(text)
+            index = self.lens_choice.count() - 1
+            self.lens_choice.model().item(index).setEnabled(fitting(entry))
+            if (select and entry["file"] == select) or (not select and keep == (entry["file"], entry["key"])
+                                                       and fitting(entry)):
+                self.lens_choice.setCurrentIndex(index)
         self.lens_choice.blockSignals(False)
 
     def _lens_entry(self):
@@ -1211,9 +1250,12 @@ class PanoramaxDialog(QWidget):
                     lines.append("%s Tags : %d photo(s), %d cadre(s)." % (OK, n_tagged, n_boxes))
             except ValueError as e:
                 lines.append("%s Fichier de tags illisible : %s" % (KO, e))
-        entry = self._lens_entry()
-        self.btn_lens_forget.setEnabled(bool(entry and entry["origin"] == lens.LIBRARY))
         files = service.jpeg_files(d) if d and os.path.isdir(d) else []
+        if self._size_of(files) != self._picture_size:
+            self._picture_size = self._size_of(files)
+            self.fill_lenses()
+        entry = self._lens_entry()
+        self.btn_lens_forget.setVisible(bool(entry and entry["origin"] == lens.LIBRARY))
         if files:
             try:
                 found = lens.detect(files, self._lens_file())
@@ -1227,7 +1269,11 @@ class PanoramaxDialog(QWidget):
                     lines.append("%s Objectif : %s" % (OK if len(found) == len(files) else TODO,
                                                        html.escape(lens.describe(found, len(files)))))
                 elif len(warped) < len(files):
-                    lines.append("%s Objectif non reconnu : choisissez-en un ci-dessous ou importez-le." % TODO)
+                    size = self._picture_size
+                    listed = size and any(lens.fits(e["camera"], *size) for e in self._lens_stock)
+                    lines.append("%s Objectif non reconnu : importez la vidéo d'origine (bouton « Importer », "
+                                 "conservé ensuite)%s." % (TODO, " ou choisissez un objectif dans la liste"
+                                                           if listed else ""))
             except ValueError as e:
                 lines.append("%s %s" % (KO, html.escape(str(e))))
         lines.append("%s Instance : %s &mdash; licence : %s" % (
@@ -1330,9 +1376,15 @@ class PanoramaxDialog(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setColumnHidden(6, True)  # identifiant du lot : en info-bulle sur le titre
-        self.table.setMinimumHeight(180)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)  # le titre prend la place restante
+        header.setSectionResizeMode(COL_PROGRESS, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(COL_PROGRESS, 80)
+        self.table.setColumnHidden(1, True)  # date de creation et identifiant du lot : en info-bulle sur le titre
+        self.table.setColumnHidden(6, True)
+        self.table.setColumnHidden(COL_PROGRESS, True)  # montree pendant un traitement du serveur
+        self.table.setMinimumHeight(100)
         lay.addWidget(self.table)
         self.errors = QLabel("")
         self.errors.setWordWrap(True)
@@ -1389,14 +1441,13 @@ class PanoramaxDialog(QWidget):
             for j, v in enumerate((r["titre"], r["cree"], r["images"], _state_text(r["etat"]), "",
                                    VISIBILITY_TEXT.get(r["visibilite"], r["visibilite"]), r["id"])):
                 self.table.setItem(i, j, QTableWidgetItem(str(v)))
-            self.table.item(i, 0).setToolTip("Identifiant du lot : %s" % r["id"])
+            self.table.item(i, 0).setToolTip("%s\nCréé le %s (UTC)\nIdentifiant du lot : %s"
+                                             % (r["titre"], r["cree"], r["id"]))
             self._show_progress(i)
             if r["id"] == selected:
                 self.table.selectRow(i)
         self._show_errors()
-        self.table.resizeColumnsToContents()
-        self.table.setColumnWidth(0, min(self.table.columnWidth(0), 180))
-        self.table.setColumnWidth(COL_PROGRESS, 90)
+        self.table.setColumnHidden(COL_PROGRESS, not any(str(r["etat"]).startswith("traitement") for r in rows))
 
     def _show_errors(self):
         """Motifs des rejets du lot choisi (et en info-bulle sur son etat)."""
@@ -1409,8 +1460,14 @@ class PanoramaxDialog(QWidget):
         if not text and not 0 <= row < len(self.rows):  # rien de choisi : tous les motifs, sans survol
             text = "\n".join("« %s » : %s" % (r["titre"] or r["id"], r["erreurs"].split("\n")[0])
                              for r in self.rows if r.get("erreurs"))
-        self.errors.setText("Images refusées par le serveur :\n" + text if text else "")
+        lines = text.split("\n")
+        self.errors.setToolTip(text)
+        if len(lines) > 2:  # le reste au survol, ou en choisissant un lot
+            lines = lines[:2] + ["… %d autre(s) : survolez ou choisissez un lot" % (len(lines) - 2)]
+        self.errors.setText("Images refusées par le serveur :\n" + "\n".join(lines) if text else "")
         self.errors.setVisible(bool(text))
+        if text:  # sans hauteur imposee, la mise en page ecrase ce texte renvoye a la ligne
+            self.errors.setMinimumHeight(self.errors.heightForWidth(max(self.errors.width(), 300)))
 
     def _show_progress(self, i):
         """Barre d'avancement du traitement par le serveur (etat « traitement n/total » ou « pret »)."""

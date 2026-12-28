@@ -1,0 +1,20 @@
+{
+ "gopro hero11 black 1920 1080 fisheye_opencv": {
+  "projection_type": "fisheye_opencv",
+  "width": 1920,
+  "height": 1080,
+  "focal_x": 0.49850033,
+  "focal_y": 0.49850033,
+  "c_x": 0.0,
+  "c_y": 0.0,
+  "k1": 0.03537151,
+  "k2": 0.05612266,
+  "k3": -0.05085111,
+  "k4": 0.01599675,
+  "make": "GoPro",
+  "camera_model": "HERO11 Black",
+  "source": "Réglages écrits par une GoPro HERO11 Black dans ses vidéos (champ Large, 16:9)",
+  "name": "GoPro HERO11 Black, 16:9 Large",
+  "manual": true
+ }
+}
