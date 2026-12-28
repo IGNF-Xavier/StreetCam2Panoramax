@@ -827,6 +827,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#à-lenvoi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        À l'envoi
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#un-seul-format--les-caméras-dopensfm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1253,6 +1264,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#à-lenvoi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        À l'envoi
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#un-seul-format--les-caméras-dopensfm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1347,8 +1369,19 @@
 <p>Une photo grand angle n'est pas l'image d'un sténopé : sans le modèle de l'objectif, une direction visée sur la
 photo peut être fausse de plusieurs degrés. StreetCam2Panoramax joint ce modèle à chaque photo envoyée dont
 l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images.</p>
-<p>Sans rien régler, le modèle vient de la caméra ou de Lensfun. Vous pouvez aussi <strong>importer le vôtre</strong>. La
-confirmation d'envoi indique l'objectif retenu (ligne « Objectif »).</p>
+<h2 id="à-lenvoi">À l'envoi<a class="headerlink" href="#à-lenvoi" title="Permanent link">&para;</a></h2>
+<p><img alt="Onglet Envoi et sa ligne « Objectif »" src="../../images/envoi.png" /></p>
+<p>L'étape <strong>3. Envoi</strong> indique l'objectif reconnu et sa provenance. La ligne « Objectif » propose :</p>
+<ul>
+<li><strong>Automatique</strong> (par défaut) ;</li>
+<li>les objectifs en réserve : ceux que vous avez <strong>importés</strong> et ceux tirés de <strong>Lensfun</strong>. Un modèle ne s'applique
+  qu'aux photos de mêmes proportions : les modèles Lensfun (4:3) ne conviennent pas à des images 16:9 ;</li>
+<li><strong>Importer…</strong> : un fichier <code>cameras.json</code>, ou une vidéo (ou photo) d'origine d'une GoPro HERO10 ou suivante, filmée avec
+  les mêmes réglages de champ et de format que vos photos. L'objectif importé est <strong>conservé pour les fois suivantes</strong> ;</li>
+<li><strong>Retirer</strong> : enlève de la réserve un objectif importé.</li>
+</ul>
+<p>Si des photos restent sans objectif connu au moment d'envoyer, l'outil propose d'en importer un, ou de les envoyer sans
+modèle.</p>
 <h2 id="un-seul-format--les-caméras-dopensfm">Un seul format : les caméras d'OpenSfM<a class="headerlink" href="#un-seul-format--les-caméras-dopensfm" title="Permanent link">&para;</a></h2>
 <p>Tous les modèles (ceux de l'outil, les vôtres et ce qui est envoyé) sont au format JSON <code>cameras.json</code>
 d'<a href="https://opensfm.org/docs/geometry.html">OpenSfM</a>, aussi lu par
@@ -1364,12 +1397,20 @@ d'<a href="https://opensfm.org/docs/geometry.html">OpenSfM</a>, aussi lu par
 </thead>
 <tbody>
 <tr>
-<td>votre fichier <code>cameras.json</code></td>
-<td>les photos aux mêmes proportions (et du même appareil s'il contient plusieurs caméras)</td>
+<td>objectif choisi à l'envoi</td>
+<td>les photos aux mêmes proportions (et du même appareil si le fichier contient plusieurs caméras)</td>
 </tr>
 <tr>
 <td>réglages écrits par la GoPro (HERO10 et suivantes) dans sa vidéo</td>
 <td>images extraites de cette vidéo</td>
+</tr>
+<tr>
+<td>les mêmes réglages enregistrés dans une photo GoPro</td>
+<td>cette photo</td>
+</tr>
+<tr>
+<td>objectif importé</td>
+<td>photos du même appareil et aux mêmes proportions</td>
 </tr>
 <tr>
 <td>base <a href="https://lensfun.github.io">Lensfun</a>, livrée dans <code>lensfun_cameras.json</code></td>
@@ -1380,11 +1421,14 @@ d'<a href="https://opensfm.org/docs/geometry.html">OpenSfM</a>, aussi lu par
 <p>À l'extraction, la caméra est notée dans le fichier <code>cameras.json</code> du dossier d'images, avec la liste des images
 (champ <code>images</code>) : gardez-le avec elles. Il faut partir de la vidéo d'origine de la caméra, un logiciel de montage ne
 conserve pas ces réglages. Une photo dont l'objectif est inconnu part sans modèle. Un dossier extrait avec une
-version antérieure à 0.9.0 est à extraire à nouveau.</p>
+version antérieure à 0.9.0 n'a pas ce fichier :
+importez la vidéo à l'envoi, ou extrayez à nouveau. L'étape « positionner avec un GPX » reporte le fichier avec les copies.</p>
+<p>Les objectifs importés sont gardés dans le dossier <code>streetcam2panoramax/objectifs</code> de votre profil utilisateur
+(<code>%APPDATA%</code> sous Windows, <code>~/.config</code> sinon).</p>
 <h2 id="importer-un-modèle">Importer un modèle<a class="headerlink" href="#importer-un-modèle" title="Permanent link">&para;</a></h2>
 <p>Si vous avez étalonné votre appareil (OpenDroneMap, OpenSfM, ou un autre outil dont vous reportez les valeurs) :</p>
 <ul>
-<li>dans le panneau, à l'étape <strong>3. Envoi</strong>, choisissez le fichier à la ligne « Objectif » (vide : automatique) ;</li>
+<li>dans le panneau, à l'étape <strong>3. Envoi</strong>, bouton « Importer… » ;</li>
 <li>dans le traitement <code>upload</code>, paramètre « Modèle d'objectif » ;</li>
 <li>en ligne de commande, <code>upload ... --lens cameras.json</code>.</li>
 </ul>
