@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.8.0 - 2026-12-28
+
+- Le modèle de distorsion de l'objectif part avec chaque photo (tag `camera:distortion`) : réglages écrits par
+  la GoPro dans sa vidéo, à défaut base Lensfun (CC BY-SA 3.0)
+
 ## 0.7.0 - 2026-12-27
 
 - Envoi : option « Ajouter la météo » (Open-Meteo.com), relevée par heure et par secteur pour les sorties longues,

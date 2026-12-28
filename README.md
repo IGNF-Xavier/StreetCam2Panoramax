@@ -6,7 +6,7 @@ Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue 
 [Panoramax](https://panoramax.fr)** : vidéos GoPro ou photos géolocalisées d'autres appareils (dont 360), extraction,
 tri des images floues, envoi, contrôle sur la carte et publication.
 
-> **Version expérimentale (0.7.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (0.8.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -18,7 +18,7 @@ tri des images floues, envoi, contrôle sur la carte et publication.
 | Préparer | calcule un itinéraire vélo qui passe par les rues jamais ou anciennement photographiées (adresses ou clic sur la carte, étapes, export GPX) |
 | Vidéo | lit le GPS de la vidéo (GoPro, piste `camm`, Insta360), accepte une trace GPX (téléphone) ou FIT (Garmin) quand il manque ou est mauvais, extrait une image tous les N mètres, en coupant au besoin le départ et l'arrivée |
 | Photos | écarte les images floues et les photos que vous retirez (déplacées, jamais supprimées) ; positionne avec un GPX des images prises autrement ; cale la trace sur la carte |
-| Envoi | connexion par le navigateur, envoi par l'API avec reprise, licence et visibilité affichées avant envoi ; [météo](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/assistant/#meteo) des prises de vue en option |
+| Envoi | connexion par le navigateur, envoi par l'API avec reprise, licence et visibilité affichées avant envoi ; [météo](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/assistant/#meteo) des prises de vue en option ; modèle de distorsion de l'objectif joint aux photos ([détail](#modèle-de-distorsion-de-lobjectif)) |
 | Suivi | liste des envois, motif des refus, fenêtre « Photos » (image du serveur ou fichier local, tri, objets), publication par lot, photo ou sélection, suppression |
 | Carte | couverture Panoramax existante |
 | Objets | saisie assistée selon des listes OpenStreetMap modifiables, relecture des détections du serveur |
@@ -34,6 +34,37 @@ Dans QGIS, tout est disponible de deux façons :
 - un **fournisseur Processing « StreetCam2Panoramax »** (20 algorithmes et 4 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
   graphique, le traitement par lots et `qgis_process`.
 
+## Ce qui est inscrit dans les tags
+
+| Tag | Contenu |
+|---|---|
+| `transport` | mode de déplacement choisi |
+| `weather`, `source[weather=…]` | temps au moment de la prise de vue et son origine (option) |
+| `temperature`, `precipitation` | degrés Celsius et millimètres dans l'heure (option) |
+| `camera:distortion` | modèle de distorsion de l'objectif, en JSON |
+| `osm\|clé` | objets saisis sur les photos |
+| vos tags | ce que vous saisissez, qui l'emporte |
+
+Valeurs, niveaux (séquence, photo, cadre) et lecture : [documentation](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/tags/).
+
+## Modèle de distorsion de l'objectif
+
+Une photo grand angle déforme l'image : sans le modèle de l'objectif, une direction visée sur la photo peut être
+fausse de plusieurs degrés. Chaque photo dont l'objectif est connu part avec ce modèle, dans le tag
+`camera:distortion`, au format `panoramax-lens` de [qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme).
+
+- **GoPro HERO10 et suivantes** : les réglages que la caméra écrit dans sa vidéo, notés à l'extraction dans
+  `lens.json`.
+- **À défaut** : la base [Lensfun](https://lensfun.github.io)
+  ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr)), pour les photos 4:3 des GoPro HD2,
+  HERO4, HERO5, HERO10 et de la GitUp Git2 ; modèles approximatifs, surtout dans les coins.
+
+Ces informations permettent une **saisie photogrammétrique** (positionner un objet en le visant sur plusieurs photos),
+avec [qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme) ou d'autres outils : la documentation donne
+la conversion vers le modèle d'OpenCV et COLMAP. Ce n'est pas un étalonnage métrique.
+
+Format, exemple, lecture et conversion : [documentation](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/).
+
 ## Installation rapide
 
 1. Télécharger `streetcam2panoramax.zip` depuis la page [Releases](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases).
@@ -42,7 +73,7 @@ Dans QGIS, tout est disponible de deux façons :
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.7.0/streetcam2panoramax-0.7.0-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.8.0/streetcam2panoramax-0.8.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.
@@ -55,6 +86,7 @@ Site : <https://ignf-xavier.github.io/StreetCam2Panoramax/> (sources dans [`docs
 - [Tutoriel : de la vidéo à Panoramax](https://ignf-xavier.github.io/StreetCam2Panoramax/tutoriels/video-vers-panoramax/)
 - [Algorithmes Processing](https://ignf-xavier.github.io/StreetCam2Panoramax/algorithmes/)
 - [Ligne de commande](https://ignf-xavier.github.io/StreetCam2Panoramax/ligne-de-commande/)
+- [Le modèle de l'objectif](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/)
 - [Journal des modifications](CHANGELOG.md)
 
 ## Vie privée

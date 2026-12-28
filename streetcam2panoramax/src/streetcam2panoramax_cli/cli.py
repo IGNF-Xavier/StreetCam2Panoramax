@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from .curation import trim_ends
-from . import tags
+from . import lens, tags
 from . import __version__
 from .auth import AuthError, FileTokenStore, login, login_with_token
 from .export import frames_geojson, quality_summary, track_geojson
@@ -130,6 +130,10 @@ def cmd_extract(args) -> int:
                                  heading_offset=args.heading_offset, progress=progress)
         index += len(written)
         all_items.extend(written)
+        model_of_lens = lens.from_video(video)
+        lens.remember(args.output, model_of_lens, [os.path.basename(path) for _plan, path in written])
+        if model_of_lens:
+            _out("  - objectif : %s" % model_of_lens["name"])
     with open(os.path.join(args.output, "track.geojson"), "w", encoding="utf-8") as f:
         json.dump(track_geojson(all_kept, "trace"), f)
     with open(os.path.join(args.output, "images.geojson"), "w", encoding="utf-8") as f:

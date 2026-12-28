@@ -17,6 +17,9 @@
 **Avant de sortir** : l'[itinéraire vélo de collecte](guide/itineraire.md) passe par les rues jamais ou anciennement
 photographiées.
 
+**Exploiter les images** : chaque photo part avec le [modèle de distorsion de l'objectif](guide/objectif.md) quand
+il est connu, lu dans la vidéo de la GoPro ou tiré de Lensfun.
+
 ## Le parcours
 
 <div class="etapes" markdown>

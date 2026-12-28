@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import catalog, curation, geocodage, itineraire, meteo, services_velo, service, tags as pano_tags, review
+from .core import lens, catalog, curation, geocodage, itineraire, meteo, services_velo, service, tags as pano_tags, review
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -700,6 +700,8 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             feedback.pushInfo("Météo : %s." % (weather.summary or "aucune donnée"))
             if weather.missing:
                 feedback.pushWarning("%d photo(s) sans météo (position ou heure absente)." % weather.missing)
+        feedback.pushInfo("Objectif : %s." % (lens.summary(service.jpeg_files(folder)) or
+                                              "inconnu, envoi sans modèle de distorsion"))
         feedback.pushInfo("Tags de la séquence : %s ; photos taguées : %d ; cadres : %d."
                           % (pano_tags.format_tags(semantics) or "aucun", n_tagged, n_boxes))
         feedback.pushInfo("Instance : %s ; licence : %s ; visibilité : %s ; %d images."

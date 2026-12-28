@@ -95,6 +95,7 @@ Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. L
 **Moi seul** par défaut. Une confirmation est demandée avant l'envoi.
 
 **Mode de déplacement** (à pied, à vélo, en voiture) et **Tags de la séquence** s'appliquent à toutes les images.
+Tout ce qui est écrit est listé dans [Ce qui est inscrit dans les tags](tags.md).
 
 | Visibilité | Qui voit les images |
 |---|---|
@@ -125,6 +126,11 @@ est demandé à [Open-Meteo](https://open-meteo.com) et résumé avant la confir
 - La position (à environ 1 km près) et la date des photos sont envoyées au service. Celui-ci est gratuit pour un usage
   non commercial ; ses données sont sous licence CC BY 4.0.
 - Ce sont des estimations d'un modèle météo, pas des mesures sur place.
+
+### Le modèle de l'objectif { #objectif }
+
+Les photos dont l'objectif est connu partent avec leur modèle de distorsion, et la confirmation indique lequel.
+Voir [Le modèle de l'objectif](objectif.md).
 
 ## Décrire les objets
 

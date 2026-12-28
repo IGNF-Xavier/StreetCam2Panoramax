@@ -550,6 +550,16 @@ check("meteo : fichier de tags de l'utilisateur non modifie",
       not os.path.exists(os.path.join(meteo_folder, pano_tags.PICTURE_FILE)))
 algs.meteo._fetch = real_fetch
 
+# objectif : le modele note a l'extraction part avec chaque photo
+from streetcam2panoramax.core import lens as pano_lens  # noqa: E402
+
+lens_folder = noise_folder("objectif", 9)
+names = [n for n in os.listdir(lens_folder) if n.endswith(".jpg")]
+pano_lens.remember(lens_folder, {"format": "panoramax-lens", "name": "essai", "match": {}}, names)
+bodies[:] = []
+run("upload", dict(api, FOLDER=lens_folder, TITLE="objectif", VISIBILITY=1))
+check("envoi : modele de l'objectif sur les photos", pano_lens.TAG.encode() in b"".join(bodies))
+
 # 9ter) relecture des objets du serveur, sans doublon
 us3 = r["UPLOAD_SET"]
 col = fake.sets[us3]["associated_collections"][0]["id"]

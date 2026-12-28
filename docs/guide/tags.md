@@ -1,0 +1,47 @@
+# Ce qui est inscrit dans les tags
+
+Les [tags Panoramax](https://docs.panoramax.fr/tags/) sont des couples `clé=valeur`. Voici tous ceux que
+StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les images.
+
+| Tag | Valeurs | Porté par | Quand |
+|---|---|---|---|
+| `transport` | `walk`, `bike`, `car` | la séquence | si vous choisissez un mode de déplacement |
+| `weather` | `sun`, `clouds`, `fog`, `rain`, `snow` | la séquence, ou chaque photo si le temps change | avec « Ajouter la météo » |
+| `source[weather=…]` | `Open-Meteo.com` | comme `weather` | avec `weather` ; indique son origine |
+| `temperature` | degrés Celsius, nombre entier (`7`) | la séquence ou chaque photo | avec « Ajouter la météo » |
+| `precipitation` | millimètres dans l'heure (`0`, `1.2`) | la séquence ou chaque photo | avec « Ajouter la météo » |
+| `camera:distortion` | [modèle de l'objectif](objectif.md) en JSON | chaque photo | dès que l'objectif est connu |
+| `osm\|clé` | valeur OpenStreetMap, par exemple `osm\|amenity=bench` | une photo ou un cadre dans la photo | pour les objets que vous saisissez |
+| vos tags | toute saisie `clé=valeur` | la séquence, une photo ou un cadre | quand vous les saisissez |
+
+`weather=snow`, `temperature`, `precipitation` et `camera:distortion` ne figurent pas parmi les valeurs habituelles
+de Panoramax : ils sont propres à cet outil.
+
+## Ce que vous saisissez l'emporte
+
+Un tag que vous saisissez remplace celui que l'outil aurait ajouté avec la même clé.
+
+## Exemple
+
+Une photo d'une sortie à vélo par temps nuageux, avec un banc saisi dans un cadre :
+
+```
+séquence   transport=bike
+           weather=clouds
+           source[weather=clouds]=Open-Meteo.com
+           temperature=7
+           precipitation=0
+photo      camera:distortion={"format":"panoramax-lens", ... }
+cadre      osm|amenity=bench
+```
+
+## Ce qui n'est pas un tag
+
+La position, la date et l'heure, le cap, la marque et le modèle de l'appareil sont inscrits dans les métadonnées
+EXIF des images, que le serveur lit lui-même.
+
+## Retrouver les tags
+
+Dans l'API, ceux de la séquence sont dans les `semantics` de la collection, ceux des photos dans
+`properties.semantics` de chaque photo et ceux des cadres dans `properties.annotations`. Les tags de photos et de
+cadres que vous saisissez sont aussi gardés dans `panoramax_tags.json`, à côté des images.

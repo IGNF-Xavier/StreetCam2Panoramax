@@ -22,7 +22,7 @@ from qgis.PyQt.QtWidgets import (QApplication, QFileDialog, QAbstractItemView, Q
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
 from . import external, layers, qt_sharpness
-from .core import meteo, service, tags
+from .core import lens, meteo, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -1160,6 +1160,9 @@ class PanoramaxDialog(QWidget):
         others = [t for t in semantics if t["key"] != "transport"]
         if others:
             note += "\nTags de la séquence : %s" % tags.format_tags(others)
+        objective = lens.summary(files)
+        if objective:
+            note += "\nObjectif : %s" % objective
         if self.weather.isChecked():
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             try:
