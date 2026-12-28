@@ -6,9 +6,10 @@ sur la photo est fausse de plusieurs degres. Le modele est ecrit au format JSON 
 
 Sources, dans cet ordre :
 
-1. le fichier `cameras.json` choisi par l'utilisateur ;
-2. les reglages que la GoPro (HERO10 et suivantes) ecrit dans ses videos ;
-3. a defaut, les modeles `lensfun_cameras.json`, tires de la base Lensfun (CC BY-SA 3.0).
+1. l'objectif choisi par l'utilisateur (un fichier `cameras.json`) ;
+2. les reglages que la GoPro (HERO10 et suivantes) ecrit dans ses videos ou ses photos ;
+3. les objectifs deja importes, pour les photos du meme appareil ;
+4. a defaut, les modeles `lensfun_cameras.json`, tires de la base Lensfun (CC BY-SA 3.0).
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import os
 import struct
 from typing import Dict, List, Optional
 
+from .auth import default_config_dir
 from .gpmf import _boxes, _child
 
 TAG = "camera:distortion"
@@ -33,6 +35,10 @@ PROJECTIONS = {
 }
 FIELDS = {"W": "Large", "S": "SuperView", "L": "Linéaire", "H": "HyperView"}
 CAMERA_SOURCE = "Réglages écrits par la caméra dans sa vidéo"
+PHOTO_SOURCE = "Réglages écrits par la caméra dans sa photo"
+MEDIA = (".mp4", ".mov", ".360", ".jpg", ".jpeg")
+#: d'ou vient l'objectif d'une photo
+CHOSEN, VIDEO, PHOTO, LIBRARY, LENSFUN = "choisi", "vidéo", "photo", "importé", "Lensfun"
 
 
 # ---------------------------------------------------------------- video GoPro --
@@ -108,10 +114,49 @@ def fisheye_camera(samples: List[tuple], width: int, height: int) -> dict:
 def from_video(path: str) -> Optional[dict]:
     """La camera (format OpenSfM) decrite par les reglages de la video, ou None."""
     values = read_settings(path)
+    width, height = (int(v) for v in (values.get("VRES") or (1920, 1080)))
+    return _gopro_camera(values, str(values.get("MINF", "")), width, height, "vidéo", CAMERA_SOURCE)
+
+
+def read_photo_settings(path: str) -> dict:
+    """Les reglages de la camera dans une photo JPEG : segment APP6 « GoPro » (vide si absent)."""
+    values: dict = {}
+    try:
+        with open(path, "rb") as f:
+            if f.read(2) != b"\xff\xd8":
+                return {}
+            while True:
+                head = f.read(4)
+                if len(head) < 4 or head[0] != 0xFF or head[1] == 0xDA:
+                    return values
+                length = struct.unpack(">H", head[2:])[0] - 2
+                if head[1] != 0xE6:
+                    f.seek(length, 1)
+                    continue
+                data = f.read(length)
+                if data.startswith(b"GoPro\0"):
+                    _settings(data[6:], values)
+    except (OSError, struct.error, ValueError):
+        return {}
+
+
+def from_photo(path: str, model: str = "", size: Optional[tuple] = None) -> Optional[dict]:
+    """La camera decrite par les reglages enregistres dans la photo, ou None."""
+    values = read_photo_settings(path)
     if not values.get("POLY") or not values.get("ZMPL"):
         return None
-    model = str(values.get("MINF", "GoPro")).replace("GoPro", "").strip()
-    width, height = (int(v) for v in (values.get("VRES") or (1920, 1080)))
+    if not size:
+        from PIL import Image
+
+        with Image.open(path) as im:
+            size, model = im.size, str(im.getexif().get(0x0110, ""))
+    return _gopro_camera(values, str(values.get("MINF") or model), size[0], size[1], "photo", PHOTO_SOURCE)
+
+
+def _gopro_camera(values: dict, model: str, width: int, height: int, medium: str, source: str) -> Optional[dict]:
+    if not values.get("POLY") or not values.get("ZMPL"):
+        return None
+    model = model.replace("GoPro", "").strip("\0 ")
     field = str(values.get("VFOV", ""))
     half_diagonal = math.hypot(width, height) / 2
     samples = []
@@ -119,9 +164,9 @@ def from_video(path: str) -> Optional[dict]:
         x = values["ZMPL"][0] * i / 200
         samples.append((sum(c * x ** p for p, c in enumerate(values["POLY"])), half_diagonal * i / 200))
     camera = fisheye_camera(samples, width, height)
-    camera.update(make="GoPro", camera_model=model, source=CAMERA_SOURCE,
-                  name="GoPro %s, vidéo %dx%d, champ %s" % (model, width, height,
-                                                           FIELDS.get(field, field or "inconnu")))
+    camera.update(make="GoPro", camera_model=model, source=source,
+                  name="GoPro %s, %s %dx%d, champ %s" % (model, medium, width, height,
+                                                        FIELDS.get(field, field or "inconnu")))
     return camera
 
 
@@ -164,13 +209,101 @@ def load_cameras(path: str) -> Dict[str, dict]:
         raise ValueError("Modèle d'objectif illisible (%s) : %s" % (os.path.basename(path), e))
 
 
+def fits(camera: dict, width: int, height: int) -> bool:
+    """Un modele ne vaut que pour les photos de memes proportions."""
+    return abs(width / height - camera["width"] / camera["height"]) <= RATIO_TOLERANCE
+
+
+def label(camera: dict) -> str:
+    return camera.get("name") or "%s (%s)" % (camera.get("camera_model") or "caméra importée",
+                                              camera["projection_type"])
+
+
+# ---------------------------------------------------- objectifs en reserve -----
+
+def library_dir() -> str:
+    """Les objectifs importes, gardes d'un envoi a l'autre : un cameras.json par objectif."""
+    return os.path.join(default_config_dir(), "objectifs")
+
+
+def _slug(text: str) -> str:
+    return "".join(c if c.isalnum() else "_" for c in text.lower()).strip("_")[:80] or "objectif"
+
+
+def _store(folder: str, key: str, camera: dict) -> str:
+    """Ecrit la camera dans `folder`, sans doublon ni ecrasement. Retourne le fichier."""
+    os.makedirs(folder, exist_ok=True)
+    stem, n = _slug(key), 2
+    path = os.path.join(folder, stem + ".json")
+    while os.path.exists(path):
+        try:
+            if list(load_cameras(path).values()) == [camera]:
+                return path
+        except ValueError:
+            pass
+        path, n = os.path.join(folder, "%s_%d.json" % (stem, n)), n + 1
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({key: camera}, f, ensure_ascii=False, indent=1)
+    return path
+
+
+def import_lens(path: str) -> List[str]:
+    """Ajoute aux objectifs en reserve ceux d'un cameras.json, ou celui d'une video ou d'une photo GoPro.
+
+    Retourne les fichiers crees (ou deja presents). Leve ValueError avec la raison.
+    """
+    if path.lower().endswith(MEDIA):
+        video = not path.lower().endswith((".jpg", ".jpeg"))
+        try:
+            camera = from_video(path) if video else from_photo(path)
+        except OSError as e:
+            raise ValueError("Fichier illisible : %s" % e)
+        if not camera:
+            raise ValueError("Ce fichier ne contient pas les réglages de l'objectif (GoPro HERO10 et suivantes, "
+                             "fichier d'origine de la caméra).")
+        cameras = {camera["name"]: camera}
+    else:
+        cameras = {key: {k: v for k, v in c.items() if k != "images"} for key, c in load_cameras(path).items()}
+    return [_store(library_dir(), key, camera) for key, camera in cameras.items()]
+
+
+def library() -> List[tuple]:
+    """Les objectifs importes : [(fichier, camera)]."""
+    folder, found = library_dir(), []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name.endswith(".json"):
+            try:
+                cameras = load_cameras(os.path.join(folder, name))
+            except ValueError:
+                continue
+            found += [(os.path.join(folder, name), camera) for camera in cameras.values()]
+    return found
+
+
+def stock() -> List[dict]:
+    """Les objectifs proposes au choix : les importes puis ceux tires de Lensfun."""
+    return ([{"origin": LIBRARY, "file": path, "key": "", "camera": camera} for path, camera in library()]
+            + [{"origin": LENSFUN, "file": "", "key": key, "camera": camera}
+               for key, camera in load_cameras(BUNDLED).items()])
+
+
+def as_file(entry: dict) -> str:
+    """Le cameras.json d'un objectif de `stock()`, a donner comme `lens_file`."""
+    return entry["file"] or _store(os.path.join(library_dir(), LENSFUN.lower()), entry["key"], entry["camera"])
+
+
+def forget(path: str) -> None:
+    """Retire un objectif importe."""
+    if os.path.dirname(os.path.abspath(path)) == os.path.abspath(library_dir()):
+        os.remove(path)
+
+
 def pick(cameras: Dict[str, dict], model: str, width: int, height: int, chosen: bool = False) -> Optional[dict]:
     """La camera qui convient a une photo : memes proportions, et meme modele d'appareil.
 
     `chosen` : fichier choisi par l'utilisateur, dont l'unique camera est retenue meme sans nom de modele.
     """
-    fitting = {key: c for key, c in cameras.items()
-               if abs(width / height - c["width"] / c["height"]) <= RATIO_TOLERANCE}
+    fitting = {key: c for key, c in cameras.items() if fits(c, width, height)}
     name = model.strip().lower()
     if name:
         for key, camera in fitting.items():
@@ -216,13 +349,23 @@ def remember(folder: str, camera: Optional[dict], names: List[str]) -> None:
         os.remove(path)
 
 
-def of_pictures(files: List[str], lens_file: Optional[str] = None) -> Dict[str, dict]:
-    """La camera de chaque photo qui en a une : {nom: camera}."""
+def carry(source: str, destination: str, names: List[str]) -> None:
+    """Reporte les objectifs des images `names` d'un dossier vers les copies d'un autre."""
+    for entry in _read_folder(source).values():
+        if isinstance(entry, dict) and "images" in entry:
+            copied = [n for n in entry["images"] if n in names]
+            if copied:
+                remember(destination, {k: v for k, v in entry.items() if k != "images"}, copied)
+
+
+def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple]:
+    """La camera de chaque photo qui en a une, et d'ou elle vient : {nom: (camera, origine)}."""
     from PIL import Image
 
     chosen = load_cameras(lens_file) if lens_file else {}
+    imported = {path: camera for path, camera in library()}
     bundled = load_cameras(BUNDLED)
-    found: Dict[str, dict] = {}
+    found: Dict[str, tuple] = {}
     folders: Dict[str, dict] = {}
     for path in files:
         folder, name = os.path.split(path)
@@ -233,19 +376,29 @@ def of_pictures(files: List[str], lens_file: Optional[str] = None) -> Dict[str, 
                 model = str(im.getexif().get(0x0110, "")).strip("\0 ")
         except (OSError, ValueError):
             continue
-        camera = pick(chosen, model, width, height, chosen=True)
+        camera, origin = pick(chosen, model, width, height, chosen=True), CHOSEN
         if not camera:
             own = next((e for e in data.values() if isinstance(e, dict) and name in e.get("images", [])), None)
             if own:
                 try:
-                    camera = pick({"": check(own)}, model, width, height, chosen=True)
+                    camera, origin = pick({"": check(own)}, model, width, height, chosen=True), VIDEO
                 except ValueError:
                     camera = None
-            else:
-                camera = pick(bundled, model, width, height)
+        if not camera:
+            camera, origin = from_photo(path, model, (width, height)), PHOTO
+        if not camera:
+            camera, origin = pick(imported, model, width, height), LIBRARY
+        if not camera:
+            camera, origin = pick(bundled, model, width, height), LENSFUN
         if camera:  # parametres relatifs au plus grand cote : on donne la taille reelle de la photo
-            found[name] = dict({k: v for k, v in camera.items() if k != "images"}, width=width, height=height)
+            camera = dict({k: v for k, v in camera.items() if k != "images"}, width=width, height=height)
+            found[name] = (camera, origin)
     return found
+
+
+def of_pictures(files: List[str], lens_file: Optional[str] = None) -> Dict[str, dict]:
+    """La camera de chaque photo qui en a une : {nom: camera}."""
+    return {name: camera for name, (camera, _origin) in detect(files, lens_file).items()}
 
 
 def tags(files: List[str], lens_file: Optional[str] = None) -> Dict[str, list]:
@@ -260,10 +413,14 @@ def tags(files: List[str], lens_file: Optional[str] = None) -> Dict[str, list]:
 
 def summary(files: List[str], lens_file: Optional[str] = None) -> str:
     """Les objectifs reconnus, pour le dire avant l'envoi ("" si aucun)."""
-    found = of_pictures(files, lens_file)
-    names = sorted({c.get("name") or "%s (%s)" % (c.get("camera_model") or "caméra importée", c["projection_type"])
-                    for c in found.values()})
+    return describe(detect(files, lens_file), len(files))
+
+
+def describe(found: Dict[str, tuple], total: int) -> str:
+    origins = {CHOSEN: "choisi", VIDEO: "lu dans la vidéo", PHOTO: "lu dans la photo", LIBRARY: "importé",
+               LENSFUN: "Lensfun"}
+    names = sorted({"%s [%s]" % (label(camera), origins[origin]) for camera, origin in found.values()})
     if not names:
         return ""
-    partial = "" if len(found) == len(files) else " (%d photos sur %d)" % (len(found), len(files))
+    partial = "" if len(found) == total else " (%d photos sur %d)" % (len(found), total)
     return " ; ".join(names) + partial

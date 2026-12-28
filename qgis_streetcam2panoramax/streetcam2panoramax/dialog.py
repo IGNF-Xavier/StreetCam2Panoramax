@@ -5,6 +5,7 @@ Video -> Images -> Envoi -> Mes envois. Messages dans la barre QGIS (QgsMessageB
 """
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -910,6 +911,8 @@ class PanoramaxDialog(QWidget):
         d = self.folder.filePath().strip()
         if d and not self.title.text():
             self.title.setText(os.path.basename(os.path.normpath(d)))
+        if hasattr(self, "lens_choice"):
+            self.lens_choice.setCurrentIndex(0)  # autres photos : retour a l'automatique
 
     def _folder(self):
         d = self.folder.filePath().strip()
@@ -1094,12 +1097,26 @@ class PanoramaxDialog(QWidget):
         self.weather.setToolTip("La position et la date des photos sont envoyées à Open-Meteo.com (gratuit, usage non "
                                 "commercial). Pour corriger, saisissez weather=... dans les tags de la séquence.")
         form.addRow("Météo :", self.weather)
-        self.lens_file = _file_widget(QgsFileWidget.StorageMode.GetFile, "Modèle d'objectif (cameras.json)",
-                                      "Caméras OpenSfM / OpenDroneMap (*.json)")
-        self.lens_file.lineEdit().setPlaceholderText("automatique")
-        self.lens_file.setToolTip("Facultatif : importer votre étalonnage, au format cameras.json d'OpenSfM / "
-                                  "OpenDroneMap. Sinon : réglages de la GoPro, à défaut Lensfun.")
-        form.addRow("Objectif :", self.lens_file)
+        row = QHBoxLayout()
+        self.lens_choice = QComboBox()
+        self.lens_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.lens_choice.setMinimumContentsLength(20)
+        self.lens_choice.setToolTip("Automatique : réglages écrits par la GoPro, sinon objectif importé pour cet "
+                                    "appareil, sinon Lensfun. Ou choisissez un objectif en réserve.")
+        row.addWidget(self.lens_choice, 1)
+        self.btn_lens_import = QPushButton("Importer…")
+        self.btn_lens_import.setToolTip("Un cameras.json (OpenSfM / OpenDroneMap), ou une vidéo de la même caméra "
+                                        "avec les mêmes réglages. L'objectif est conservé pour les fois suivantes.")
+        self.btn_lens_import.clicked.connect(lambda _: self.import_lens())
+        row.addWidget(self.btn_lens_import)
+        self.btn_lens_forget = QPushButton("Retirer")
+        self.btn_lens_forget.setToolTip("Retirer de la réserve l'objectif importé sélectionné.")
+        self.btn_lens_forget.clicked.connect(lambda _: self.forget_lens())
+        row.addWidget(self.btn_lens_forget)
+        form.addRow("Objectif :", row)
+        self._lens_stock = []
+        self.fill_lenses()
+        self.lens_choice.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
         self.transport_mode.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
         lay.addLayout(form)
         lay.addWidget(_hint("Le flou des visages et des plaques est appliqué par le serveur. Un envoi interrompu "
@@ -1110,6 +1127,71 @@ class PanoramaxDialog(QWidget):
         lay.addStretch(1)
         lay.addLayout(_next_button("4. Suivi \u2192", lambda: self.goto(TAB_UPLOADS)))
         return w
+
+    def fill_lenses(self, select=""):
+        """La liste des objectifs ; `select` : fichier de l'objectif a selectionner."""
+        self.lens_choice.blockSignals(True)
+        self._lens_stock = lens.stock()
+        self.lens_choice.clear()
+        self.lens_choice.addItem("Automatique")
+        for entry in self._lens_stock:
+            camera = entry["camera"]
+            origin = "Importé" if entry["origin"] == lens.LIBRARY else "Lensfun"
+            self.lens_choice.addItem("%s : %s (%dx%d)" % (origin, lens.label(camera), camera["width"],
+                                                         camera["height"]))
+            if select and entry["file"] == select:
+                self.lens_choice.setCurrentIndex(self.lens_choice.count() - 1)
+        self.lens_choice.blockSignals(False)
+
+    def _lens_entry(self):
+        i = self.lens_choice.currentIndex() - 1
+        return self._lens_stock[i] if i >= 0 else None
+
+    def _lens_file(self):
+        entry = self._lens_entry()
+        return lens.as_file(entry) if entry else ""
+
+    def import_lens(self, path=""):
+        """Ajoute un objectif a la reserve et le selectionne. Retourne False si rien n'a ete importe."""
+        if not path:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Importer un objectif : cameras.json, ou vidéo de la même caméra",
+                QgsSettings().value(SETTINGS + "dir", ""),
+                "Objectif (*.json *.mp4 *.mov *.360 *.jpg *.jpeg)")
+        if not path:
+            return False
+        try:
+            added = lens.import_lens(path)
+        except ValueError as e:
+            self.warn(str(e))
+            return False
+        self.fill_lenses(select=added[0])
+        self.refresh_send_summary()
+        return True
+
+    def forget_lens(self):
+        entry = self._lens_entry()
+        if not entry or entry["origin"] != lens.LIBRARY:
+            return
+        if QMessageBox.question(self, "Retirer l'objectif ?", "Retirer « %s » des objectifs en réserve ?"
+                                % lens.label(entry["camera"])) != QMessageBox.StandardButton.Yes:
+            return
+        lens.forget(entry["file"])
+        self.fill_lenses()
+        self.refresh_send_summary()
+
+    def ask_lens(self, missing, total):
+        """Des photos sans objectif connu : « import », « send » ou « cancel »."""
+        box = QMessageBox(self)
+        box.setWindowTitle("Objectif non reconnu")
+        box.setText("L'objectif de %d photo(s) sur %d n'est pas connu." % (missing, total))
+        box.setInformativeText("Importez-le (cameras.json, ou une vidéo de la même caméra), choisissez-en un à la "
+                               "ligne « Objectif », ou envoyez ces photos sans modèle.")
+        load = box.addButton("Importer un objectif…", QMessageBox.ButtonRole.ActionRole)
+        send = box.addButton("Envoyer sans modèle", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Annuler", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return "import" if box.clickedButton() is load else "send" if box.clickedButton() is send else "cancel"
 
     def refresh_send_summary(self):
         d = self.folder.filePath().strip() if hasattr(self, "folder") else ""
@@ -1129,6 +1211,21 @@ class PanoramaxDialog(QWidget):
                     lines.append("%s Tags : %d photo(s), %d cadre(s)." % (OK, n_tagged, n_boxes))
             except ValueError as e:
                 lines.append("%s Fichier de tags illisible : %s" % (KO, e))
+        entry = self._lens_entry()
+        self.btn_lens_forget.setEnabled(bool(entry and entry["origin"] == lens.LIBRARY))
+        files = service.jpeg_files(d) if d and os.path.isdir(d) else []
+        if files:
+            try:
+                found = lens.detect(files, self._lens_file())
+                if entry and not any(origin == lens.CHOSEN for _camera, origin in found.values()):
+                    lines.append("%s L'objectif choisi ne convient pas à ces photos (autres proportions)." % KO)
+                if found:
+                    lines.append("%s Objectif : %s" % (OK if len(found) == len(files) else TODO,
+                                                       html.escape(lens.describe(found, len(files)))))
+                else:
+                    lines.append("%s Objectif non reconnu : choisissez-en un ci-dessous ou importez-le." % TODO)
+            except ValueError as e:
+                lines.append("%s %s" % (KO, html.escape(str(e))))
         lines.append("%s Instance : %s &mdash; licence : %s" % (
             OK if self.store.load(url) else KO, url, licence_for(url) or "inconnue, vérifiez les conditions du site"))
         if not self.store.load(url):
@@ -1166,17 +1263,24 @@ class PanoramaxDialog(QWidget):
         others = [t for t in semantics if t["key"] != "transport"]
         if others:
             note += "\nTags de la séquence : %s" % tags.format_tags(others)
-        lens_file = self.lens_file.filePath().strip()
-        try:
-            objective = lens.summary(files, lens_file)
-        except ValueError as e:
-            self.warn(str(e))
-            return
-        if objective:
-            note += "\nObjectif : %s" % objective
-        elif lens_file:
-            self.warn("Aucune caméra du fichier ne correspond à ces photos (proportions ou modèle d'appareil).")
-            return
+        while True:
+            try:
+                lens_file = self._lens_file()
+                found = lens.detect(files, lens_file)
+            except (OSError, ValueError) as e:
+                self.warn(str(e))
+                return
+            if lens_file and not any(origin == lens.CHOSEN for _camera, origin in found.values()):
+                self.warn("L'objectif choisi ne convient pas à ces photos (proportions ou modèle d'appareil).")
+                return
+            if len(found) == len(files):
+                break
+            answer = self.ask_lens(len(files) - len(found), len(files))
+            if answer == "send":
+                break
+            if answer == "cancel" or not self.import_lens():
+                return
+        note += "\nObjectif : %s" % (lens.describe(found, len(files)) or "aucun modèle joint")
         if self.weather.isChecked():
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             try:

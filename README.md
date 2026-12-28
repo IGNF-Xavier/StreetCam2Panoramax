@@ -6,7 +6,11 @@ Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue 
 [Panoramax](https://panoramax.fr)** : vidéos GoPro ou photos géolocalisées d'autres appareils (dont 360), extraction,
 tri des images floues, envoi, contrôle sur la carte et publication.
 
-> **Version expérimentale (0.9.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+Pour exploiter ensuite les images dans QGIS (saisie d'objets depuis les photos Panoramax), voir
+**[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme)** : StreetCam2Panoramax lui fournit les photos et le
+modèle de leur objectif.
+
+> **Version expérimentale (1.0.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -54,11 +58,15 @@ fausse de plusieurs degrés. Chaque photo dont l'objectif est connu part avec ce
 `camera:distortion`, au format JSON `cameras.json` d'[OpenSfM](https://opensfm.org/docs/geometry.html) /
 [OpenDroneMap](https://docs.opendronemap.org/). Dans cet ordre :
 
-1. **votre fichier `cameras.json`**, importé à l'envoi ;
-2. **GoPro HERO10 et suivantes** : les réglages que la caméra écrit dans sa vidéo ;
-3. **à défaut**, la base [Lensfun](https://lensfun.github.io)
+1. **l'objectif que vous choisissez** à l'envoi, parmi ceux en réserve ;
+2. **GoPro HERO10 et suivantes** : les réglages que la caméra écrit dans ses vidéos (et ses photos) ;
+3. **les objectifs que vous avez importés**, pour les photos du même appareil ;
+4. **à défaut**, la base [Lensfun](https://lensfun.github.io)
    ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr)) pour les photos 4:3 des GoPro HD2, HERO4,
    HERO5, HERO10 et de la GitUp Git2 ; modèles approximatifs, surtout dans les coins.
+
+L'onglet Envoi indique l'objectif reconnu. S'il ne l'est pas, choisissez-en un ou **importez-le** (`cameras.json`, ou une
+vidéo de la même caméra) : il est conservé pour les fois suivantes.
 
 Ces informations permettent une **saisie photogrammétrique** (positionner un objet en le visant sur plusieurs photos),
 avec [qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme) ou d'autres outils (OpenSfM, OpenCV,
@@ -74,7 +82,7 @@ Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v0.9.0/streetcam2panoramax-0.9.0-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.0/streetcam2panoramax-1.0.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

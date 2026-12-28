@@ -4,6 +4,7 @@ import os
 import struct
 import tempfile
 import unittest
+from unittest import mock
 
 from PIL import Image
 
@@ -41,6 +42,10 @@ class LensTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.folder = self.tmp.name
+        # la reserve d'objectifs de l'utilisateur ne doit ni compter ni etre modifiee
+        patcher = mock.patch.object(lens, "library_dir", lambda: os.path.join(self.folder, "reserve"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def path(self, name):
         return os.path.join(self.folder, name)
@@ -118,6 +123,64 @@ class LensTest(unittest.TestCase):
         self.assertIsNone(lens.pick(cameras, "HERO10 Black", 1920, 1080))
         self.assertIsNone(lens.pick(cameras, "EOS", 4000, 3000))
 
+    def test_imported_lens_is_kept_and_applied_to_the_same_camera(self):
+        mine = self.write({"m": self.brown(camera_model="HERO11 Black")})
+        kept = lens.import_lens(mine)
+        os.remove(mine)
+        self.assertEqual(lens.import_lens(self.write({"m": self.brown(camera_model="HERO11 Black")})), kept)
+        same = photo(self.folder, "a.jpg", (4000, 3000))
+        other = photo(self.folder, "b.jpg", (4000, 3000), model="Autre")
+        found = lens.detect([same, other])
+        self.assertEqual({n: o for n, (_c, o) in found.items()}, {"a.jpg": lens.LIBRARY})
+        lens.forget(kept[0])
+        self.assertEqual(lens.detect([same]), {})
+
+    def test_two_different_lenses_with_the_same_name_are_both_kept(self):
+        first = lens.import_lens(self.write({"m": self.brown()}))
+        second = lens.import_lens(self.write({"m": self.brown(k1=-0.2)}))
+        self.assertNotEqual(first, second)
+        self.assertEqual(len(lens.library()), 2)
+
+    def test_import_from_a_video(self):
+        gopro_video(self.path("v.mp4"))
+        kept = lens.import_lens(self.path("v.mp4"))
+        found = lens.detect([photo(self.folder, "a.jpg")])
+        self.assertEqual(found["a.jpg"][1], lens.LIBRARY)
+        self.assertEqual(found["a.jpg"][0]["camera_model"], "HERO11 Black")
+        self.assertEqual(lens.detect([self.path("a.jpg")], kept[0])["a.jpg"][1], lens.CHOSEN)
+        with open(self.path("x.mp4"), "wb") as f:
+            f.write(box(b"ftyp", b"mp41"))
+        with self.assertRaises(ValueError):
+            lens.import_lens(self.path("x.mp4"))
+
+    def test_lensfun_stock_can_be_chosen(self):
+        entries = [e for e in lens.stock() if e["origin"] == lens.LENSFUN]
+        self.assertEqual(len(entries), 6)
+        chosen = lens.as_file(entries[0])
+        picture = photo(self.folder, "a.jpg", (4000, 3000), model="Inconnu")
+        self.assertEqual(lens.detect([picture], chosen)["a.jpg"][1], lens.CHOSEN)
+        self.assertEqual(lens.library(), [])  # choisir n'ajoute rien aux objectifs importes
+
+    def test_settings_written_in_a_photo(self):
+        path = photo(self.folder, "a.jpg")
+        data = (klv(b"MINF", b"c", 1, b"HERO11 Black") + klv(b"VFOV", b"c", 1, b"W")
+                + klv(b"POLY", b"f", 4, struct.pack(">6f", 0.0, 1.815, 0.106, -0.655, 0.35, 0.0))
+                + klv(b"ZMPL", b"f", 4, struct.pack(">f", 0.6314)))
+        segment = b"GoPro\0" + data
+        with open(path, "rb") as f:
+            jpeg = f.read()
+        with open(path, "wb") as f:
+            f.write(jpeg[:2] + b"\xff\xe6" + struct.pack(">H", len(segment) + 2) + segment + jpeg[2:])
+        camera, origin = lens.detect([path])["a.jpg"]
+        self.assertEqual((origin, camera["width"], camera["camera_model"]), (lens.PHOTO, 1920, "HERO11 Black"))
+
+    def test_lenses_follow_the_copies_of_the_pictures(self):
+        lens.remember(self.folder, self.brown(), ["a.jpg", "b.jpg"])
+        out = self.path("copies")
+        os.makedirs(out)
+        lens.carry(self.folder, out, ["b.jpg"])
+        with open(os.path.join(out, lens.FILE), encoding="utf-8") as f:
+            self.assertEqual([e["images"] for e in json.load(f).values()], [["b.jpg"]])
 
 if __name__ == "__main__":
     unittest.main()

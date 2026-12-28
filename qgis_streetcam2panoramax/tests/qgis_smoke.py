@@ -553,6 +553,8 @@ algs.meteo._fetch = real_fetch
 # objectif : le modele note a l'extraction part avec chaque photo
 from streetcam2panoramax.core import lens as pano_lens  # noqa: E402
 
+_reserve = tempfile.mkdtemp()
+pano_lens.library_dir = lambda: _reserve  # la reserve de l'utilisateur n'est pas touchee
 lens_folder = noise_folder("objectif", 9)
 names = [n for n in os.listdir(lens_folder) if n.endswith(".jpg")]
 pano_lens.remember(lens_folder, {"projection_type": "brown", "width": 256, "height": 256, "focal_x": 0.8,
@@ -572,6 +574,26 @@ import_folder = noise_folder("import", 11)
 bodies[:] = []
 run("upload", dict(api, FOLDER=import_folder, TITLE="import", VISIBILITY=1, LENS=imported))
 check("envoi : modele d'objectif importe", b"-0.123" in b"".join(bodies))
+
+from streetcam2panoramax.dialog import PanoramaxDialog as _LensDialog  # noqa: E402
+
+asked_lens = []
+_LensDialog.ask_lens = lambda self, missing, total: asked_lens.append((missing, total)) or "send"  # pas de boite modale
+lens_dlg = _LensDialog(None)
+chooser = lens_dlg.lens_choice
+check("objectif : la reserve Lensfun est proposee", chooser.count() == 7 and chooser.itemText(1).startswith("Lensfun"))
+lens_dlg.folder.setFilePath(import_folder)
+lens_dlg.refresh_send_summary()
+check("objectif : non reconnu, l'onglet Envoi le dit", "Objectif non reconnu" in lens_dlg.send_summary.text())
+check("objectif : import", lens_dlg.import_lens(imported) and chooser.currentIndex() == 1
+      and chooser.itemText(1).startswith("Importé") and lens_dlg.btn_lens_forget.isEnabled())
+check("objectif : l'import choisi est annonce", "[choisi]" in lens_dlg.send_summary.text(), lens_dlg.send_summary.text())
+again = _LensDialog(None)
+check("objectif : conserve pour la fois suivante", again.lens_choice.count() == 8)
+chooser.setCurrentIndex(2)  # un modele Lensfun 4:3 sur des photos carrees
+check("objectif : proportions differentes signalees", "ne convient pas" in lens_dlg.send_summary.text())
+again.close()
+lens_dlg.close()
 
 # 9ter) relecture des objets du serveur, sans doublon
 us3 = r["UPLOAD_SET"]

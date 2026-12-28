@@ -4,8 +4,21 @@ Une photo grand angle n'est pas l'image d'un sténopé : sans le modèle de l'ob
 photo peut être fausse de plusieurs degrés. StreetCam2Panoramax joint ce modèle à chaque photo envoyée dont
 l'objectif est connu, pour qui veut mesurer ou relever des objets sur les images.
 
-Sans rien régler, le modèle vient de la caméra ou de Lensfun. Vous pouvez aussi **importer le vôtre**. La
-confirmation d'envoi indique l'objectif retenu (ligne « Objectif »).
+## À l'envoi
+
+![Onglet Envoi et sa ligne « Objectif »](../images/envoi.png)
+
+L'étape **3. Envoi** indique l'objectif reconnu et sa provenance. La ligne « Objectif » propose :
+
+- **Automatique** (par défaut) ;
+- les objectifs en réserve : ceux que vous avez **importés** et ceux tirés de **Lensfun**. Un modèle ne s'applique
+  qu'aux photos de mêmes proportions : les modèles Lensfun (4:3) ne conviennent pas à des images 16:9 ;
+- **Importer…** : un fichier `cameras.json`, ou une vidéo (ou photo) d'origine d'une GoPro HERO10 ou suivante, filmée avec
+  les mêmes réglages de champ et de format que vos photos. L'objectif importé est **conservé pour les fois suivantes** ;
+- **Retirer** : enlève de la réserve un objectif importé.
+
+Si des photos restent sans objectif connu au moment d'envoyer, l'outil propose d'en importer un, ou de les envoyer sans
+modèle.
 
 ## Un seul format : les caméras d'OpenSfM
 
@@ -19,20 +32,26 @@ Dans cet ordre :
 
 | Source | Photos concernées |
 |---|---|
-| votre fichier `cameras.json` | les photos aux mêmes proportions (et du même appareil s'il contient plusieurs caméras) |
+| objectif choisi à l'envoi | les photos aux mêmes proportions (et du même appareil si le fichier contient plusieurs caméras) |
 | réglages écrits par la GoPro (HERO10 et suivantes) dans sa vidéo | images extraites de cette vidéo |
+| les mêmes réglages enregistrés dans une photo GoPro | cette photo |
+| objectif importé | photos du même appareil et aux mêmes proportions |
 | base [Lensfun](https://lensfun.github.io), livrée dans `lensfun_cameras.json` | photos GoPro HD2, HERO4, HERO5, HERO10 et GitUp Git2, en 4:3 |
 
 À l'extraction, la caméra est notée dans le fichier `cameras.json` du dossier d'images, avec la liste des images
 (champ `images`) : gardez-le avec elles. Il faut partir de la vidéo d'origine de la caméra, un logiciel de montage ne
 conserve pas ces réglages. Une photo dont l'objectif est inconnu part sans modèle. Un dossier extrait avec une
-version antérieure à 0.9.0 est à extraire à nouveau.
+version antérieure à 0.9.0 n'a pas ce fichier :
+importez la vidéo à l'envoi, ou extrayez à nouveau. L'étape « positionner avec un GPX » reporte le fichier avec les copies.
+
+Les objectifs importés sont gardés dans le dossier `streetcam2panoramax/objectifs` de votre profil utilisateur
+(`%APPDATA%` sous Windows, `~/.config` sinon).
 
 ## Importer un modèle
 
 Si vous avez étalonné votre appareil (OpenDroneMap, OpenSfM, ou un autre outil dont vous reportez les valeurs) :
 
-- dans le panneau, à l'étape **3. Envoi**, choisissez le fichier à la ligne « Objectif » (vide : automatique) ;
+- dans le panneau, à l'étape **3. Envoi**, bouton « Importer… » ;
 - dans le traitement `upload`, paramètre « Modèle d'objectif » ;
 - en ligne de commande, `upload ... --lens cameras.json`.
 

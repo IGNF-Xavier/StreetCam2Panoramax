@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 1.0.0 - 2026-12-28
+
+- Envoi : l'onglet indique l'objectif reconnu ; liste des objectifs en réserve (importés et Lensfun)
+- Import d'un objectif depuis un `cameras.json` ou une vidéo GoPro, conservé pour les fois suivantes
+- Réglages de l'objectif lus aussi dans les photos GoPro qui les contiennent
+- Proposition d'importer un objectif quand des photos n'en ont pas
+- « Positionner avec un GPX » reporte le `cameras.json` avec les copies
+
 ## 0.9.0 - 2026-12-28
 
 - Objectif : importez votre modèle (`cameras.json` d'OpenSfM / OpenDroneMap) à l'envoi
