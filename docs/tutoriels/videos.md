@@ -1,6 +1,15 @@
 # Le parcours en vidéo
 
-Quatre courtes vidéos, sans son, filmées dans QGIS. Une sortie de quelques photos, envoyée en privé.
+Vidéos sans son, sous-titrées, filmées dans QGIS.
+
+## Le parcours complet
+
+Une sortie à vélo de bout en bout (environ 7 minutes) : extraire les photos d'une vidéo, écarter des vues, décrire du
+mobilier, envoyer en privé, relire puis publier. Les attentes sont accélérées.
+
+<video controls preload="metadata" style="width:100%" src="../../videos/0-parcours-complet.mp4"></video>
+
+Les quatre vidéos suivantes détaillent chaque étape sur une sortie de quelques photos, envoyée en privé.
 
 ## 1. Préparer les photos
 
