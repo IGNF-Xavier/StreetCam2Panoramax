@@ -50,6 +50,21 @@ class PrecheckTests(unittest.TestCase):
         turned = picture(self.tmp.name, "f.jpg", 6, 6.6, heading=90.0)
         self.assertNotIn("f.jpg", precheck.too_close(self.files + [turned], 1.0, 60.0))
 
+    def test_a_described_picture_is_kept_instead_of_its_neighbour(self):
+        self.assertEqual(precheck.too_close(self.files, 1.0, 60.0, keep={"c.jpg"}), ["b.jpg", "d.jpg"])
+        with open(os.path.join(self.tmp.name, "panoramax_tags.json"), "w", encoding="utf-8") as f:
+            json.dump({"c.jpg": {"annotations": [{"shape": [0, 0, 1, 1], "semantics": []}]}}, f)
+        self.assertEqual(sorted(precheck.refused(self.files, URL, (1.0, 60.0), self.history)), ["b.jpg", "d.jpg"])
+
+    def test_two_described_neighbours_are_both_kept(self):
+        self.assertEqual(precheck.too_close(self.files, 1.0, 60.0, keep={"b.jpg", "c.jpg"}), ["d.jpg"])
+        with open(os.path.join(self.tmp.name, "panoramax_tags.json"), "w", encoding="utf-8") as f:
+            json.dump({n: {"semantics": [{"key": "k", "value": "v"}]} for n in ("b.jpg", "c.jpg")}, f)
+        kept = [p for p in self.files if os.path.basename(p) != "d.jpg"]
+        self.assertTrue(precheck.close_described(kept, 1.0, 60.0))
+        self.assertFalse(precheck.close_described(self.files, 1.0, 60.0))  # liste non filtree
+        self.assertFalse(precheck.close_described(self.files[:2], 1.0, 60.0))
+
     def test_picture_without_position_is_kept(self):
         plain = os.path.join(self.tmp.name, "z.jpg")
         Image.new("RGB", (16, 9)).save(plain)

@@ -84,7 +84,7 @@ par exemple sur un second écran. Elle sert à voir, trier, publier, décrire et
 
 | Vue (au centre) | Usage |
 |---|---|
-| Par photo | la photo, ses cadres ; **Précédente / Suivante**, la frise sous la photo, **L** pour la loupe, **H** pour la photo nue |
+| Par photo | la photo, ses cadres ; **Précédente / Suivante**, la frise sous la photo, **L** pour la loupe, **H** pour voir la photo sans cadres |
 | Par type d'objet | une vignette par objet d'un type, sur toutes les photos |
 | Toutes les photos | les vignettes des photos ; cochez-en plusieurs pour les retirer ou les publier |
 
@@ -108,6 +108,9 @@ Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. L
 combien. Il s'agit des photos déjà envoyées depuis cet ordinateur, et de celles prises trop près de la précédente dans
 la même direction (à l'arrêt), selon la règle publiée par l'instance (1 m et 60° sur l'instance IGN). Elles restent dans
 le dossier.
+
+Une photo sur laquelle vous avez saisi des objets n'est pas écartée comme trop proche : c'est sa voisine qui n'est pas
+envoyée. Deux photos saisies très proches sont envoyées toutes les deux.
 
 Les photos sont lues en arrière-plan (doublons, objectif, puis météo à l'envoi) : le résumé se complète quand la
 lecture est finie, quelques secondes pour quelques centaines de photos.
@@ -163,7 +166,7 @@ La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte r
 
 - **À gauche**, les familles et les types, avec leur nombre d'objets. Cliquez un type pour le mettre en avant ; décochez une
   famille pour la laisser de côté ; cherchez un type par son nom.
-- **Au centre**, la vue **Par photo** (les cadres du type choisi, les autres objets en points, **H** pour la photo nue) ou
+- **Au centre**, la vue **Par photo** (les cadres du type choisi, les autres objets en points, **H** pour voir la photo sans cadres) ou
   **Par type d'objet** (une vignette par objet, sur toutes les photos).
 - **À droite**, les actions et la description de l'objet.
 

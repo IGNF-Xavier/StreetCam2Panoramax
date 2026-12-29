@@ -682,6 +682,12 @@ check("relecture : ajout superpose = cadre complete", len(annots()) == 1
 rev.form.tag.setText("osm|natural=tree")
 rev.add_box([120, 20, 170, 90])
 check("relecture : objet oublie ajoute", len(annots()) == 2 and len(rev.items) == 2, annots())
+rev._loaded_once = False  # comme a la reouverture du lot
+rev.state.setCurrentIndex(0)
+rev.reload()
+wait(lambda: rev._loaded_once, 30)
+check("relecture : les objets saisis ne sont pas caches par « A relire »", rev.state.currentData() is None,
+      rev.state.currentText())
 rev.state.setCurrentIndex(1)  # tous les etats
 tree_obj = next(o for o in rev.items if "natural" in pano_tags.format_tags(o["semantics"]))
 rev.open_object(tree_obj["uid"])

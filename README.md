@@ -10,7 +10,7 @@ Pour exploiter ensuite les images dans QGIS (saisie d'objets depuis les photos P
 **[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme)** : StreetCam2Panoramax lui fournit les photos et le
 modèle de leur objectif.
 
-> **Version expérimentale (1.1.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (1.1.1), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -91,7 +91,7 @@ Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/streetcam2panoramax-1.1.0-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.1/streetcam2panoramax-1.1.1-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

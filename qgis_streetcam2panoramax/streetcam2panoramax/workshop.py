@@ -314,7 +314,7 @@ class Workshop(PhotoActions, QDialog):
         nav.addWidget(_button("Suivante ▶", lambda: self.step(1)))
         self.dots_on = QCheckBox("Autres objets en points")
         self.dots_on.setChecked(True)
-        self.bare = QCheckBox("Photo nue (H)")
+        self.bare = QCheckBox("Sans cadres (H)")
         self.loupe_on = QCheckBox("Loupe (L)")
         for box in (self.dots_on, self.bare, self.loupe_on):
             box.toggled.connect(lambda _: self.show_photo(self.index))
@@ -424,8 +424,11 @@ class Workshop(PhotoActions, QDialog):
                                         (tags._split(t) for t in wanted.split(" ; ") if t)]})
         self._ids = json.loads(res["PICTURES"])
         self._found = found
-        if not self._loaded_once and not any(o["state"] == objects.TODO for o in self._read()):
-            self.state.setCurrentIndex(1)  # rien a relire : tout montrer
+        if not self._loaded_once:
+            items = self._read()
+            # « À relire » cacherait les objets saisis soi-meme ; sans rien a relire, il ne montrerait rien
+            if any(o["source"] != "auto" for o in items) or not any(o["state"] == objects.TODO for o in items):
+                self.state.setCurrentIndex(1)  # « Tous les états »
         self._loaded_once = True
         self.refresh()
         if not found:
@@ -1007,7 +1010,7 @@ class Workshop(PhotoActions, QDialog):
     def compact(self):
         """Dans un volet bas, sur un ecran d'ordinateur portable : photo plus petite permise, libelles courts."""
         self.view.setMinimumSize(260, 150)
-        for box, text in ((self.dots_on, "Points"), (self.bare, "Nue (H)")):
+        for box, text in ((self.dots_on, "Autres en points"), (self.bare, "Sans cadres (H)")):
             box.setToolTip(box.text())
             box.setText(text)
 

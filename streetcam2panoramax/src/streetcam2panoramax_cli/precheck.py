@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import os
-from typing import Dict, List, Optional, Tuple
+from typing import Collection, Dict, List, Optional, Tuple
 
+from . import tags
 from .history import UploadHistory, file_digest
 from .panoramax_api import ApiError, PanoramaxClient
 from .track import GpsPoint, haversine_m
@@ -11,6 +12,9 @@ from .track import GpsPoint, haversine_m
 SENT = "déjà envoyée"
 CLOSE = "trop proche de la précédente"
 DEFAULT_RULES = (1.0, 60.0)  # metres, degres : valeurs par defaut d'une instance GeoVisio
+# Ecartement demande au serveur quand deux photos decrites sont proches. Pas 0 : une valeur « vide » risquerait
+# d'etre remplacee par le defaut de l'instance.
+KEEP_DISTANCE = 0.001
 
 
 def server_rules(client: PanoramaxClient) -> Optional[Tuple[float, float]]:
@@ -53,20 +57,46 @@ def _positions(files: List[str]) -> List[dict]:
     return sorted(rows, key=lambda r: (r["time"], r["name"]))
 
 
-def too_close(files: List[str], distance: float, rotation: float) -> List[str]:
-    """Photos a `distance` metres au plus de la derniere gardee, et dans la meme direction a `rotation` pres."""
-    out, last = [], None
+def described(files: List[str]) -> set:
+    """Noms des photos sur lesquelles des tags ou des cadres ont ete saisis."""
+    out = set()
+    for folder in {os.path.dirname(p) for p in files}:
+        out.update(name for name, e in tags.load(folder).items() if e.get("semantics") or e.get("annotations"))
+    return out & {os.path.basename(p) for p in files}
+
+
+def _close(a: dict, b: dict, distance: float, rotation: float) -> bool:
+    gap = haversine_m(GpsPoint(0.0, None, a["lat"], a["lon"]), GpsPoint(0.0, None, b["lat"], b["lon"]))
+    turn = 0.0
+    if a["heading"] is not None and b["heading"] is not None:
+        turn = abs((b["heading"] - a["heading"] + 180.0) % 360.0 - 180.0)
+    return gap <= distance and turn <= rotation
+
+
+def too_close(files: List[str], distance: float, rotation: float, keep: Collection[str] = ()) -> List[str]:
+    """Photos a `distance` metres au plus de la derniere gardee, et dans la meme direction a `rotation` pres.
+
+    Les photos de `keep` (decrites par l'utilisateur) ne sont jamais ecartees : c'est leur voisine qui part.
+    """
+    out, kept = [], []
     for row in _positions(files):
-        if last is not None:
-            gap = haversine_m(GpsPoint(0.0, None, last["lat"], last["lon"]), GpsPoint(0.0, None, row["lat"], row["lon"]))
-            turn = 0.0
-            if row["heading"] is not None and last["heading"] is not None:
-                turn = abs((row["heading"] - last["heading"] + 180.0) % 360.0 - 180.0)
-            if gap <= distance and turn <= rotation:
-                out.append(row["name"])
-                continue
-        last = row
-    return out
+        if row["name"] in keep:
+            while kept and kept[-1]["name"] not in keep and _close(kept[-1], row, distance, rotation):
+                out.append(kept.pop()["name"])
+        elif kept and _close(kept[-1], row, distance, rotation):
+            out.append(row["name"])
+            continue
+        kept.append(row)
+    return sorted(out)
+
+
+def close_described(files: List[str], distance: float, rotation: float) -> bool:
+    """Vrai si la liste, deja debarrassee de ses doublons, garde des photos decrites que le serveur refuserait."""
+    keep = described(files)
+    if len(keep) < 2 or too_close(files, distance, rotation, keep):
+        return False  # liste non filtree : les regles de l'instance doivent continuer a s'appliquer
+    rows = _positions(files)
+    return any(_close(a, b, distance, rotation) for a, b in zip(rows, rows[1:]))
 
 
 def refused(files: List[str], api_url: str, rules: Optional[Tuple[float, float]] = DEFAULT_RULES,
@@ -77,7 +107,7 @@ def refused(files: List[str], api_url: str, rules: Optional[Tuple[float, float]]
     out = {os.path.basename(p): SENT for p in files if sent and file_digest(p) in sent}
     if rules:
         rest = [p for p in files if os.path.basename(p) not in out]
-        out.update((name, CLOSE) for name in too_close(rest, *rules))
+        out.update((name, CLOSE) for name in too_close(rest, *rules, keep=described(rest)))
     return out
 
 

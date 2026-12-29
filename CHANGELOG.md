@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.1.1 - 2026-12-29
+
+- Envoi : une photo sur laquelle des objets ont été saisis n'est plus écartée comme « trop proche » ; c'est sa voisine
+  qui n'est pas envoyée, et deux photos saisies très proches sont gardées toutes les deux
+- Relecture après envoi : quand le lot contient des objets saisis, la vue s'ouvre sur « Tous les états » et ne les cache plus
+- Libellés du volet : « Sans cadres (H) » et « Autres en points »
+
 ## 1.1.0 - 2026-12-29
 
 - La vue « Photos » est ancrée dans un volet sous la carte au lieu de la recouvrir ; il se ferme, se détache et se

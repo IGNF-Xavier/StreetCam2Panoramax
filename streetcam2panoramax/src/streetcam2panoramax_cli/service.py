@@ -5,7 +5,7 @@ import json
 import os
 from typing import Dict, Callable, List, Optional
 
-from . import lens, tags
+from . import lens, precheck, tags
 from .history import UploadHistory, file_digest
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -155,8 +155,14 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
             log("Le lot précédent n'existe plus sur le serveur : nouveau lot.")
             us_id = None
     if not us_id:
+        distance = None
+        if len(precheck.described(files)) > 1:
+            rules = precheck.server_rules(client)
+            if rules and precheck.close_described(files, *rules):
+                distance = precheck.KEEP_DISTANCE
+                log("Des photos décrites sont proches les unes des autres : le serveur les gardera toutes.")
         us = client.create_upload_set(title, estimated_nb_files=len(files), visibility=visibility,
-                                      semantics=semantics or None)
+                                      semantics=semantics or None, duplicate_distance=distance)
         us_id = us["id"]
         with open(state_path, "w", encoding="utf-8") as f:
             json.dump({"api_url": client.base_url, "upload_set_id": us_id}, f)
