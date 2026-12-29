@@ -1365,10 +1365,22 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <td><code>UPLOAD_SET</code></td>
 </tr>
 <tr>
+<td><code>check_upload</code></td>
+<td>vérifier un dossier sans rien envoyer : photos refusées (déjà envoyées, trop proches), objectif reconnu, météo</td>
+<td><code>FOLDER</code>, <code>INSTANCE</code>, <code>SKIP_REFUSED</code>, <code>LENS</code>, <code>WEATHER</code></td>
+<td><code>RESULT</code></td>
+</tr>
+<tr>
 <td><code>wait_upload</code></td>
 <td>attendre la fin du traitement serveur</td>
 <td><code>UPLOAD_SET</code>, <code>TIMEOUT</code> (900 s)</td>
 <td><code>UPLOAD_SET</code>, <code>STATE</code>, <code>ERRORS</code></td>
+</tr>
+<tr>
+<td><code>outing_status</code></td>
+<td>dire où en est un dossier : extrait, contrôlé, envoyé, publié</td>
+<td><code>FOLDER</code>, <code>INSTANCE</code></td>
+<td><code>RESULT</code></td>
 </tr>
 <tr>
 <td><code>list_uploads</code></td>
@@ -1446,7 +1458,7 @@ défaut et ne publient jamais : la publication reste une action séparée.</p>
 <p>Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, <em>Exécuter comme processus de lot</em>. Pour les
 adapter, ouvrez le fichier <code>.model3</code> (dossier <code>models</code> de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de lancer un envoi.</p>
-<p>Les fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/itineraire_de_collecte.model3">itineraire_de_collecte.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
+<p>Les fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/itineraire_de_collecte.model3">itineraire_de_collecte.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
 <p>Schémas et paramètres : <a href="../guide/modeles/">les quatre modèles</a>.</p>
 <h2 id="exemple-avec-la-console-python-de-qgis">Exemple avec la console Python de QGIS<a class="headerlink" href="#exemple-avec-la-console-python-de-qgis" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">processing</span>
