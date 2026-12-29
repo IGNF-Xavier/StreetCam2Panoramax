@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.1.0 - 2026-12-29
+
+- La vue « Photos » est ancrée dans un volet sous la carte au lieu de la recouvrir ; il se ferme, se détache et se
+  déplace comme les volets de QGIS
+- Nouveau bloc « Sortie » : où en est le dossier (extrait, vérifié, envoyé, publié), un bouton pour l'étape suivante et
+  « Autre sortie » pour en reprendre une
+- La lecture des photos avant l'envoi (doublons, objectif, météo) se fait en arrière-plan
+- Deux nouveaux traitements : « Vérifier un dossier avant l'envoi » et « Avancement d'une sortie »
+
 ## 1.0.3 - 2026-12-29
 
 - Envoi : les photos que le serveur refuserait (déjà envoyées, ou trop proches de la précédente) sont annoncées et

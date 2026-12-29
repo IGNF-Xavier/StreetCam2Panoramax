@@ -4,7 +4,7 @@ Quatre courtes vidéos, sans son, filmées dans QGIS. Une sortie de quelques pho
 
 ## 1. Préparer les photos
 
-Choisir le dossier, parcourir la sortie dans la fenêtre « Photos », retirer une photo de l'envoi puis la remettre.
+Choisir le dossier, parcourir la sortie dans la vue « Photos », retirer une photo de l'envoi puis la remettre.
 
 <video controls preload="metadata" style="width:100%" src="../../videos/1-preparer.mp4"></video>
 

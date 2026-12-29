@@ -20,7 +20,9 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 | `load_folder` | charger les photos géolocalisées d'un dossier | `FOLDER` | `IMAGES` (points), `TRACK` (ligne), `COUNT` |
 | `geotag` | positionner des images avec un GPX | `FOLDER`, `GPX`, `TZ`, `CLOCK_OFFSET`, `OVERWRITE`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `TAGGED`, `OUTSIDE` |
 | `upload` | envoyer un dossier de JPEG | `FOLDER`, `TITLE`, `VISIBILITY` (0 défaut, 1 moi seul, 2 connectés, 3 public), `TRANSPORT`, `TAGS`, `LENS`, `WEATHER` ([météo](guide/assistant.md#meteo)) ; le [modèle de l'objectif](guide/objectif.md) est joint quand il est connu | `UPLOAD_SET` |
+| `check_upload` | vérifier un dossier sans rien envoyer : photos refusées (déjà envoyées, trop proches), objectif reconnu, météo | `FOLDER`, `INSTANCE`, `SKIP_REFUSED`, `LENS`, `WEATHER` | `RESULT` |
 | `wait_upload` | attendre la fin du traitement serveur | `UPLOAD_SET`, `TIMEOUT` (900 s) | `UPLOAD_SET`, `STATE`, `ERRORS` |
+| `outing_status` | dire où en est un dossier : extrait, contrôlé, envoyé, publié | `FOLDER`, `INSTANCE` | `RESULT` |
 | `list_uploads` | lister ses envois | | `OUTPUT` (table) |
 | `list_objects` | lister les objets d'un envoi sur le serveur | `UPLOAD_SET` | `OUTPUT` (points), `COUNT` |
 | `edit_object` | ajouter, corriger ou supprimer un objet | `ACTION`, `COLLECTION`, `PICTURE`, `ANNOTATION`, `SHAPE`, `TAGS`, `CONFIRM` | `MESSAGE` |
@@ -45,7 +47,7 @@ Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, *Exécut
 adapter, ouvrez le fichier `.model3` (dossier `models` de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de lancer un envoi.
 
-Les fichiers se téléchargent aussi séparément : [itineraire_de_collecte.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/itineraire_de_collecte.model3), [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/dossier_vers_panoramax.model3).
+Les fichiers se téléchargent aussi séparément : [itineraire_de_collecte.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/itineraire_de_collecte.model3), [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/dossier_vers_panoramax.model3).
 
 Schémas et paramètres : [les quatre modèles](guide/modeles.md).
 

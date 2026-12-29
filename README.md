@@ -10,7 +10,7 @@ Pour exploiter ensuite les images dans QGIS (saisie d'objets depuis les photos P
 **[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme)** : StreetCam2Panoramax lui fournit les photos et le
 modèle de leur objectif.
 
-> **Version expérimentale (1.0.3), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (1.1.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -23,7 +23,8 @@ modèle de leur objectif.
 | Vidéo | lit le GPS de la vidéo (GoPro, piste `camm`, Insta360), accepte une trace GPX (téléphone) ou FIT (Garmin) quand il manque ou est mauvais, extrait une image tous les N mètres, en coupant au besoin le départ et l'arrivée |
 | Photos | écarte les images floues et les photos que vous retirez (déplacées, jamais supprimées) ; positionne avec un GPX des images prises autrement ; cale la trace sur la carte |
 | Envoi | connexion par le navigateur, envoi par l'API avec reprise, doublons écartés avant l'envoi, licence et visibilité affichées avant envoi ; [météo](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/assistant/#meteo) des prises de vue en option ; modèle de distorsion de l'objectif joint aux photos ([détail](#modèle-de-distorsion-de-lobjectif)) |
-| Suivi | liste des envois, motif des refus, fenêtre « Photos » (image du serveur ou fichier local, tri, objets), publication par lot, photo ou sélection, suppression |
+| Sortie | où en est le dossier (extrait, vérifié, envoyé, publié) et bouton pour l'étape suivante |
+| Suivi | liste des envois, motif des refus, vue « Photos » ancrée sous la carte (image du serveur ou fichier local, tri, objets), publication par lot, photo ou sélection, suppression |
 | Carte | couverture Panoramax existante |
 | Objets | saisie assistée selon des listes OpenStreetMap modifiables, relecture des détections du serveur |
 
@@ -35,7 +36,7 @@ Anciennement « Panoramax GoPro » (`gopro2panoramax`).
 Dans QGIS, tout est disponible de deux façons :
 
 - un **panneau guidé** à côté de la carte (icône dans la barre d'outils) ;
-- un **fournisseur Processing « StreetCam2Panoramax »** (20 algorithmes et 4 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
+- un **fournisseur Processing « StreetCam2Panoramax »** (22 algorithmes et 4 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
   graphique, le traitement par lots et `qgis_process`.
 
 ## Ce qui est inscrit dans les tags
@@ -90,7 +91,7 @@ Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/streetcam2panoramax-1.0.3-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.1.0/streetcam2panoramax-1.1.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

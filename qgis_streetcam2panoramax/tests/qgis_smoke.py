@@ -231,7 +231,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
 ROUTE_MODEL = "streetcam2panoramax:itineraire_de_collecte"
-check("20 algorithmes et 4 modeles enregistres", len(ids) == 24 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
+check("22 algorithmes et 4 modeles enregistres", len(ids) == 26 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
 
 
 def run(alg, params, feedback=None):
@@ -548,6 +548,10 @@ sent = b"".join(bodies)
 check("envoi avec meteo : tags du lot", b'"weather"' in sent and b'"rain"' in sent and b"Open-Meteo" in sent)
 check("meteo : fichier de tags de l'utilisateur non modifie",
       not os.path.exists(os.path.join(meteo_folder, pano_tags.PICTURE_FILE)))
+bodies[:] = []
+checked = json.loads(run("check_upload", dict(api, FOLDER=noise_folder("verif", 9), WEATHER=True))["RESULT"])
+check("verification avant envoi : meteo et objectif, sans rien envoyer", "pluie" in checked.get("weather", "")
+      and checked["files"] == 2 and not bodies, checked)
 algs.meteo._fetch = real_fetch
 
 # objectif : le modele note a l'extraction part avec chaque photo
@@ -585,6 +589,7 @@ check("objectif : la reserve est proposee, en 4:3 et en 16:9", chooser.count() =
       and any("16:9" in chooser.itemText(i) for i in range(chooser.count())))
 lens_dlg.folder.setFilePath(import_folder)
 lens_dlg.refresh_send_summary()
+wait(lambda: not lens_dlg._jobs, 30)
 check("objectif : non reconnu, l'onglet Envoi renvoie a la video", "Objectif non reconnu" in lens_dlg.send_summary.text()
       and "vidéo d'origine" in lens_dlg.send_summary.text())
 check("objectif : sur des photos carrees, les formats incompatibles sont grises",
@@ -592,16 +597,19 @@ check("objectif : sur des photos carrees, les formats incompatibles sont grises"
       and "vos images : 1:1" in chooser.itemText(1), chooser.itemText(1))
 check("objectif : import", lens_dlg.import_lens(imported) and chooser.currentIndex() == 1
       and chooser.itemText(1).endswith("importé") and not lens_dlg.btn_lens_forget.isHidden(), chooser.itemText(1))
+wait(lambda: not lens_dlg._jobs, 30)
 check("objectif : l'import choisi est annonce", "[choisi]" in lens_dlg.send_summary.text(), lens_dlg.send_summary.text())
 again = _LensDialog(None)
 check("objectif : conserve pour la fois suivante", again.lens_choice.count() == 14)
 chooser.setCurrentIndex(2)  # un modele Lensfun 4:3 sur des photos carrees
+wait(lambda: not lens_dlg._jobs, 30)
 check("objectif : proportions differentes signalees", "ne convient pas" in lens_dlg.send_summary.text())
 again.close()
 chooser.setCurrentIndex(0)
 _names = [n for n in os.listdir(import_folder) if n.endswith(".jpg")]
 pano_lens.remember(import_folder, {"field": "SuperView"}, _names)
 lens_dlg.refresh_send_summary()
+wait(lambda: not lens_dlg._jobs, 30)
 check("objectif : SuperView, aucun modele et pas de demande d'import",
       "étirées" in lens_dlg.send_summary.text() and "non reconnu" not in lens_dlg.send_summary.text(),
       lens_dlg.send_summary.text())
@@ -894,6 +902,7 @@ from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 beats[:] = [time.time()]
 dlg.do_upload()
+wait(lambda: dlg._jobs.get("job", [None] * 4)[3] == "Envoi des images", 30)
 check("envoi lance", "job" in dlg._jobs, list(dlg._jobs))
 check("fenetre non verrouillee pendant l'envoi", dlg.tabs.isEnabled() and not dlg.btn_upload.isEnabled())
 dlg.refresh_uploads()
@@ -999,6 +1008,7 @@ for i, north in enumerate((0.0, 5.0, 5.3)):
         os.path.join(near, "p%d.jpg" % i), exif=_exif(_Point(float(i), moment, 48.0 + north / 111320.0, 2.0), 0.0))
 dlg.folder.setFilePath(near)
 dlg.refresh_send_summary()
+wait(lambda: not dlg._jobs, 30)
 check("doublons : la photo trop proche est annoncee", "1 trop proche" in dlg.send_summary.text(), dlg.send_summary.text())
 bodies[:] = []
 run("upload", dict(api, FOLDER=near, TITLE="proches", VISIBILITY=1))
@@ -1006,6 +1016,7 @@ sent = b"".join(bodies)
 check("doublons : elle n'est pas envoyee", b'filename="p1.jpg"' in sent and b'filename="p2.jpg"' not in sent)
 os.remove(os.path.join(near, service.STATE_FILE))
 dlg.refresh_send_summary()
+wait(lambda: not dlg._jobs, 30)
 check("doublons : photos deja envoyees annoncees", "2 déjà envoyées" in dlg.send_summary.text(), dlg.send_summary.text())
 dlg.skip_refused.setChecked(False)
 check("doublons : controle debrayable", "Ne seront pas" not in dlg.send_summary.text())
@@ -1038,6 +1049,52 @@ long_text = "Envoi refusé par le serveur : " + "détail " * 30
 dlg.warn(long_text)
 check("message long : affiche en entier dans le panneau", not dlg.notice.isHidden()
       and dlg.notice.text().count("détail") == 30)
+
+from qgis.PyQt.QtCore import Qt  # noqa: E402
+
+# sortie : avancement calcule par un traitement ; vue « Photos » ancree sous la carte
+dlg.folder.setFilePath(near)
+wait(lambda: not dlg._jobs, 30)
+check("sortie : avancement affiche, calcule en arriere-plan", not dlg.outing.isHidden() and "3 image(s)" in dlg.outing.lines.text()
+      and dlg.outing.action in ("send", "uploads"), (dlg.outing.lines.text(), dlg.outing.action))
+dlg.outing.next.click()
+check("sortie : le bouton mene a l'etape suivante", dlg.tabs.currentIndex() in (4, 5), dlg.tabs.currentIndex())
+
+
+class DockIface(Iface):
+    window = QMainWindow()
+
+    def mainWindow(self):
+        return self.window
+
+    def addDockWidget(self, area, dock):
+        self.area = area
+        self.window.addDockWidget(area, dock)
+
+    def removeDockWidget(self, dock):
+        self.window.removeDockWidget(dock)
+
+
+old_viewer, dlg.viewer, dlg.iface = dlg.viewer, None, DockIface()
+docked = dlg.open_window(lot3)
+dlg.iface.window.resize(1400, 900)
+dlg.iface.window.show()
+wait(lambda: False, 0.5)
+check("vue Photos : ancree sous la carte, pas une fenetre", docked.dock is not None and docked.dock.widget() is docked
+      and not docked.isWindow() and dlg.iface.area == Qt.DockWidgetArea.BottomDockWidgetArea
+      and docked.dock.windowTitle() == docked.windowTitle()
+      and docked.windowTitle().startswith("StreetCam2Panoramax"), docked.windowTitle())
+low = docked.minimumSizeHint()
+check("vue Photos : tient dans un volet bas", low.height() <= 400 and low.width() <= 1000, (low.width(), low.height()))
+docked.reject()
+check("vue Photos : Echap ne vide pas le volet", not docked.isHidden())
+docked.dock.close()
+dlg.open_window(lot3)
+check("vue Photos : rouverte apres fermeture", not docked.dock.isHidden() and dlg.viewer is docked)
+docked.dock.grab().save(os.path.join(os.environ.get("PANO_CAPTURES", tmp), "volet.png"))
+docked.shutdown()
+dlg.iface.removeDockWidget(docked.dock)
+dlg.viewer, dlg.iface = old_viewer, Iface()
 
 from streetcam2panoramax.plugin import PanoramaxGoproPlugin  # noqa: E402
 

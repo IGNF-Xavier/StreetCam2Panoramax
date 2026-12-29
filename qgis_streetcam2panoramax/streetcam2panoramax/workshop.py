@@ -10,7 +10,7 @@ import json
 import os
 
 from qgis.core import QgsProcessingUtils, QgsProject
-from qgis.PyQt.QtCore import QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import QEvent, QPoint, QRect, QSize, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QIcon, QImage, QImageReader, QKeySequence, QPainter, QPen, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                  QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox, QScrollArea,
@@ -155,6 +155,7 @@ class Workshop(PhotoActions, QDialog):
     def __init__(self, folder="", parent=None, instance="", upload_set="", run_alg=None, layer=None, host=None):
         super().__init__(parent)
         self.host = host  # panneau de l'assistant : publication, retrait de photos, calage, carte
+        self.dock = None  # volet QGIS qui contient la vue ; sans lui, c'est une fenetre
         self.instance, self.run_alg = instance, run_alg
         self.folder, self.has_folder, self.upload_set, self.server = "", False, "", False
         self.layer, self.tool, self.marker = None, None, None
@@ -193,7 +194,7 @@ class Workshop(PhotoActions, QDialog):
         self.tabs.setCurrentIndex(0)
         title = layer_property(layer, layers.TITLE_PROPERTY) or (
             os.path.basename(os.path.normpath(folder)) if folder else layer.name() if layer is not None else "")
-        self.setWindowTitle("Photos - %s" % title)
+        self.setWindowTitle("StreetCam2Panoramax · Photos : %s" % title)
         self._apply_mode()
         self.read_photos()
         self.refresh()
@@ -388,10 +389,14 @@ class Workshop(PhotoActions, QDialog):
                                               if self.stack.currentIndex() == 2 else None))
 
     def _shortcuts(self):
+        # actifs seulement quand on travaille dans la vue : ancree, elle partage la fenetre de QGIS
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.view.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         for key, slot in (("Left", lambda: self.step(-1)), ("Right", lambda: self.step(1)), ("N", self.next_object),
                           ("Return", self.confirm), ("Delete", self.remove), ("H", self.bare.toggle),
                           ("L", self.loupe_on.toggle)):
-            QShortcut(QKeySequence(key), self, slot)
+            shortcut = QShortcut(QKeySequence(key), self, slot)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 
     # -- donnees --------------------------------------------------------------
     def reload(self):
@@ -999,8 +1004,27 @@ class Workshop(PhotoActions, QDialog):
         if sent:
             self.reload()
 
-    def closeEvent(self, event):
+    def compact(self):
+        """Dans un volet bas, sur un ecran d'ordinateur portable : photo plus petite permise, libelles courts."""
+        self.view.setMinimumSize(260, 150)
+        for box, text in ((self.dots_on, "Points"), (self.bare, "Nue (H)")):
+            box.setToolTip(box.text())
+            box.setText(text)
+
+    def stop_work(self):
         self._queue = []  # la requete en cours se termine, les suivantes ne partent pas
         self.hide_marker()
         self.release_tool()
+
+    def closeEvent(self, event):
+        self.stop_work()
         super().closeEvent(event)
+
+    def eventFilter(self, watched, event):
+        if watched is self.dock and event.type() == QEvent.Type.Close:
+            self.stop_work()
+        return super().eventFilter(watched, event)
+
+    def reject(self):
+        if self.dock is None:  # Echap ne doit pas vider le volet
+            super().reject()

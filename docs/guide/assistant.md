@@ -66,11 +66,21 @@ Affichez une photo dont vous reconnaissez le lieu, cliquez sur **Recaler la trac
 elle a été prise. Le décalage est calculé et reporté dans l'onglet ; pour une vidéo, l'extraction peut être refaite
 aussitôt.
 
-## La fenêtre « Photos »
+## Suivre la sortie { #sortie }
 
-Après « Voir sur la carte », une extraction, un positionnement par GPX ou **Voir les photos et publier**, la fenêtre
-« Photos » s'ouvre ; le bouton **Voir les photos** la rouvre. C'est une fenêtre ordinaire : agrandissez-la ou posez-la sur
-un second écran. Elle sert à voir, trier, publier, décrire et relire.
+![Bloc Sortie](../images/sortie.png)
+
+Dès qu'un dossier d'images est choisi, le bloc **Sortie**, en haut du panneau, montre où il en est : **extraite**,
+**vérifiée** (netteté), **envoyée**, **publiée**. Le bouton mène à l'étape suivante. **Autre sortie** propose les
+dossiers déjà envoyés depuis cet ordinateur, ou d'en choisir un autre. L'envoi et la publication sont connus d'après le
+journal de cet ordinateur ; ouvrir **Suivi** les actualise depuis le serveur.
+
+## La vue « Photos » { #photos-vue }
+
+Après « Voir sur la carte », une extraction, un positionnement par GPX ou **Voir les photos et publier**, la vue
+« Photos » s'ouvre dans un volet sous la carte, qu'elle ne recouvre pas ; le bouton **Voir les photos** la rouvre. Comme
+les autres volets de QGIS, il se redimensionne par son bord, se ferme, se déplace ou se détache par sa barre de titre,
+par exemple sur un second écran. Elle sert à voir, trier, publier, décrire et relire.
 
 | Vue (au centre) | Usage |
 |---|---|
@@ -98,6 +108,9 @@ Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. L
 combien. Il s'agit des photos déjà envoyées depuis cet ordinateur, et de celles prises trop près de la précédente dans
 la même direction (à l'arrêt), selon la règle publiée par l'instance (1 m et 60° sur l'instance IGN). Elles restent dans
 le dossier.
+
+Les photos sont lues en arrière-plan (doublons, objectif, puis météo à l'envoi) : le résumé se complète quand la
+lecture est finie, quelques secondes pour quelques centaines de photos.
 
 Pour un dossier dont la netteté n'a jamais été contrôlée, elle est mesurée à l'ouverture de l'onglet, sans rien
 déplacer. S'il y a des photos floues, **Écarter les photos floues** les met dans `_flous`.
@@ -144,8 +157,7 @@ Voir [Le modèle de l'objectif](objectif.md).
 
 **Photos → Décrire les objets des photos...** (avant l'envoi)
 
-La même fenêtre sert avant et après l'envoi. C'est une fenêtre ordinaire : agrandissez-la ou posez-la sur un second écran,
-la carte reste utilisable.
+La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte reste utilisable.
 
 ![Fenêtre des objets](../images/objets.png)
 

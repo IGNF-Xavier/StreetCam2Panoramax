@@ -17,13 +17,14 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
 from qgis.gui import QgsCollapsibleGroupBox, QgsFileWidget, QgsMapToolEmitPoint, QgsMessageBar
 from qgis.PyQt.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QImageReader
-from qgis.PyQt.QtWidgets import (QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
+from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
                                  QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
                                  QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTableWidget,
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
 from . import external, layers, qt_sharpness
-from .core import lens, meteo, precheck, service, tags
+from .outing import Outing
+from .core import lens, outing, precheck, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -213,6 +214,9 @@ class PanoramaxDialog(QWidget):
         top.addWidget(bhelp)
         lay.addLayout(top)
         lay.addWidget(self.who)
+        self._again, self._checked = {}, None
+        self.outing = Outing(self._outing_action, self._outing_folder, self._recent_folders)
+        lay.addWidget(self.outing)
         self.tabs = QTabWidget()
         self.splitter = QSplitter(Qt.Orientation.Vertical)  # etapes en haut, photo en bas
         self.splitter.setChildrenCollapsible(False)
@@ -306,6 +310,7 @@ class PanoramaxDialog(QWidget):
                 else ("#c62828", KO, "Non connecté")))
 
     def _tab_changed(self, i):
+        self.refresh_outing()
         if i == TAB_SEND:
             self.refresh_send_summary()
             self.auto_sharpness()
@@ -353,9 +358,13 @@ class PanoramaxDialog(QWidget):
         """Dechargement du plugin : tout arreter."""
         self._poll_timer.stop()
         if self.viewer is not None:
+            dock = self.viewer.dock
             self.viewer.shutdown()
             self.viewer.deleteLater()
             self.viewer = None
+            if dock is not None:
+                self.iface.removeDockWidget(dock)
+                dock.deleteLater()
         for task, feedback, _, _ in list(self._jobs.values()):
             if feedback is not None:
                 feedback.canceled_by_user = True
@@ -391,9 +400,46 @@ class PanoramaxDialog(QWidget):
             self.gpx.setFilePath(path)
             retry()
 
-    def run_alg(self, name, params, title, on_done=None, load=True, on_error=None):
+    def _background(self, key, name, params, title, on_done):
+        """Calcul silencieux ; s'il tourne deja, seule la derniere demande est relancee ensuite."""
+        if key in self._jobs:
+            self._again[key] = (name, params, title, on_done)
+        else:
+            self.run_alg(name, params, title, on_done, load=False, key=key)
+
+    # -- sortie en cours -------------------------------------------------------
+    def refresh_outing(self):
+        folder = self.folder.filePath().strip() if hasattr(self, "folder") else ""
+        if not folder or not os.path.isdir(folder):
+            self.outing.hide()
+            return
+
+        def done(res, ctx):
+            status = json.loads(res["RESULT"])
+            if status["folder"] == self.folder.filePath().strip():
+                self.outing.show_status(status)
+
+        self._background("outing", "outing_status",
+                         {"FOLDER": folder, "INSTANCE": self.instance.currentText().strip()}, "Sortie", done)
+
+    def _outing_action(self, action):
+        self.goto({"video": TAB_VIDEO, "photos": TAB_IMAGES, "send": TAB_SEND, "uploads": TAB_UPLOADS}[action])
+
+    def _outing_folder(self, folder):
+        self.title.clear()
+        self.folder.setFilePath(folder)
+
+    def _recent_folders(self):
+        folders = []
+        for entry in reversed(UploadHistory(history_path()).all()):
+            d = entry.get("folder") or ""
+            if d not in folders and os.path.isdir(d):
+                folders.append(d)
+        return folders[:8]
+
+    def run_alg(self, name, params, title, on_done=None, load=True, on_error=None, key=None):
         """Lance `streetcam2panoramax:<name>` en arriere-plan (QgsProcessingAlgRunnerTask), sans bloquer la fenetre."""
-        key = "job" if name in HEAVY else name
+        key = key or ("job" if name in HEAVY else name)
         if key in self._jobs:
             self.bar.pushMessage("Panoramax", "%s : déjà en cours, patientez." % self._jobs[key][3], Qgis.MessageLevel.Info, 4)
             return None
@@ -409,6 +455,11 @@ class PanoramaxDialog(QWidget):
 
         def finished(ok, results):
             self._jobs.pop(key, None)
+            again = self._again.pop(key, None)
+            if again:
+                self._background(key, *again)
+            if name not in ("outing_status", "check_upload"):
+                self.refresh_outing()
             if key == "job":
                 self.job_row.setVisible(False)
                 self._busy_hook(False)
@@ -900,15 +951,35 @@ class PanoramaxDialog(QWidget):
             if self.viewer is None:
                 self.viewer = Workshop(folder, self, self.instance.currentText().strip(), upload, self.run_alg,
                                        layer=layer, host=self)
+                self._dock_viewer()
             else:
                 self.viewer.instance = self.instance.currentText().strip()
                 self.viewer.set_context(folder, upload, layer)
         except ValueError as e:
             self.warn("Fichier de tags illisible : %s" % e)
             return None
-        self.viewer.show()  # non modale : la carte reste utilisable
-        self.viewer.raise_()
+        self.viewer.show()  # jamais modale : la carte reste utilisable
+        shown = self.viewer.dock or self.viewer
+        shown.show()
+        shown.raise_()
         return self.viewer
+
+    def _dock_viewer(self):
+        """Place la vue « Photos » dans un volet sous la carte, qui ne la recouvre pas."""
+        window = self.iface.mainWindow() if self.iface else None
+        if not isinstance(window, QMainWindow) or not hasattr(self.iface, "addDockWidget"):
+            return
+        viewer = self.viewer
+        dock = QDockWidget(viewer.windowTitle(), window)
+        dock.setObjectName("StreetCam2PanoramaxPhotos")
+        viewer.setWindowFlags(Qt.WindowType.Widget)
+        viewer.windowTitleChanged.connect(dock.setWindowTitle)
+        viewer.dock = dock
+        viewer.compact()
+        dock.setWidget(viewer)
+        dock.installEventFilter(viewer)
+        self.iface.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
+        QTimer.singleShot(0, lambda: window.resizeDocks([dock], [int(window.height() * 0.45)], Qt.Orientation.Vertical))
 
     def open_viewer(self, layer=None):
         """Photos d'une couche de la carte, qu'on peut ensuite parcourir en cliquant sur les points."""
@@ -943,6 +1014,8 @@ class PanoramaxDialog(QWidget):
             self.title.setText(os.path.basename(os.path.normpath(d)))
         if hasattr(self, "lens_choice"):
             self.lens_choice.setCurrentIndex(0)  # autres photos : retour a l'automatique
+        if hasattr(self, "outing"):
+            self.refresh_outing()
 
     def _folder(self):
         d = self.folder.filePath().strip()
@@ -1134,7 +1207,6 @@ class PanoramaxDialog(QWidget):
                                      "ordinateur, ou trop proches de la précédente (à l'arrêt).")
         self.skip_refused.toggled.connect(lambda _: self.refresh_send_summary())
         form.addRow("Envoi :", self.skip_refused)
-        self._rules = {}
         row = QHBoxLayout()
         self.lens_choice = QComboBox()
         self.lens_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -1233,6 +1305,7 @@ class PanoramaxDialog(QWidget):
         except ValueError as e:
             self.warn(str(e))
             return False
+        self._checked = None
         self.fill_lenses(select=added[0])
         self.refresh_send_summary()
         return True
@@ -1245,6 +1318,7 @@ class PanoramaxDialog(QWidget):
                                 % lens.label(entry["camera"])) != QMessageBox.StandardButton.Yes:
             return
         lens.forget(entry["file"])
+        self._checked = None
         self.fill_lenses()
         self.refresh_send_summary()
 
@@ -1289,60 +1363,62 @@ class PanoramaxDialog(QWidget):
         self.btn_send_blur.setText("Écarter les %d photo(s) floue(s)" % len(blurred))
         self.btn_send_blur.setToolTip("\n".join(blurred[:20]))
         self.btn_send_blur.setVisible(bool(blurred))
-        if files and self.skip_refused.isChecked():
-            found = self._refused(d, files, url)
-            if found:
-                lines.append("%s Ne seront pas envoyées : %s." % (TODO, precheck.describe(found)))
         if self._size_of(files) != self._picture_size:
             self._picture_size = self._size_of(files)
             self.fill_lenses()
         entry = self._lens_entry()
         self.btn_lens_forget.setVisible(bool(entry and entry["origin"] == lens.LIBRARY))
-        if files:
-            try:
-                found = lens.detect(files, self._lens_file())
-                warped = {n: w for n, w in lens.warped_pictures(files).items() if n not in found}
+        report = self._report(d, files, url) if files else None
+        if files and report is None:
+            lines.append("%s Lecture des photos (objectif, doublons)…" % TODO)
+        elif report:
+            if report["refused"]:
+                lines.append("%s Ne seront pas envoyées : %s." % (TODO, precheck.describe(report["refused"])))
+            if "lens_error" in report:
+                lines.append("%s %s" % (KO, html.escape(report["lens_error"])))
+            else:
+                total, known, warped = report["files"], report["known"], report["warped"]
                 if warped:
                     lines.append("%s %s : photos étirées sans modèle (%d sur %d) ; importez la vidéo d'origine."
-                                 % (TODO, " / ".join(sorted(set(warped.values()))), len(warped), len(files)))
-                if entry and not any(origin == lens.CHOSEN for _camera, origin in found.values()):
+                                 % (TODO, " / ".join(report["warped_reasons"]), warped, total))
+                if entry and not report["chosen"]:
                     lines.append("%s L'objectif choisi ne convient pas à ces photos (autres proportions)." % KO)
-                if found:
-                    lines.append("%s Objectif : %s" % (OK if len(found) == len(files) else TODO,
-                                                       html.escape(lens.describe(found, len(files)))))
-                elif len(warped) < len(files):
+                if known:
+                    lines.append("%s Objectif : %s" % (OK if known == total else TODO, html.escape(report["lens"])))
+                elif warped < total:
                     size = self._picture_size
                     listed = size and any(lens.fits(e["camera"], *size) for e in self._lens_stock)
                     lines.append("%s Objectif non reconnu : importez la vidéo d'origine (bouton « Importer », "
                                  "conservé ensuite)%s." % (TODO, " ou choisissez un objectif dans la liste"
                                                            if listed else ""))
-            except ValueError as e:
-                lines.append("%s %s" % (KO, html.escape(str(e))))
         lines.append("%s Instance : %s &mdash; licence : %s" % (
             OK if self.store.load(url) else KO, url, licence_for(url) or "inconnue, vérifiez les conditions du site"))
         if not self.store.load(url):
             lines.append("%s Non connecté : onglet Configuration." % KO)
         self.send_summary.setText("<br>".join(lines))
 
-    def _refused(self, folder, files, url, ask=False):
-        """{nom: motif} des photos que le serveur refuserait ; `ask` : relire la regle de l'instance."""
-        if ask:
-            self._rules[url] = precheck.server_rules(PanoramaxClient(url, transport=self.transport))
-        try:
-            return precheck.refused(files, url, self._rules.get(url, precheck.DEFAULT_RULES),
-                                    UploadHistory(history_path()), service.current_lot(folder))
-        except OSError as e:
-            self.log("Contrôle des doublons impossible : %s" % e)
-            return {}
+    def _check_params(self, folder, weather=False):
+        return {"FOLDER": folder, "INSTANCE": self.instance.currentText().strip(),
+                "SKIP_REFUSED": self.skip_refused.isChecked(), "LENS": self._lens_file(), "WEATHER": weather}
+
+    def _report(self, folder, files, url):
+        """Compte rendu deja calcule pour ces photos ; sinon lance le traitement et renvoie None."""
+        sent = os.path.join(os.path.dirname(history_path()), "sent_files.json")
+        params = self._check_params(folder)
+        state = (url, len(files), os.path.getmtime(folder), service.current_lot(folder),
+                 os.path.getmtime(sent) if os.path.exists(sent) else 0, tuple(sorted(params.items())))
+        if self._checked and self._checked[0] == state:
+            return self._checked[1]
+
+        def done(res, ctx):
+            self._checked = (state, json.loads(res["RESULT"]))
+            self.refresh_send_summary()
+
+        self._background("check_summary", "check_upload", params, "Lecture des photos", done)
+        return None
 
     def _blurred(self, folder):
-        """Photos notees floues par la derniere mesure et encore presentes dans le dossier."""
-        try:
-            with open(os.path.join(folder, service.SHARPNESS_CSV), encoding="utf-8") as f:
-                rows = [line.rstrip("\n").split(";") for line in f][1:]
-        except (OSError, TypeError):
-            return []
-        return [r[0] for r in rows if len(r) == 3 and r[2] != "ok" and os.path.exists(os.path.join(folder, r[0]))]
+        return outing.blurred(folder)
 
     def auto_sharpness(self):
         """Mesure sans rien deplacer la nettete d'un dossier jamais controle (photos venues d'ailleurs)."""
@@ -1369,8 +1445,15 @@ class PanoramaxDialog(QWidget):
             self.warn("Non connecté à %s : onglet Configuration." % url)
             self.goto(TAB_CONFIG)
             return
+        self.run_alg("check_upload", self._check_params(d, self.weather.isChecked()), "Vérification avant envoi",
+                     lambda res, ctx: self._confirm_upload(d, json.loads(res["RESULT"])), load=False, key="job")
+
+    def _confirm_upload(self, d, report):
+        found_refused = report["refused"]
+        files = service.jpeg_files(d)
+        inst = self.instance.currentText().strip()
+        url = normalize_url(inst)
         vis = VISIBILITIES[self.visibility.currentIndex()][1]
-        found_refused = self._refused(d, files, url, ask=True) if self.skip_refused.isChecked() else {}
         files = [f for f in files if os.path.basename(f) not in found_refused]
         if not files:
             self.warn("Rien à envoyer : %s. Décochez « Écarter les doublons » pour envoyer quand même."
@@ -1396,39 +1479,30 @@ class PanoramaxDialog(QWidget):
         others = [t for t in semantics if t["key"] != "transport"]
         if others:
             note += "\nTags de la séquence : %s" % tags.format_tags(others)
-        while True:
-            try:
-                lens_file = self._lens_file()
-                found = lens.detect(files, lens_file)
-            except (OSError, ValueError) as e:
-                self.warn(str(e))
-                return
-            if lens_file and not any(origin == lens.CHOSEN for _camera, origin in found.values()):
-                self.warn("L'objectif choisi ne convient pas à ces photos (proportions ou modèle d'appareil).")
-                return
-            warped = {n: w for n, w in lens.warped_pictures(files).items() if n not in found}
-            missing = len(files) - len(found) - len(warped)
-            if not missing:
-                break
+        if "lens_error" in report:
+            self.warn(report["lens_error"])
+            return
+        lens_file = self._lens_file()
+        if lens_file and not report["chosen"]:
+            self.warn("L'objectif choisi ne convient pas à ces photos (proportions ou modèle d'appareil).")
+            return
+        missing = len(files) - report["known"] - report["warped"]
+        if missing:
             answer = self.ask_lens(missing, len(files))
-            if answer == "send":
-                break
-            if answer == "cancel" or not self.import_lens():
+            if answer == "import" and self.import_lens():
+                self.do_upload()  # relire les photos avec le nouvel objectif
+            if answer != "send":
                 return
-        note += "\nObjectif : %s" % (lens.describe(found, len(files)) or "aucun modèle joint")
-        if warped:
-            note += "\n%s : aucun modèle pour %d photo(s) étirée(s)" % (" / ".join(sorted(set(warped.values()))),
-                                                                       len(warped))
+        note += "\nObjectif : %s" % (report["lens"] or "aucun modèle joint")
+        if report["warped"]:
+            note += "\n%s : aucun modèle pour %d photo(s) étirée(s)" % (" / ".join(report["warped_reasons"]),
+                                                                       report["warped"])
         if self.weather.isChecked():
-            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-            try:
-                observed = meteo.observe(files, self.transport)
-            except (OSError, ValueError) as e:
-                self.warn("Météo indisponible : %s. Décochez « Ajouter la météo » pour envoyer sans elle." % e)
+            if "weather_error" in report:
+                self.warn("Météo indisponible : %s. Décochez « Ajouter la météo » pour envoyer sans elle."
+                          % report["weather_error"])
                 return
-            finally:
-                QApplication.restoreOverrideCursor()
-            note += "\nMétéo : %s" % (observed.summary or "aucune donnée")
+            note += "\nMétéo : %s" % report.get("weather", "aucune donnée")
             if any(t["key"] == "weather" for t in semantics):
                 note += " (remplacée par votre tag weather)"
         ok = QMessageBox.question(

@@ -9,7 +9,7 @@ Sélectionnez une ligne, puis :
 
 | Bouton | Effet |
 |---|---|
-| Voir les photos et publier | charge les images telles qu'elles sont sur le serveur (1000 premières) et ouvre la fenêtre « Photos », d'où l'on publie |
+| Voir les photos et publier | charge les images telles qu'elles sont sur le serveur (1000 premières) et ouvre la vue « Photos », d'où l'on publie |
 | Relire les objets... | confirmer, corriger ou supprimer les objets détectés ou saisis ([détail](assistant.md#relire-les-objets)) |
 | Visibilité du lot... | moi seul, connectés ou tout le monde ; rendre public demande une confirmation |
 | Actualiser | relit toute la liste (inutile pour suivre un envoi : la liste se met à jour seule) |

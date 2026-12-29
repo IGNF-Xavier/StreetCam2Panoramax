@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import lens, precheck, catalog, curation, geocodage, itineraire, meteo, services_velo, service, tags as pano_tags, review
+from .core import catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -734,8 +734,74 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             raise QgsProcessingException(str(e))
         except ApiError as e:
             raise QgsProcessingException("Erreur API : %s (relancez pour reprendre)." % e)
+        self.history().update(client.base_url, us_id, visibility=vis or "")
         feedback.pushInfo("Envoi termine : lot %s. Suivez le traitement avec « Lister mes envois »." % us_id)
         return {"UPLOAD_SET": us_id}
+
+
+class CheckUploadAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "check_upload", "Vérifier un dossier avant l'envoi", ("envoi", "3. Envoi")
+    HELP = ("Sans rien envoyer ni déplacer : photos que le serveur refuserait (déjà envoyées depuis ce poste, ou trop "
+            "proches de la précédente), objectif reconnu dans les photos et, si demandé, météo des prises de vue.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.add_instance_params()
+        self.addParameter(QgsProcessingParameterBoolean("SKIP_REFUSED", "Chercher les doublons", True))
+        self.addParameter(QgsProcessingParameterFile(
+            "LENS", "Modèle d'objectif (cameras.json ; vide : automatique)", optional=True, fileFilter="JSON (*.json)"))
+        self.addParameter(QgsProcessingParameterBoolean(
+            "WEATHER", "Chercher la météo (position et date envoyées à Open-Meteo.com)", False))
+        self.addOutput(QgsProcessingOutputString("RESULT", "Compte rendu"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        folder = _folder(self, parameters, context)
+        # aucun jeton necessaire : ne pas toucher au coffre de QGIS depuis la tache de fond
+        client = PanoramaxClient(normalize_url(self.parameterAsString(parameters, "INSTANCE", context)),
+                                 transport=QgisTransport())
+        files = service.jpeg_files(folder)
+        report = {"refused": {}}
+        if self.parameterAsBool(parameters, "SKIP_REFUSED", context):
+            try:
+                report["refused"] = precheck.refused(files, client.base_url, precheck.server_rules(client),
+                                                     self.history(), service.current_lot(folder))
+            except OSError as e:
+                raise QgsProcessingException("Contrôle des doublons impossible : %s" % e)
+            files = [f for f in files if os.path.basename(f) not in report["refused"]]
+        feedback.setProgress(30)
+        lens_file = self.parameterAsString(parameters, "LENS", context).strip() or None
+        try:
+            found = lens.detect(files, lens_file)
+            warped = {n: w for n, w in lens.warped_pictures(files).items() if n not in found}
+            report.update(files=len(files), known=len(found), warped=len(warped),
+                          warped_reasons=sorted(set(warped.values())),
+                          chosen=any(origin == lens.CHOSEN for _camera, origin in found.values()),
+                          lens=lens.describe(found, len(files)) if found else "")
+        except (OSError, ValueError) as e:
+            report["lens_error"] = str(e)
+        feedback.setProgress(60)
+        if files and self.parameterAsBool(parameters, "WEATHER", context):
+            try:
+                report["weather"] = meteo.observe(files, QgisTransport()).summary or "aucune donnée"
+            except (OSError, ValueError) as e:
+                report["weather_error"] = str(e)
+        return {"RESULT": json.dumps(report, ensure_ascii=False)}
+
+
+class OutingStatusAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "outing_status", "Avancement d'une sortie", ("gestion", "4. Suivi")
+    HELP = ("Où en est un dossier d'images : extrait, netteté contrôlée, envoyé, publié. D'après le dossier et le journal "
+            "des envois de ce poste.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.add_instance_params()
+        self.addOutput(QgsProcessingOutputString("RESULT", "Étapes et prochaine action"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        folder = _folder(self, parameters, context)
+        url = normalize_url(self.parameterAsString(parameters, "INSTANCE", context))
+        return {"RESULT": json.dumps(outing.status(folder, self.history().all(url)), ensure_ascii=False)}
 
 
 class WaitUploadAlgorithm(PanoramaxAlgorithm):
@@ -801,6 +867,9 @@ class ListUploadsAlgorithm(PanoramaxAlgorithm):
             rows = service.list_rows(client, self.history(), log=feedback.pushInfo)
         except ApiError as e:
             raise QgsProcessingException("Erreur API : %s" % e)
+        history = self.history()
+        for r in rows:
+            history.update(client.base_url, r["id"], visibility=r["visibilite"] or "")
         table = [({"id": r["id"], "titre": r["titre"], "cree": r["cree"], "images": int(r["images"] or 0), "etat": r["etat"],
                    "visibilite": r["visibilite"], "sequences": ",".join(r["sequences"]), "dossier": r["dossier"],
                    "erreurs": r["erreurs"]}, None)
@@ -1261,5 +1330,5 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
 
 ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, GeotagAlgorithm,
               TagPicturesAlgorithm, LoadFolderAlgorithm, RemovePhotosAlgorithm, SyncTrackAlgorithm, CoverageAlgorithm,
-              UploadAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
+              UploadAlgorithm, CheckUploadAlgorithm, OutingStatusAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
               ListObjectsAlgorithm, EditObjectAlgorithm]
