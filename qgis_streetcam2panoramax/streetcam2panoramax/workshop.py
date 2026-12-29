@@ -345,6 +345,7 @@ class Workshop(PhotoActions, QDialog):
         col = QVBoxLayout(right)
         self.info = QLabel("")
         self.info.setWordWrap(True)
+        self.info.linkActivated.connect(self.show_everything)
         col.addWidget(self.info)
         self.btn_confirm = _button("Confirmer (Entrée)", self.confirm)
         self.btn_correct = _button("Corriger avec la description ci-dessous", self.correct)
@@ -702,7 +703,9 @@ class Workshop(PhotoActions, QDialog):
             name, self.index + 1, len(self.names), " - %s UTC" % when if when else "",
             " - cap %d\u00b0" % round(float(heading)) if heading is not None and float(heading) >= 0 else ""))
         self.load_image()
-        self.title.setText("%s  (%d / %d) · %d objet(s)" % (name, self.index + 1, len(self.names), len(here)))
+        hidden = self._hidden_here()
+        self.title.setText("%s  (%d / %d) · %d objet(s)%s" % (name, self.index + 1, len(self.names), len(here),
+                                                          ", %d masqué(s)" % hidden if hidden else ""))
         self.timeline.set_data(objects.density(self.shown(), self.names, 120), len(self.names), self.index)
         self._show_status()
         self.mark_on_map()
@@ -750,11 +753,31 @@ class Workshop(PhotoActions, QDialog):
             return
         o = self.current()
         if not o:
-            self.info.setText("Aucun objet sur cette photo dans la sélection.")
+            hidden = self._hidden_here()
+            if not hidden:
+                self.info.setText("Aucun objet sur cette photo.")
+                return
+            why = []
+            if self.state.currentData() is not None:
+                why.append("le filtre « %s »" % self.state.currentText())
+            if self._families_off:
+                why.append("les familles décochées")
+            self.info.setText("<b>%d objet(s) masqué(s)</b> sur cette photo par %s.<br><a href='all'>Tout montrer</a>"
+                              % (hidden, " et ".join(why) or "la sélection"))
             return
         sure = " (%d %%)" % o["confidence"] if (o["confidence"] or -1) >= 0 else ""
         self.info.setText("<b>%s / %s</b><br>%s%s<br><span style='color:gray'>%s</span>"
                           % (o["family"], o["kind"], STATE_TEXT[o["state"]], sure, tags.format_tags(o["semantics"])))
+
+    def _hidden_here(self):
+        """Objets de la photo que le filtre d'etat ou les familles decochees ne montrent pas."""
+        name = self.names[self.index] if self.names else ""
+        return sum(o["file"] == name for o in self.items) - len(self._on_photo())
+
+    def show_everything(self, _link=""):
+        self._families_off.clear()
+        self.state.setCurrentIndex(1)  # « Tous les états »
+        self.refresh()
 
     # -- grille ---------------------------------------------------------------
     def _fill_grid(self):

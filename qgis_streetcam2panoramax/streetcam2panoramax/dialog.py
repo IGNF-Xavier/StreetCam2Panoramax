@@ -23,12 +23,12 @@ from qgis.PyQt.QtWidgets import (QApplication, QFileDialog, QAbstractItemView, Q
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
 from . import external, layers, qt_sharpness
-from .core import lens, meteo, service, tags
+from .core import lens, meteo, precheck, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
 from .core.panoramax_api import KNOWN_INSTANCES, PanoramaxClient, licence_for, normalize_url
-from .qgis_io import QgisTokenStore, QgisTransport
+from .qgis_io import QgisTokenStore, QgisTransport, history_path
 from .workshop import Workshop
 from .lists_dialog import load_lists
 from .tasks import FuncTask, start
@@ -185,6 +185,13 @@ class PanoramaxDialog(QWidget):
         self.bar = QgsMessageBar()
         self.bar.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         lay.addWidget(self.bar)
+        self.notice = QLabel("")  # les messages longs, en entier (la barre les coupe)
+        self.notice.setWordWrap(True)
+        self.notice.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        self.notice.setStyleSheet("background:#fff3cd;color:#5f4300;border:1px solid #e0c060;border-radius:4px;padding:6px")
+        self.notice.linkActivated.connect(lambda _: self.notice.hide())
+        self.notice.hide()
+        lay.addWidget(self.notice)
         top = QHBoxLayout()
         top.addWidget(QLabel("Instance :"))
         self.instance = QComboBox()
@@ -257,7 +264,16 @@ class PanoramaxDialog(QWidget):
             self.iface.messageBar().pushMessage("Panoramax", text, level, seconds)
 
     def warn(self, text):
-        self.info(text, Qgis.MessageLevel.Warning, 0)
+        text = str(text)
+        if len(text) <= 70 and "\n" not in text:
+            self.info(text, Qgis.MessageLevel.Warning, 0)
+            return
+        self.log(text)
+        self.bar.clearWidgets()
+        self.notice.setText("%s<br><a href='close'>Fermer</a>" % html.escape(text).replace("\n", "<br>"))
+        self.notice.show()
+        if self.iface and not self.isVisible():
+            self.iface.messageBar().pushMessage("Panoramax", text, Qgis.MessageLevel.Warning, 0)
 
     def client(self, need_token: bool = True) -> PanoramaxClient:
         url = normalize_url(self.instance.currentText())
@@ -292,6 +308,7 @@ class PanoramaxDialog(QWidget):
     def _tab_changed(self, i):
         if i == TAB_SEND:
             self.refresh_send_summary()
+            self.auto_sharpness()
         elif i == TAB_UPLOADS and self.store.load(normalize_url(self.instance.currentText())):
             self.refresh_uploads()
 
@@ -302,7 +319,7 @@ class PanoramaxDialog(QWidget):
         """Ouvre la page du guide qui correspond a l'onglet affiche."""
         page, anchor = {TAB_CONFIG: ("installation/", ""), TAB_VIDEO: ("guide/assistant/", "vidéo"),
                         TAB_ROUTE: ("guide/itineraire/", ""),
-                        TAB_IMAGES: ("guide/assistant/", "images"), TAB_SEND: ("guide/assistant/", "envoi"),
+                        TAB_IMAGES: ("guide/assistant/", "photos"), TAB_SEND: ("guide/assistant/", "envoi"),
                         TAB_UPLOADS: ("guide/envois/", "")}.get(self.tabs.currentIndex(), ("", ""))
         QDesktopServices.openUrl(QUrl(external.doc_url(page, anchor)))
 
@@ -1037,8 +1054,9 @@ class PanoramaxDialog(QWidget):
         if not d:
             return
         self.run_alg("filter_blur", {"FOLDER": d, "MIN_SCORE": 80.0, "RATIO": 0.5, "DRY_RUN": False}, "Netteté",
-                     lambda res, ctx: self.info("Netteté : %d images, %d floues mises de côté (dossier _flous)."
-                                                % (res["TOTAL"], res["REJECTED"]), Qgis.MessageLevel.Info), load=False)
+                     lambda res, ctx: (self.info("Netteté : %d images, %d floues mises de côté (dossier _flous)."
+                                                 % (res["TOTAL"], res["REJECTED"]), Qgis.MessageLevel.Info),
+                                       self.refresh_send_summary()), load=False)
 
     def do_tag_photos(self):
         d = self._folder()
@@ -1110,6 +1128,13 @@ class PanoramaxDialog(QWidget):
         self.weather.setToolTip("La position et la date des photos sont envoyées à Open-Meteo.com (gratuit, usage non "
                                 "commercial). Pour corriger, saisissez weather=... dans les tags de la séquence.")
         form.addRow("Météo :", self.weather)
+        self.skip_refused = QCheckBox("Écarter les doublons")
+        self.skip_refused.setChecked(True)
+        self.skip_refused.setToolTip("Ne pas envoyer les photos que le serveur refuserait : déjà envoyées depuis cet "
+                                     "ordinateur, ou trop proches de la précédente (à l'arrêt).")
+        self.skip_refused.toggled.connect(lambda _: self.refresh_send_summary())
+        form.addRow("Envoi :", self.skip_refused)
+        self._rules = {}
         row = QHBoxLayout()
         self.lens_choice = QComboBox()
         self.lens_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -1136,6 +1161,10 @@ class PanoramaxDialog(QWidget):
                             "reprend là où il s'était arrêté."))
         self.btn_upload = QPushButton("Envoyer sur Panoramax")
         self.btn_upload.clicked.connect(self.do_upload)
+        self.btn_send_blur = QPushButton("")
+        self.btn_send_blur.clicked.connect(self.do_blur)
+        self.btn_send_blur.hide()
+        lay.addWidget(self.btn_send_blur)
         lay.addWidget(self.btn_upload)
         lay.addStretch(1)
         lay.addLayout(_next_button("4. Suivi \u2192", lambda: self.goto(TAB_UPLOADS)))
@@ -1238,9 +1267,14 @@ class PanoramaxDialog(QWidget):
         lines = []
         if d and os.path.isdir(d):
             n = len(service.jpeg_files(d))
-            lines.append("%s <b>%d images</b> dans %s" % (OK if n else KO, n, d))
+            # un chemin long doit pouvoir passer a la ligne apres chaque separateur, sinon il elargit le panneau
+            shown = html.escape(d).replace("\\", "\\\u200b").replace("/", "/\u200b")
+            lines.append("%s <b>%d images</b> dans %s" % (OK if n else KO, n, shown))
+            blurred = self._blurred(d)
             if n and not os.path.exists(os.path.join(d, service.SHARPNESS_CSV)):
                 lines.append("%s Netteté non vérifiée (étape 2, « Écarter les images floues »)." % TODO)
+            elif blurred:
+                lines.append("%s %d photo(s) floue(s) : bouton ci-dessous pour les mettre de côté." % (TODO, len(blurred)))
         else:
             lines.append("%s Aucun dossier d'images choisi (étape 2)." % KO)
         if d and os.path.isdir(d):
@@ -1251,6 +1285,14 @@ class PanoramaxDialog(QWidget):
             except ValueError as e:
                 lines.append("%s Fichier de tags illisible : %s" % (KO, e))
         files = service.jpeg_files(d) if d and os.path.isdir(d) else []
+        blurred = self._blurred(d) if files else []
+        self.btn_send_blur.setText("Écarter les %d photo(s) floue(s)" % len(blurred))
+        self.btn_send_blur.setToolTip("\n".join(blurred[:20]))
+        self.btn_send_blur.setVisible(bool(blurred))
+        if files and self.skip_refused.isChecked():
+            found = self._refused(d, files, url)
+            if found:
+                lines.append("%s Ne seront pas envoyées : %s." % (TODO, precheck.describe(found)))
         if self._size_of(files) != self._picture_size:
             self._picture_size = self._size_of(files)
             self.fill_lenses()
@@ -1282,6 +1324,36 @@ class PanoramaxDialog(QWidget):
             lines.append("%s Non connecté : onglet Configuration." % KO)
         self.send_summary.setText("<br>".join(lines))
 
+    def _refused(self, folder, files, url, ask=False):
+        """{nom: motif} des photos que le serveur refuserait ; `ask` : relire la regle de l'instance."""
+        if ask:
+            self._rules[url] = precheck.server_rules(PanoramaxClient(url, transport=self.transport))
+        try:
+            return precheck.refused(files, url, self._rules.get(url, precheck.DEFAULT_RULES),
+                                    UploadHistory(history_path()), service.current_lot(folder))
+        except OSError as e:
+            self.log("Contrôle des doublons impossible : %s" % e)
+            return {}
+
+    def _blurred(self, folder):
+        """Photos notees floues par la derniere mesure et encore presentes dans le dossier."""
+        try:
+            with open(os.path.join(folder, service.SHARPNESS_CSV), encoding="utf-8") as f:
+                rows = [line.rstrip("\n").split(";") for line in f][1:]
+        except (OSError, TypeError):
+            return []
+        return [r[0] for r in rows if len(r) == 3 and r[2] != "ok" and os.path.exists(os.path.join(folder, r[0]))]
+
+    def auto_sharpness(self):
+        """Mesure sans rien deplacer la nettete d'un dossier jamais controle (photos venues d'ailleurs)."""
+        d = self.folder.filePath().strip()
+        if not d or not os.path.isdir(d) or "job" in self._jobs or not qt_sharpness.available():
+            return
+        if os.path.exists(os.path.join(d, service.SHARPNESS_CSV)) or not service.jpeg_files(d):
+            return
+        self.run_alg("filter_blur", {"FOLDER": d, "MIN_SCORE": 80.0, "RATIO": 0.5, "DRY_RUN": True}, "Netteté",
+                     lambda res, ctx: self.refresh_send_summary(), load=False)
+
     def do_upload(self):
         d = self._folder()
         if not d:
@@ -1298,6 +1370,12 @@ class PanoramaxDialog(QWidget):
             self.goto(TAB_CONFIG)
             return
         vis = VISIBILITIES[self.visibility.currentIndex()][1]
+        found_refused = self._refused(d, files, url, ask=True) if self.skip_refused.isChecked() else {}
+        files = [f for f in files if os.path.basename(f) not in found_refused]
+        if not files:
+            self.warn("Rien à envoyer : %s. Décochez « Écarter les doublons » pour envoyer quand même."
+                      % precheck.describe(found_refused))
+            return
         licence = licence_for(url) or "inconnue : vérifiez les conditions du site"
         note = "" if os.path.exists(os.path.join(d, service.SHARPNESS_CSV)) else "\n\nNetteté non vérifiée."
         mode = self.transport_mode.currentIndex()
@@ -1310,6 +1388,11 @@ class PanoramaxDialog(QWidget):
         QgsSettings().setValue(SETTINGS + "transport_mode", mode)
         note += "\n\nMode de déplacement : %s\nPhotos taguées : %d, cadres : %d" % (
             TRANSPORTS[mode], n_tagged, n_boxes)
+        if found_refused:
+            note += "\nNon envoyées : %s" % precheck.describe(found_refused)
+        blurred = self._blurred(d)
+        if blurred:
+            note += "\nAttention : %d photo(s) floue(s) encore dans le dossier" % len(blurred)
         others = [t for t in semantics if t["key"] != "transport"]
         if others:
             note += "\nTags de la séquence : %s" % tags.format_tags(others)
@@ -1365,7 +1448,8 @@ class PanoramaxDialog(QWidget):
 
         self.run_alg("upload", {"FOLDER": d, "INSTANCE": inst, "TITLE": title,
                                 "VISIBILITY": self.visibility.currentIndex(), "TRANSPORT": mode,
-                                "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked(), "LENS": lens_file}, "Envoi des images", done, load=False)
+                                "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked(), "LENS": lens_file,
+                                "SKIP_REFUSED": self.skip_refused.isChecked()}, "Envoi des images", done, load=False)
 
     # ------------------------------------------------------------------ envois --
     def _tab_uploads(self):
@@ -1389,7 +1473,14 @@ class PanoramaxDialog(QWidget):
         self.errors = QLabel("")
         self.errors.setWordWrap(True)
         self.errors.setStyleSheet("color: #c62828")
-        lay.addWidget(self.errors)
+        self.errors.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.errors.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.errors_box = QScrollArea()  # tous les motifs, avec un ascenseur au besoin
+        self.errors_box.setWidgetResizable(True)
+        self.errors_box.setFrameShape(QFrame.Shape.NoFrame)
+        self.errors_box.setWidget(self.errors)
+        self.errors_box.hide()
+        lay.addWidget(self.errors_box)
         self.table.itemSelectionChanged.connect(self._show_errors)
         lay.addWidget(_hint("Le traitement par le serveur est suivi automatiquement : la liste se met à jour seule."))
         buttons = []
@@ -1460,14 +1551,14 @@ class PanoramaxDialog(QWidget):
         if not text and not 0 <= row < len(self.rows):  # rien de choisi : tous les motifs, sans survol
             text = "\n".join("« %s » : %s" % (r["titre"] or r["id"], r["erreurs"].split("\n")[0])
                              for r in self.rows if r.get("erreurs"))
-        lines = text.split("\n")
         self.errors.setToolTip(text)
-        if len(lines) > 2:  # le reste au survol, ou en choisissant un lot
-            lines = lines[:2] + ["… %d autre(s) : survolez ou choisissez un lot" % (len(lines) - 2)]
-        self.errors.setText("Images refusées par le serveur :\n" + "\n".join(lines) if text else "")
+        self.errors.setText("Images refusées par le serveur :\n" + text if text else "")
         self.errors.setVisible(bool(text))
-        if text:  # sans hauteur imposee, la mise en page ecrase ce texte renvoye a la ligne
-            self.errors.setMinimumHeight(self.errors.heightForWidth(max(self.errors.width(), 300)))
+        self.errors_box.setVisible(bool(text))
+        if text:
+            needed = self.errors.heightForWidth(max(self.errors_box.width() - 20, 300))
+            self.errors_box.setMinimumHeight(min(needed + 4, 130))
+            self.errors_box.setMaximumHeight(max(needed + 4, 130))
 
     def _show_progress(self, i):
         """Barre d'avancement du traitement par le serveur (etat « traitement n/total » ou « pret »)."""

@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 1.0.3 - 2026-12-29
+
+- Envoi : les photos que le serveur refuserait (déjà envoyées, ou trop proches de la précédente) sont annoncées et
+  écartées ; case « Écarter les doublons » (en ligne de commande : `--keep-duplicates` pour les envoyer)
+- Netteté mesurée à l'ouverture de l'onglet Envoi pour un dossier jamais contrôlé ; les photos floues sont mises de
+  côté à la demande
+- Fenêtre « Photos » : les objets masqués par un filtre sont signalés, avec « Tout montrer »
+- Les messages longs s'affichent en entier dans le panneau ; chaque refus du serveur dit quoi faire
+- Correction : depuis l'onglet Photos, « Aide » ouvre la bonne section
+
 ## 1.0.2 - 2026-12-28
 
 - Objectifs en 16:9 dans la réserve : HERO11 Black (Large) et modèles Lensfun recadrés, à choisir

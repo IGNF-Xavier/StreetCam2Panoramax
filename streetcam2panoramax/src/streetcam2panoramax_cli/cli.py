@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from .curation import trim_ends
-from . import lens, tags
+from . import lens, precheck, tags
 from . import __version__
 from .auth import AuthError, FileTokenStore, login, login_with_token
 from .export import frames_geojson, quality_summary, track_geojson
@@ -277,6 +277,15 @@ def cmd_upload(args) -> int:
     licence = licence_for(client.base_url)
     _out("Instance : %s" % client.base_url)
     _out("Images : %d (dans %s)" % (len(files), folder))
+    if not args.keep_duplicates:
+        found = precheck.refused(files, client.base_url, precheck.server_rules(client), UploadHistory(),
+                                 service.current_lot(folder))
+        if found:
+            _out("Non envoyées, le serveur les refuserait : %s (--keep-duplicates pour les envoyer quand même)."
+                 % precheck.describe(found))
+            files = [f for f in files if os.path.basename(f) not in found]
+        if not files:
+            raise SystemExit("Aucune image à envoyer.")
     if not os.path.exists(os.path.join(folder, SHARPNESS_CSV)):
         _out("Note : netteté non vérifiée (pas de %s) ; `filter %s` écarte les images floues." % (SHARPNESS_CSV, folder))
     _out("Licence appliquée par l'instance : %s" % (licence or "inconnue - vérifiez les conditions du site"))
@@ -412,6 +421,7 @@ def cmd_visibility(args) -> int:
 
 
 def _forget_local_state(history: UploadHistory, api_url: str, upload_set_id: str) -> None:
+    history.forget_sent(api_url, upload_set_id)
     entry = history.update(api_url, upload_set_id, status="supprime")
     folder = (entry or {}).get("folder")
     if not folder:
@@ -549,6 +559,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--transport", choices=tags.TRANSPORTS, help="mode de déplacement (tag transport)")
     s.add_argument("--wait", action="store_true", help="attendre la fin du traitement serveur")
     s.add_argument("--yes", action="store_true", help="ne pas demander de confirmation")
+    s.add_argument("--keep-duplicates", action="store_true", help="envoyer aussi les photos que le serveur refuserait")
     s.add_argument("--lens", metavar="cameras.json", help="modèle d'objectif (format OpenSfM / OpenDroneMap)")
     s.set_defaults(func=cmd_upload)
 

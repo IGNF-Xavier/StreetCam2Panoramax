@@ -133,6 +133,10 @@ class PanoramaxClient:
             raise ApiError(r.status, msg or "erreur", payload)
         return r
 
+    def configuration(self) -> dict:
+        """Reglages publics de l'instance (licence, doublons...)."""
+        return self._call("GET", "/api/configuration", auth=False).json()
+
     def download(self, url: str) -> bytes:
         """Contenu d'une image. Le jeton n'est envoye qu'a l'instance elle-meme, jamais au stockage tiers."""
         headers = {"User-Agent": USER_AGENT}

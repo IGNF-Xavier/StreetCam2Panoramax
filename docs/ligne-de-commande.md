@@ -20,7 +20,7 @@ python -m streetcam2panoramax_cli upload images --api-url ign --visibility owner
 | `filter <dossier>` | écarte les images floues ; `--min-sharpness` (80), `--blur-ratio` (0.5), `--dry-run` |
 | `geotag <dossier> --gpx trace.gpx` | copies positionnées dans `<dossier>_geotagues` ; `--tz`, `--clock-offset`, `--max-gap`, `--overwrite-gps` |
 | `login`, `logout`, `whoami` | connexion ; `--token` pour un jeton existant |
-| `upload <dossier>` | `--title`, `--visibility`, `--semantic clé=valeur`, `--transport walk\|bike\|car`, `--wait`, `--yes` |
+| `upload <dossier>` | `--title`, `--visibility`, `--semantic clé=valeur`, `--transport walk\|bike\|car`, `--wait`, `--yes`, `--keep-duplicates` (envoyer aussi les photos que le serveur refuserait) |
 | `status`, `list`, `show` | suivi des envois ; `list --json`, `list --history` |
 | `visibility <lot> <valeur>` | `anyone`, `logged-only`, `owner-only` |
 | `delete <lot>`, `delete-sequence <séquence>` | suppression définitive, avec confirmation |

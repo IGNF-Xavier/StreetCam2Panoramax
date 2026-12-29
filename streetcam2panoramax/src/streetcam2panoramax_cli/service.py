@@ -6,7 +6,7 @@ import os
 from typing import Dict, Callable, List, Optional
 
 from . import lens, tags
-from .history import UploadHistory
+from .history import UploadHistory, file_digest
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -38,10 +38,10 @@ def state_label(us: dict) -> str:
     return "traitement %d/%d" % (st.get("prepared") or 0, us.get("nb_items") or 0)
 
 
-REJECTIONS = {"file_duplicate": "déjà envoyée dans un envoi précédent",
-              "capture_duplicate": "trop proche de l'image précédente (doublon de prise de vue)",
-              "invalid_file": "fichier illisible ou format refuse",
-              "invalid_metadata": "position ou date manquante ou invalide"}
+REJECTIONS = {"file_duplicate": "déjà envoyée dans un envoi précédent (rien à faire)",
+              "capture_duplicate": "trop proche de l'image précédente (normal à l'arrêt, rien à faire)",
+              "invalid_file": "fichier illisible ou format refuse (réexportez la photo)",
+              "invalid_metadata": "position ou date manquante ou invalide (calez les photos sur un GPX)"}
 
 
 def rejections(client: PanoramaxClient, upload_set_id: str) -> List[str]:
@@ -106,6 +106,15 @@ def list_rows(client: PanoramaxClient, history: UploadHistory, limit: int = 100,
     return rows
 
 
+def current_lot(folder: str) -> str:
+    """Identifiant du lot que l'envoi de ce dossier reprendrait ; vide sinon."""
+    try:
+        with open(os.path.join(folder, STATE_FILE), encoding="utf-8") as f:
+            return str(json.load(f).get("upload_set_id") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def jpeg_files(folder: str) -> List[str]:
     names = [n for n in os.listdir(folder) if n.lower().endswith((".jpg", ".jpeg"))]
     return [os.path.join(folder, n) for n in sorted(names)]
@@ -159,8 +168,10 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
     todo = [p for p in files if os.path.basename(p) not in done]
     log("%d déjà envoyées, %d à envoyer" % (len(done), len(todo)))
     lens_tags = lens.tags(todo, lens_file)
+    sent: List[str] = []
     for i, path in enumerate(todo, 1):
         if should_cancel():
+            history.add_sent(client.base_url, us_id, sent)
             raise Cancelled("Envoi interrompu : relancez pour reprendre.")
         entry = picture_tags.get(os.path.basename(path), {})
         semantics = list(entry.get("semantics") or []) + (extra or {}).get(os.path.basename(path), [])
@@ -168,7 +179,9 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         keys = {tag["key"] for tag in semantics + list(sequence_tags)}
         semantics += [tag for tag in lens_tags.get(os.path.basename(path), []) if tag["key"] not in keys]
         client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"))
+        sent.append(file_digest(path))
         progress(i, len(todo))
+    history.add_sent(client.base_url, us_id, sent)
     client.complete_upload_set(us_id)
     history.update(client.base_url, us_id, status="envoye")
     return us_id

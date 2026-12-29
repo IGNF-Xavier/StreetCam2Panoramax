@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import lens, catalog, curation, geocodage, itineraire, meteo, services_velo, service, tags as pano_tags, review
+from .core import lens, precheck, catalog, curation, geocodage, itineraire, meteo, services_velo, service, tags as pano_tags, review
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -675,6 +675,8 @@ class UploadAlgorithm(PanoramaxAlgorithm):
         self.addParameter(QgsProcessingParameterFile(
             "LENS", "Modèle d'objectif (cameras.json OpenSfM / OpenDroneMap ; vide : automatique)",
             optional=True, fileFilter="JSON (*.json)"))
+        self.addParameter(QgsProcessingParameterBoolean(
+            "SKIP_REFUSED", "Ne pas envoyer les photos que le serveur refuserait (déjà envoyées, trop proches)", True))
         self.addOutput(QgsProcessingOutputString("UPLOAD_SET", "Identifiant du lot"))
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -683,6 +685,15 @@ class UploadAlgorithm(PanoramaxAlgorithm):
         if not files:
             raise QgsProcessingException("Aucun JPEG dans %s." % folder)
         client = self.client(parameters, context)
+        if self.parameterAsBool(parameters, "SKIP_REFUSED", context):
+            found = precheck.refused(files, client.base_url, precheck.server_rules(client), self.history(),
+                                     service.current_lot(folder))
+            if found:
+                feedback.pushInfo("Non envoyées, le serveur les refuserait : %s (%s)."
+                                  % (precheck.describe(found), ", ".join(sorted(found)[:10])))
+                files = [f for f in files if os.path.basename(f) not in found]
+            if not files:
+                raise QgsProcessingException("Aucune image à envoyer : le serveur les refuserait toutes.")
         vis = VISIBILITIES[self.parameterAsEnum(parameters, "VISIBILITY", context)]
         title = self.parameterAsString(parameters, "TITLE", context) or os.path.basename(os.path.normpath(folder))
         mode = self.parameterAsEnum(parameters, "TRANSPORT", context)
@@ -705,7 +716,7 @@ class UploadAlgorithm(PanoramaxAlgorithm):
                 feedback.pushWarning("%d photo(s) sans météo (position ou heure absente)." % weather.missing)
         lens_file = self.parameterAsString(parameters, "LENS", context).strip() or None
         try:
-            objective = lens.summary(service.jpeg_files(folder), lens_file)
+            objective = lens.summary(files, lens_file)
         except ValueError as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Objectif : %s." % (objective or "inconnu, envoi sans modèle de distorsion"))
@@ -874,6 +885,7 @@ class DeleteUploadAlgorithm(PanoramaxAlgorithm):
         except ApiError as e:
             raise QgsProcessingException("Suppression refusée : %s" % e)
         history = self.history()
+        history.forget_sent(client.base_url, us_id)
         entry = history.update(client.base_url, us_id, status="supprime")
         if entry and entry.get("folder"):
             state = os.path.join(entry["folder"], service.STATE_FILE)

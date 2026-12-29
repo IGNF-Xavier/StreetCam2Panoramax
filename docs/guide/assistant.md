@@ -94,6 +94,14 @@ L'onglet **Tri et publication**, à droite :
 Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. La visibilité est réglée sur
 **Moi seul** par défaut. Une confirmation est demandée avant l'envoi.
 
+**Écarter les doublons** (coché) : les photos que le serveur refuserait ne sont pas envoyées, et le résumé indique
+combien. Il s'agit des photos déjà envoyées depuis cet ordinateur, et de celles prises trop près de la précédente dans
+la même direction (à l'arrêt), selon la règle publiée par l'instance (1 m et 60° sur l'instance IGN). Elles restent dans
+le dossier.
+
+Pour un dossier dont la netteté n'a jamais été contrôlée, elle est mesurée à l'ouverture de l'onglet, sans rien
+déplacer. S'il y a des photos floues, **Écarter les photos floues** les met dans `_flous`.
+
 **Mode de déplacement** (à pied, à vélo, en voiture) et **Tags de la séquence** s'appliquent à toutes les images.
 Tout ce qui est écrit est listé dans [Ce qui est inscrit dans les tags](tags.md).
 
@@ -202,6 +210,8 @@ ceux **à relire**, et la frise sous la photo indique où il en reste.
 
 Dans la vue **Par type d'objet**, cochez plusieurs vignettes pour les confirmer, les corriger ou les supprimer en une fois.
 Les modifications partent au serveur l'une après l'autre ; fermer la fenêtre arrête l'envoi des suivantes.
+
+Quand un filtre ou une famille décochée masque des objets de la photo, leur nombre est indiqué, avec **Tout montrer**.
 
 Pour un objet oublié, tracez son cadre : s'il recouvre un cadre de même nature, celui-ci est complété au lieu d'en créer
 un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.

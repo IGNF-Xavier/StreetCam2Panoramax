@@ -45,7 +45,7 @@ Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, *Exécut
 adapter, ouvrez le fichier `.model3` (dossier `models` de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de lancer un envoi.
 
-Les fichiers se téléchargent aussi séparément : [itineraire_de_collecte.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.2/itineraire_de_collecte.model3), [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.2/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.2/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.2/dossier_vers_panoramax.model3).
+Les fichiers se téléchargent aussi séparément : [itineraire_de_collecte.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/itineraire_de_collecte.model3), [video_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/video_vers_panoramax.model3), [photos_gpx_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/photos_gpx_vers_panoramax.model3), [dossier_vers_panoramax.model3](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.0.3/dossier_vers_panoramax.model3).
 
 Schémas et paramètres : [les quatre modèles](guide/modeles.md).
 

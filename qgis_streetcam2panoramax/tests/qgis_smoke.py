@@ -984,6 +984,61 @@ cover = [l for l in QgsProject.instance().mapLayers().values() if l.customProper
 check("couverture Panoramax ajoutee une seule fois", len(cover) == 1 and cover[0].isValid()
       and "/api/map/" in cover[0].source(), [l.name() for l in cover])
 
+# 1.0.3 : doublons ecartes avant l'envoi, nettete mesuree seule, objets masques expliques, messages entiers
+from datetime import datetime as _dt, timezone as _tz  # noqa: E402
+
+from streetcam2panoramax.core import objects as pano_objects  # noqa: E402
+from streetcam2panoramax.core.exif import build_exif as _exif  # noqa: E402
+from streetcam2panoramax.core.track import GpsPoint as _Point  # noqa: E402
+
+near = os.path.join(tmp, "proches")
+os.makedirs(near)
+for i, north in enumerate((0.0, 5.0, 5.3)):
+    moment = _dt(2026, 1, 1, 8, 0, i, tzinfo=_tz.utc)
+    Image.frombytes("RGB", (256, 256), os.urandom(256 * 256 * 3)).save(
+        os.path.join(near, "p%d.jpg" % i), exif=_exif(_Point(float(i), moment, 48.0 + north / 111320.0, 2.0), 0.0))
+dlg.folder.setFilePath(near)
+dlg.refresh_send_summary()
+check("doublons : la photo trop proche est annoncee", "1 trop proche" in dlg.send_summary.text(), dlg.send_summary.text())
+bodies[:] = []
+run("upload", dict(api, FOLDER=near, TITLE="proches", VISIBILITY=1))
+sent = b"".join(bodies)
+check("doublons : elle n'est pas envoyee", b'filename="p1.jpg"' in sent and b'filename="p2.jpg"' not in sent)
+os.remove(os.path.join(near, service.STATE_FILE))
+dlg.refresh_send_summary()
+check("doublons : photos deja envoyees annoncees", "2 déjà envoyées" in dlg.send_summary.text(), dlg.send_summary.text())
+dlg.skip_refused.setChecked(False)
+check("doublons : controle debrayable", "Ne seront pas" not in dlg.send_summary.text())
+dlg.skip_refused.setChecked(True)
+
+soft = noise_folder("nettete", 5)
+Image.new("RGB", (256, 256), (90, 90, 90)).save(os.path.join(soft, "zz_floue.jpg"))
+dlg.folder.setFilePath(soft)
+dlg.auto_sharpness()
+wait(lambda: not dlg._jobs, 30)
+check("nettete : mesuree sans rien deplacer", os.path.exists(os.path.join(soft, service.SHARPNESS_CSV))
+      and os.path.exists(os.path.join(soft, "zz_floue.jpg")) and not dlg.btn_send_blur.isHidden()
+      and "1 photo(s) floue(s)" in dlg.send_summary.text(), dlg.send_summary.text())
+dlg.do_blur()
+wait(lambda: not dlg._jobs, 30)
+check("nettete : la photo floue est mise de cote a la demande", not os.path.exists(os.path.join(soft, "zz_floue.jpg"))
+      and dlg.btn_send_blur.isHidden())
+
+seen = Workshop(lot3)
+seen.show_photo(0)
+here = sum(o["file"] == seen.names[0] for o in seen.items)
+seen.state.setCurrentIndex(2)  # « Confirmés » : rien ne l'est ici
+check("objets masques : la photo le dit", here and "%d objet(s) masqué" % here in seen.info.text()
+      and "masqué(s)" in seen.title.text(), (here, seen.info.text(), seen.title.text()))
+seen.show_everything()
+check("objets masques : « Tout montrer » les rend", "masqué" not in seen.title.text(), seen.title.text())
+seen.close()
+
+long_text = "Envoi refusé par le serveur : " + "détail " * 30
+dlg.warn(long_text)
+check("message long : affiche en entier dans le panneau", not dlg.notice.isHidden()
+      and dlg.notice.text().count("détail") == 30)
+
 from streetcam2panoramax.plugin import PanoramaxGoproPlugin  # noqa: E402
 
 holder = Iface()
@@ -994,6 +1049,9 @@ check("panneau ancre a droite de la carte", holder.dock.widget() is panel.dialog
 panel.unload()
 check("panneau retire au dechargement", panel.dialog is None)
 
+from qgis.core import QgsApplication as _Qgs  # noqa: E402
+
+wait(lambda: not _Qgs.taskManager().countActiveTasks(), 60)  # quitter pendant une tache fait planter QGIS
 print("\n%d/%d OK" % (sum(results), len(results)))
 srv.shutdown()
 app.exitQgis()

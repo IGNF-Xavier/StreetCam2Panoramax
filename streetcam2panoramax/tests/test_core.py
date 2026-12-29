@@ -447,7 +447,7 @@ class ApiTests(unittest.TestCase):
 
         us = {"id": "U", "completed": True, "items_status": {"rejected": 2}}
         self.assertEqual(service.with_errors(Client(), us),
-                         "b.jpg : déjà envoyée dans un envoi précédent\nc.jpg : motif du serveur")
+                         "b.jpg : déjà envoyée dans un envoi précédent (rien à faire)\nc.jpg : motif du serveur")
         self.assertEqual(service.with_errors(Client(), {"id": "U", "completed": True, "ready": True}), "")
 
     def test_custom_lists(self):
