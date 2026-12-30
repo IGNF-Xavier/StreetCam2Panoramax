@@ -1,0 +1,170 @@
+{
+ "tolerance_m": 0.001,
+ "cas": [
+  {
+   "nom": "bande devant",
+   "type": "bande",
+   "largeur_m": 0.5,
+   "visees": [
+    [
+     345.9637565,
+     -16.227254
+    ],
+    [
+     14.0362435,
+     -16.227254
+    ],
+    [
+     3.8140748,
+     -14.8998189
+    ]
+   ],
+   "attendu_m": 1.2
+  },
+  {
+   "nom": "bande sur le côté, caméra sur un toit",
+   "type": "bande",
+   "largeur_m": 0.5,
+   "visees": [
+    [
+     71.5650512,
+     -36.0292896
+    ],
+    [
+     45.0,
+     -28.4627942
+    ],
+    [
+     60.2551187,
+     -29.7073422
+    ]
+   ],
+   "attendu_m": 2.3
+  },
+  {
+   "nom": "bande en biais",
+   "type": "bande",
+   "largeur_m": 0.5,
+   "visees": [
+    [
+     0.0,
+     -19.7988764
+    ],
+    [
+     30.9637565,
+     -17.1553239
+    ],
+    [
+     10.3048465,
+     -17.8482361
+    ]
+   ],
+   "attendu_m": 1.8
+  },
+  {
+   "nom": "potelet à 4 m",
+   "type": "objet",
+   "hauteur_objet_m": 1.1,
+   "pied": [
+    0.0,
+    -20.5560452
+   ],
+   "sommet": [
+    0.0,
+    -5.7105931
+   ],
+   "sol_m": 0.0,
+   "attendu_m": 1.5
+  },
+  {
+   "nom": "panneau à 7 m",
+   "type": "objet",
+   "hauteur_objet_m": 2.7,
+   "pied": [
+    0.0,
+    -15.9453959
+   ],
+   "sommet": [
+    0.0,
+    5.7105931
+   ],
+   "sol_m": 0.0,
+   "attendu_m": 2.0
+  },
+  {
+   "nom": "objet sur un trottoir 12 cm plus haut",
+   "type": "objet",
+   "hauteur_objet_m": 1.0,
+   "pied": [
+    0.0,
+    -14.3593365
+   ],
+   "sommet": [
+    0.0,
+    -3.2052159
+   ],
+   "sol_m": 0.12,
+   "attendu_m": 1.4
+  },
+  {
+   "nom": "visée trop près de l'horizon",
+   "type": "bande",
+   "largeur_m": 0.5,
+   "visees": [
+    [
+     358.5679038,
+     -1.7178216
+    ],
+    [
+     1.4320962,
+     -1.7178216
+    ],
+    [
+     0.0,
+     -1.676471
+    ]
+   ],
+   "erreur": "too_high"
+  },
+  {
+   "nom": "trois points sur le même bord",
+   "type": "bande",
+   "largeur_m": 0.5,
+   "visees": [
+    [
+     345.9637565,
+     -16.227254
+    ],
+    [
+     14.0362435,
+     -16.227254
+    ],
+    [
+     0.0,
+     -16.6992442
+    ]
+   ],
+   "erreur": "same_edge"
+  },
+  {
+   "nom": "bande trop lointaine",
+   "type": "bande",
+   "largeur_m": 0.5,
+   "visees": [
+    [
+     351.8698976,
+     -4.8500902
+    ],
+    [
+     8.1301024,
+     -4.8500902
+    ],
+    [
+     0.0,
+     -4.7309386
+    ]
+   ],
+   "erreur": "too_far"
+  }
+ ]
+}

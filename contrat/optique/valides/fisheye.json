@@ -1,0 +1,10 @@
+{
+ "fisheye": {
+  "projection_type": "fisheye",
+  "width": 4000,
+  "height": 3000,
+  "focal": 0.55,
+  "k1": 0.02,
+  "k2": -0.005
+ }
+}

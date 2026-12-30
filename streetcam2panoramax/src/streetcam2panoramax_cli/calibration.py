@@ -10,10 +10,12 @@ import json
 import os
 from typing import Dict, List, Optional
 
+from .geometry import calibration_tags
+
 FILE = "calibration.json"
-HEIGHT = "camera:height"
+HEIGHT = calibration_tags.HEIGHT
 KEYS = (HEIGHT,)
-HEIGHT_RANGE = (0.5, 5.0)  # metres, du centre optique au sol
+HEIGHT_RANGE = calibration_tags.HEIGHT_RANGE_M  # metres, du centre optique au sol
 
 
 def _read(folder: str) -> dict:

@@ -1,0 +1,10 @@
+{
+ "distorsion_non_inversible": {
+  "projection_type": "perspective",
+  "width": 4000,
+  "height": 3000,
+  "focal": 0.5,
+  "k1": -1.5,
+  "k2": 0.0
+ }
+}

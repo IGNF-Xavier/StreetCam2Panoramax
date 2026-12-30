@@ -3,6 +3,8 @@
 ## 1.3.0 - en préparation
 
 - Licence GNU GPL version 3 ou ultérieure
+- Lecture des modèles d'objectif, inclinaison et tags : mêmes calculs que Panoramax2Vector, partagés dans
+  `geometry/`, vérifiés sur les mêmes cas de référence (`contrat/`)
 - Hauteur de la caméra, mesurée au mètre : saisie dans l'onglet Envoi ou par l'algorithme « Noter la hauteur de la
   caméra », jointe aux photos dans le tag `camera:height`
 - L'inclinaison est aussi inscrite dans le tag `camera:attitude`, avec sa provenance ; pour les photos d'autres

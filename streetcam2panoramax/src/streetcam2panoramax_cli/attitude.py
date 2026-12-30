@@ -15,18 +15,16 @@ import os
 import re
 import statistics
 from datetime import datetime, timezone
-from fractions import Fraction
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import gpmf, lens
+from .geometry import calibration_tags
 
 FILE = "attitude.json"
-TAG = "camera:attitude"  # memes angles que pers:pitch / pers:roll, avec leur provenance
+TAG = calibration_tags.ATTITUDE  # memes angles que pers:pitch / pers:roll, avec leur provenance
 # Degres. Essai du 30/12/2026 sur 28 images de jour, comparees aux verticales des images : 68 % des ecarts
 # sous 1,8 degre en tangage et 0,9 en roulis.
 SENSOR_UNCERTAINTY = 2.0
-# Champs des photos d'autres cameras, dans l'ordre ou le serveur Panoramax les lit (memes signes).
-XMP_FIELDS = (("Camera:Pitch", "GPano:PosePitchDegrees"), ("Camera:Roll", "GPano:PoseRollDegrees"))
 PITCH_FIELD = "override_Xmp.GPano.PosePitchDegrees"
 ROLL_FIELD = "override_Xmp.GPano.PoseRollDegrees"
 #: cameras dont le repere des capteurs a ete verifie sur les images
@@ -131,16 +129,11 @@ def remember(folder: str, values: Dict[str, dict], names: List[str]) -> None:
         os.remove(path)
 
 
-def _xmp_value(head: str, names: tuple) -> Optional[float]:
-    """Premier champ lisible, en attribut ou en element ; nombre ou fraction."""
-    for name in names:
-        m = re.search(r"""\b%s(?:\s*=\s*["']|>)\s*([^"'<]+)""" % name, head)
-        if m:
-            try:
-                return float(Fraction(m.group(1).strip()))
-            except (ValueError, ZeroDivisionError):
-                pass
-    return None
+def _xmp_text(head: str, key: str) -> Optional[str]:
+    """Valeur ecrite d'un champ « Xmp.Espace.Nom », en attribut ou en element."""
+    name = key[4:].replace(".", ":")
+    m = re.search(r"""\b%s(?:\s*=\s*["']|>)\s*([^"'<]+)""" % name, head)
+    return m.group(1).strip() if m else None
 
 
 def of_photo(path: str) -> Optional[tuple]:
@@ -156,14 +149,13 @@ def of_photo(path: str) -> Optional[tuple]:
     end = head.find("</x:xmpmeta>", start)
     head = head[start:end if end > 0 else len(head)]
     found = []
-    for names in XMP_FIELDS:
-        value = _xmp_value(head, names)
-        if value is None or not math.isfinite(value):
+    for keys in (calibration_tags.EXIF_PITCH, calibration_tags.EXIF_ROLL):
+        fields = {key: _xmp_text(head, key) for key in keys}
+        # memes regles que la lecture de Panoramax2Vector : premier champ lisible, puis bornes
+        value = calibration_tags._angle(calibration_tags._first_written(fields, keys)[1])
+        if value is None:
             return None
-        value = round((value + 180.0) % 360.0 - 180.0, 3)  # certaines cameras ecrivent 348,5 pour -11,5
-        if abs(value) > MAX_ANGLE:
-            return None
-        found.append(value)
+        found.append(round(value, 3))
     return found[0], found[1]
 
 

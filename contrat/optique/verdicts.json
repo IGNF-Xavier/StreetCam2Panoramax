@@ -1,0 +1,100 @@
+{
+ "cas": [
+  {
+   "fichier": "valides/perspective.json",
+   "genre": "camera",
+   "verdict": "accepte"
+  },
+  {
+   "fichier": "valides/fisheye.json",
+   "genre": "camera",
+   "verdict": "accepte"
+  },
+  {
+   "fichier": "valides/brown.json",
+   "genre": "camera",
+   "verdict": "accepte"
+  },
+  {
+   "fichier": "valides/fisheye_opencv_hero11.json",
+   "genre": "camera",
+   "verdict": "accepte"
+  },
+  {
+   "fichier": "valides/largeur_non_entiere.json",
+   "genre": "camera",
+   "verdict": "accepte"
+  },
+  {
+   "fichier": "valides/warp.json",
+   "genre": "warp",
+   "verdict": "accepte"
+  },
+  {
+   "fichier": "invalides/focale_en_pixels.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "focales dans [0,05 ; 20]"
+  },
+  {
+   "fichier": "invalides/distorsion_non_inversible.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "aller-retour pixel, rayon, pixel"
+  },
+  {
+   "fichier": "invalides/projection_inconnue.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "projection connue"
+  },
+  {
+   "fichier": "invalides/focale_absente.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "champs obligatoires"
+  },
+  {
+   "fichier": "invalides/focale_en_texte.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "champs numériques"
+  },
+  {
+   "fichier": "invalides/largeur_negative.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "width, height, focales > 0"
+  },
+  {
+   "fichier": "invalides/warp_puissance_11.json",
+   "genre": "warp",
+   "verdict": "refuse",
+   "regle": "puissances entières 0 à 9"
+  },
+  {
+   "fichier": "invalides/warp_41_termes.json",
+   "genre": "warp",
+   "verdict": "refuse",
+   "regle": "40 termes au plus"
+  },
+  {
+   "fichier": "invalides/warp_non_polynomial.json",
+   "genre": "warp",
+   "verdict": "refuse",
+   "regle": "warp polynomial"
+  },
+  {
+   "fichier": "invalides/warp_non_inversible.json",
+   "genre": "warp",
+   "verdict": "refuse",
+   "regle": "aller-retour à 50 % et 95 %"
+  },
+  {
+   "fichier": "invalides/plusieurs_cameras_dont_une_invalide.json",
+   "genre": "camera",
+   "verdict": "refuse",
+   "regle": "fichier rejeté si une caméra est invalide"
+  }
+ ]
+}

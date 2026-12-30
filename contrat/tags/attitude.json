@@ -1,0 +1,394 @@
+{
+ "cas": [
+  {
+   "nom": "tag seul",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{\"v\":1,\"tangage\":6.2,\"roulis\":-0.8,\"source\":\"gopro\",\"incertitude\":2.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 6.2,
+     "roulis": -0.8,
+     "origine": "camera:attitude",
+     "source": "gopro",
+     "incertitude": 2.0
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "tag de source exif, sans incertitude",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{\"v\":1,\"tangage\":4.0,\"roulis\":-1.0,\"source\":\"exif\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 4.0,
+     "roulis": -1.0,
+     "origine": "camera:attitude",
+     "source": "exif",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "pers seul",
+   "properties": {
+    "pers:pitch": 2.0,
+    "pers:roll": 1.0
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 2.0,
+     "roulis": 1.0,
+     "origine": "pers",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "pers, tangage seul : roulis nul",
+   "properties": {
+    "pers:pitch": 2.0
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 2.0,
+     "roulis": 0.0,
+     "origine": "pers",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "GPano seul, angle entre 0 et 360 et fraction",
+   "properties": {
+    "exif": {
+     "Xmp.GPano.PosePitchDegrees": "357.5",
+     "Xmp.GPano.PoseRollDegrees": "3/2"
+    }
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": -2.5,
+     "roulis": 1.5,
+     "origine": "Xmp.GPano.PosePitchDegrees",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "Camera seul",
+   "properties": {
+    "exif": {
+     "Xmp.Camera.Pitch": "4",
+     "Xmp.Camera.Roll": "-1"
+    }
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 4.0,
+     "roulis": -1.0,
+     "origine": "Xmp.Camera.Pitch",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "Camera avant GPano, comme le serveur",
+   "properties": {
+    "exif": {
+     "Xmp.GPano.PosePitchDegrees": "357.5",
+     "Xmp.GPano.PoseRollDegrees": "3/2",
+     "Xmp.Camera.Pitch": "4",
+     "Xmp.Camera.Roll": "-1"
+    }
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 4.0,
+     "roulis": -1.0,
+     "origine": "Xmp.Camera.Pitch",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "chaque angle a son champ : tangage Camera, roulis GPano",
+   "properties": {
+    "exif": {
+     "Xmp.Camera.Pitch": "4",
+     "Xmp.GPano.PoseRollDegrees": "3/2"
+    }
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 4.0,
+     "roulis": 1.5,
+     "origine": "Xmp.Camera.Pitch",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "champ Camera illisible : GPano",
+   "properties": {
+    "exif": {
+     "Xmp.GPano.PosePitchDegrees": "357.5",
+     "Xmp.GPano.PoseRollDegrees": "3/2",
+     "Xmp.Camera.Pitch": "nord"
+    }
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": -2.5,
+     "roulis": 1.5,
+     "origine": "Xmp.GPano.PosePitchDegrees",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "tag, pers et EXIF : le tag seul, sans cumul",
+   "properties": {
+    "exif": {
+     "Xmp.GPano.PosePitchDegrees": "357.5",
+     "Xmp.GPano.PoseRollDegrees": "3/2",
+     "Xmp.Camera.Pitch": "4",
+     "Xmp.Camera.Roll": "-1"
+    },
+    "pers:pitch": 2.0,
+    "pers:roll": 1.0,
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{\"v\":1,\"tangage\":6.2,\"roulis\":-0.8,\"source\":\"gopro\",\"incertitude\":2.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 6.2,
+     "roulis": -0.8,
+     "origine": "camera:attitude",
+     "source": "gopro",
+     "incertitude": 2.0
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "pers et EXIF : pers seul",
+   "properties": {
+    "exif": {
+     "Xmp.GPano.PosePitchDegrees": "357.5",
+     "Xmp.GPano.PoseRollDegrees": "3/2"
+    },
+    "pers:pitch": 2.0,
+    "pers:roll": 1.0
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 2.0,
+     "roulis": 1.0,
+     "origine": "pers",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "version inconnue : repli sur pers",
+   "properties": {
+    "pers:pitch": 2.0,
+    "pers:roll": 1.0,
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{\"v\":2,\"tangage\":6.2,\"roulis\":-0.8,\"source\":\"gopro\",\"incertitude\":2.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 2.0,
+     "roulis": 1.0,
+     "origine": "pers",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:attitude",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "illisible : repli sur EXIF",
+   "properties": {
+    "exif": {
+     "Xmp.Camera.Pitch": "4",
+     "Xmp.Camera.Roll": "-1"
+    },
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{v:1"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": {
+     "tangage": 4.0,
+     "roulis": -1.0,
+     "origine": "Xmp.Camera.Pitch",
+     "source": "",
+     "incertitude": null
+    },
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:attitude",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "tangage hors bornes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{\"v\":1,\"tangage\":60,\"roulis\":-0.8,\"source\":\"gopro\",\"incertitude\":2.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:attitude",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "roulis absent",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:attitude",
+      "value": "{\"v\":1,\"tangage\":1.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:attitude",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "pers invraisemblable : rien",
+   "properties": {
+    "pers:pitch": 90.0
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "rien",
+   "properties": {},
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,353 @@
+{
+ "portee_m": 200,
+ "portee_s": 600,
+ "tolerance_m": 0.01,
+ "decalages": [
+  {
+   "nom": "entre deux repères, au temps",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 1.0,
+     "n": 0.0,
+     "t": 0
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.848249613,
+     "e": 3.0,
+     "n": 2.0,
+     "t": 100
+    }
+   ],
+   "position": [
+    2.4272,
+    48.848024806
+   ],
+   "t": 50,
+   "attendu": [
+    2.0,
+    1.0
+   ]
+  },
+  {
+   "nom": "au quart du temps, où qu'on soit",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 1.0,
+     "n": 0.0,
+     "t": 0
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.848249613,
+     "e": 3.0,
+     "n": 2.0,
+     "t": 100
+    }
+   ],
+   "position": [
+    2.4272,
+    48.84815969
+   ],
+   "t": 25,
+   "attendu": [
+    1.5,
+    0.5
+   ]
+  },
+  {
+   "nom": "avant le premier : le premier seul",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 1.0,
+     "n": 0.0,
+     "t": 0
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.848249613,
+     "e": 3.0,
+     "n": 2.0,
+     "t": 100
+    }
+   ],
+   "position": [
+    2.4272,
+    48.847620155
+   ],
+   "t": -300,
+   "attendu": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "après le dernier : le dernier seul",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 1.0,
+     "n": 0.0,
+     "t": 0
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.848249613,
+     "e": 3.0,
+     "n": 2.0,
+     "t": 100
+    }
+   ],
+   "position": [
+    2.4272,
+    48.848339536
+   ],
+   "t": 400,
+   "attendu": [
+    3.0,
+    2.0
+   ]
+  },
+  {
+   "nom": "plus de 600 s après",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 1.0,
+     "n": 0.0,
+     "t": 0
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.848249613,
+     "e": 3.0,
+     "n": 2.0,
+     "t": 100
+    }
+   ],
+   "position": [
+    2.4272,
+    48.848249613
+   ],
+   "t": 701,
+   "attendu": null
+  },
+  {
+   "nom": "à plus de 200 m",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 1.0,
+     "n": 0.0,
+     "t": 0
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.848249613,
+     "e": 3.0,
+     "n": 2.0,
+     "t": 100
+    }
+   ],
+   "position": [
+    2.4272,
+    48.851396904
+   ],
+   "t": 50,
+   "attendu": null
+  },
+  {
+   "nom": "sans heure : les plus proches pèsent le plus",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.847889923,
+     "e": 4.0,
+     "n": 0.0,
+     "t": null
+    },
+    {
+     "lon": 2.4272,
+     "lat": 48.847620155,
+     "e": -1.0,
+     "n": 5.0,
+     "t": null
+    }
+   ],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": null,
+   "attendu": [
+    3.0,
+    1.0
+   ]
+  },
+  {
+   "nom": "aucun repère",
+   "reperes": [],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": 50,
+   "attendu": null
+  }
+ ],
+ "mesures": [
+  {
+   "nom": "vers le sud-est",
+   "calcule": [
+    2.427268125,
+    48.847844961
+   ],
+   "vrai": [
+    2.427287472,
+    48.847837318
+   ],
+   "attendu": [
+    1.42,
+    -0.85
+   ]
+  },
+  {
+   "nom": "plein ouest",
+   "calcule": [
+    2.427268125,
+    48.847844961
+   ],
+   "vrai": [
+    2.42722725,
+    48.847844961
+   ],
+   "attendu": [
+    -3.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "nord",
+   "calcule": [
+    2.427268125,
+    48.847844961
+   ],
+   "vrai": [
+    2.427268125,
+    48.847867442
+   ],
+   "attendu": [
+    0.0,
+    2.5
+   ]
+  }
+ ],
+ "priorites": [
+  {
+   "nom": "tag seul",
+   "reperes": [],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": 0,
+   "tag": [
+    1.42,
+    -0.85
+   ],
+   "rtk": false,
+   "attendu": [
+    1.42,
+    -0.85
+   ]
+  },
+  {
+   "nom": "repères locaux : ils remplacent le tag, sans cumul",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 3.0,
+     "n": 1.0,
+     "t": 0
+    }
+   ],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": 0,
+   "tag": [
+    1.42,
+    -0.85
+   ],
+   "rtk": false,
+   "attendu": [
+    3.0,
+    1.0
+   ]
+  },
+  {
+   "nom": "repères locaux hors de portée : le tag ne revient pas",
+   "reperes": [
+    {
+     "lon": 2.4272,
+     "lat": 48.8478,
+     "e": 3.0,
+     "n": 1.0,
+     "t": 0
+    }
+   ],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": 5000,
+   "tag": [
+    1.42,
+    -0.85
+   ],
+   "rtk": false,
+   "attendu": null
+  },
+  {
+   "nom": "position RTK : laissée telle quelle",
+   "reperes": [],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": 0,
+   "tag": [
+    1.42,
+    -0.85
+   ],
+   "rtk": true,
+   "attendu": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "nom": "ni repère ni tag",
+   "reperes": [],
+   "position": [
+    2.4272,
+    48.8478
+   ],
+   "t": 0,
+   "tag": null,
+   "rtk": false,
+   "attendu": null
+  }
+ ]
+}

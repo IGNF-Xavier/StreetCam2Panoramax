@@ -26,6 +26,18 @@ python build_plugin.py     # streetcam2panoramax.zip
 python -m pip wheel --no-deps -w dist ./streetcam2panoramax
 ```
 
+## Calculs communs avec Panoramax2Vector
+
+Les modules de `streetcam2panoramax_cli/geometry/` (objectif, recalage, inclinaison, hauteur, lecture des tags) et les
+cas de référence de `contrat/` viennent de [Panoramax2Vector](https://github.com/IGNF-Xavier/Panoramax2Vector). Ils ne
+se modifient pas ici : ils se corrigent là-bas, puis se recopient depuis un clone de ce dépôt :
+
+```
+python sync_geometry.py <dossier du clone>
+```
+
+Les tests du cœur passent ces cas avec le code de cet outil.
+
 ## Tester
 
 Cœur et ligne de commande (depuis `streetcam2panoramax/`, avec `src` dans `PYTHONPATH`, `av` et `Pillow` installés) :

@@ -19,3 +19,5 @@ for name in sorted(os.listdir(SRC)):
         continue
     shutil.copy2(os.path.join(SRC, name), os.path.join(DST, name))
     print("copie", name)
+shutil.copytree(os.path.join(SRC, "geometry"), os.path.join(DST, "geometry"), ignore=shutil.ignore_patterns("__pycache__"))
+print("copie geometry/")

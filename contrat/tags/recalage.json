@@ -1,0 +1,202 @@
+{
+ "cas": [
+  {
+   "nom": "décalage et un repère",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1"
+    ],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "plusieurs repères sous la même clé",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r2\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1",
+     "r2"
+    ],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "un repère illisible n'écarte pas les autres",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r2\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r2"
+    ],
+    "ignores": [
+     [
+      "position:landmark",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "repère de version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":3,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [],
+    "ignores": [
+     [
+      "position:landmark",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "décalage de plus de 30 m",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":25,\"n\":25,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:shift",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "est absent",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"n\":1}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:shift",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux décalages différents",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":2,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:shift",
+      "conflict"
+     ]
+    ]
+   }
+  }
+ ]
+}

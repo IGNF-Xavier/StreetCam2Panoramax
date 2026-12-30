@@ -1,0 +1,18 @@
+{
+ "bonne": {
+  "projection_type": "perspective",
+  "width": 4000,
+  "height": 3000,
+  "focal": 0.73,
+  "k1": -0.05,
+  "k2": 0.01
+ },
+ "mauvaise": {
+  "projection_type": "perspective",
+  "width": 4000,
+  "height": 3000,
+  "focal": 1500,
+  "k1": -0.05,
+  "k2": 0.01
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "largeur_non_entiere": {
+  "projection_type": "perspective",
+  "width": 4000.5,
+  "height": 3000,
+  "focal": 0.73,
+  "k1": -0.05,
+  "k2": 0.01
+ }
+}

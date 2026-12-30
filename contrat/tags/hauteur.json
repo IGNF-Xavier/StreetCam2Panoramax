@@ -1,0 +1,301 @@
+{
+ "cas": [
+  {
+   "nom": "valide",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": {
+     "m": 1.2,
+     "verifiee": true
+    },
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "saisie",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":2,\"methode\":\"saisie\",\"statut\":\"saisie\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": {
+     "m": 2.0,
+     "verifiee": true
+    },
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "statut non vérifié",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"par_defaut\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": {
+     "m": 1.2,
+     "verifiee": false
+    },
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "properties": {
+    "semantics": [
+     {
+      "key": "sc|camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": {
+     "m": 1.2,
+     "verifiee": true
+    },
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":2,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version écrite en texte",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":\"1\",\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version absente",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"m\":1.2}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "hors bornes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":12,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "hauteur en texte",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":\"1.2\",\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "pas un objet",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "[1.2]"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "trop long",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03,\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "too_long"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux fois la même valeur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     },
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": {
+     "m": 1.2,
+     "verifiee": true
+    },
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux valeurs différentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     },
+     {
+      "key": "camera:height",
+      "value": "{\"v\":1,\"m\":1.4,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:height",
+      "conflict"
+     ]
+    ]
+   }
+  }
+ ]
+}

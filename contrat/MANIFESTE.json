@@ -1,0 +1,31 @@
+{
+ "contrat": 2,
+ "sha256": {
+  "generer.py": "8df9394ace26984271917ace9946ee0b21af3baa47e3af4856c78684cdd0cbed",
+  "hauteur/cas.json": "06d53135ddb7cf03f4268666083ad6b17c6c999fc1cef43e249a239f846978d0",
+  "optique/directions.json": "d15dec5a023dcc3226674d8d339581274889eb7b91b9cc862a723c18400ef306",
+  "optique/invalides/distorsion_non_inversible.json": "67fe7cdc6826a488fcfe665df80a7fbea727e719faee28bf7006d18e956f5d4d",
+  "optique/invalides/focale_absente.json": "50b0b837dad905070293db335d3e7c787a9530f44a4fa1621d40d095244f7a6a",
+  "optique/invalides/focale_en_pixels.json": "ac193656301344b9d7df8d8962777776448231b1d750b471a8a570734b0ba30e",
+  "optique/invalides/focale_en_texte.json": "f41eeef00abc9bdaa126eca8b55fd182c0e6144e2c755b99fb0f073876ac2e65",
+  "optique/invalides/largeur_negative.json": "11983264c111d56d87cead902e09cb1dc665abf8086684107529100d026ef6df",
+  "optique/invalides/plusieurs_cameras_dont_une_invalide.json": "b73e157ea49d49baaa10860232d603bf32483cf3c687ab05b044f49a0f849228",
+  "optique/invalides/projection_inconnue.json": "c537b4f5a376a0568299363be5c70554238ae1fb5634c717ac2378e81056f26d",
+  "optique/invalides/warp_41_termes.json": "1f836af7cd1d1b855f832ba710f27170cdd019ba1dffd9b513e3681b729980b5",
+  "optique/invalides/warp_non_inversible.json": "9cee570c773cee68b92bd295d752b2b3cc86e91c78ee54b9967cfd562a0f2dce",
+  "optique/invalides/warp_non_polynomial.json": "38d9e6b9f1b655072ffc7138bf436e8fb8bee1ab28af531bfc40f04f9e0c3e6c",
+  "optique/invalides/warp_puissance_11.json": "2f8a1626f5c3883e4ed37cd9e529077935f117566fa1cbcb5abc01d2a6c49990",
+  "optique/valides/brown.json": "bc3a483bc37184bd11bd4c0dac6f79c35b795bd86d87725c74113c54907d3c8a",
+  "optique/valides/fisheye.json": "f69449fe4c7a0802f3c4658080f7ca9923baca543aa73a8b67a56ed824a0fa65",
+  "optique/valides/fisheye_opencv_hero11.json": "541d692686757e84094821903415adbd3ca762a4cd5335a200ed486c1232de14",
+  "optique/valides/largeur_non_entiere.json": "7b01cda9937f5104efd0011ffc355198928f15c01393a90694965d5ad4fca19f",
+  "optique/valides/perspective.json": "8ffef246dc56b5f7a270b0eba3cffa1fcd44cb23d279bd3e80ed2db32f96a720",
+  "optique/valides/warp.json": "360b6d4d0fb202995de632c7474192bc56a156b3fa17aee4c35267b6f03e2164",
+  "optique/verdicts.json": "0477c73aef15a1eb6f393fedf67c51110ce7bd6d9b77da0015aa510bf7eab8c0",
+  "README.md": "7500b269cfce51b1377df02737d2027b9bf64980dba63855194afcc81cd6197b",
+  "recalage/cas.json": "853a35d0d58578a1e8239c7691385d5b1f99a317b6195ad9ce03f81e334148d0",
+  "tags/attitude.json": "0cd241b57cb0542b7bfc7bdcc6435be17b0bbe1639eb1a9cf67ae9860babdb97",
+  "tags/hauteur.json": "c756037bc7d1dc7703b02789c4c9f3f369dc3b99559d9c45be46c986f73d22a5",
+  "tags/recalage.json": "3d0e8bfeb22d90b4f071e4ec795c9058f939c5430e1c550437c5b10fa91cfcc4"
+ }
+}

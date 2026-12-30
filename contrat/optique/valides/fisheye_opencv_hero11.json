@@ -1,0 +1,15 @@
+{
+ "fisheye_opencv_hero11": {
+  "projection_type": "fisheye_opencv",
+  "width": 1920,
+  "height": 1080,
+  "focal_x": 0.49850033,
+  "focal_y": 0.49850033,
+  "c_x": 0.0,
+  "c_y": 0.0,
+  "k1": 0.03537151,
+  "k2": 0.05612266,
+  "k3": -0.05085111,
+  "k4": 0.01599675
+ }
+}

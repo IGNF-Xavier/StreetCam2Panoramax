@@ -1,0 +1,10 @@
+{
+ "projection_inconnue": {
+  "projection_type": "equisolid",
+  "width": 4000,
+  "height": 3000,
+  "focal": 0.73,
+  "k1": -0.05,
+  "k2": 0.01
+ }
+}
