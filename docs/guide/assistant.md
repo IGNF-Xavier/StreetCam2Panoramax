@@ -161,7 +161,7 @@ est demandé à [Open-Meteo](https://open-meteo.com) et résumé avant la confir
 Les photos dont l'objectif est connu partent avec leur modèle de distorsion, et la confirmation indique lequel.
 Voir [Le modèle de l'objectif](objectif.md).
 
-## Décrire les objets
+## Décrire les objets { #decrire-les-objets }
 
 **Photos → Décrire les objets des photos...** (avant l'envoi)
 
