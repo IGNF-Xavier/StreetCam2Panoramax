@@ -25,7 +25,7 @@ from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstra
 from . import external, layers, qt_sharpness
 from .outing import Outing
 from .ask import AskBar
-from .core import __version__, lens, outing, precheck, service, tags
+from .core import __version__, calibration, lens, outing, precheck, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -1299,6 +1299,17 @@ class PanoramaxDialog(QWidget):
         row.addStretch(1)
         lens.addLayout(row)
         form.addRow("Objectif :", lens)
+        self.camera_height = QDoubleSpinBox()
+        self.camera_height.setRange(0.0, 5.0)
+        self.camera_height.setSingleStep(0.05)
+        self.camera_height.setSuffix(" m")
+        self.camera_height.setSpecialValueText("non renseignée")
+        self.camera_height.setKeyboardTracking(False)
+        self.camera_height.setToolTip("De l'objectif au sol, mesurée au mètre, caméra en place (0,5 à 5 m). Elle vaut "
+                                      "pour toutes les photos du dossier et part avec elles.")
+        self.camera_height.valueChanged.connect(lambda _: self.save_height())
+        self._height_folder = ""
+        form.addRow("Hauteur caméra :", self.camera_height)
         self._lens_stock, self._picture_size = [], None
         self.fill_lenses()
         self.lens_choice.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
@@ -1437,6 +1448,16 @@ class PanoramaxDialog(QWidget):
         if self._size_of(files) != self._picture_size:
             self._picture_size = self._size_of(files)
             self.fill_lenses()
+        try:
+            height, with_height = calibration.height(files)
+            if d != self._height_folder:
+                self._show_height(height)
+                self._height_folder = d
+            if with_height:
+                lines.append("%s Hauteur de la caméra : %s, %d photo(s)." % (
+                    OK if height else TODO, "%.2f m" % height if height else "plusieurs valeurs", with_height))
+        except (OSError, ValueError) as e:
+            lines.append("%s %s" % (KO, html.escape(str(e))))
         entry = self._lens_entry()
         self.btn_lens_forget.setVisible(bool(entry and entry["origin"] == lens.LIBRARY))
         report = self._report(d, files, url) if files else None
@@ -1469,6 +1490,20 @@ class PanoramaxDialog(QWidget):
         if not self.store.load(url):
             lines.append("%s Non connecté : onglet Configuration." % KO)
         self.send_summary.setText("<br>".join(lines))
+
+    def _show_height(self, height):
+        self.camera_height.blockSignals(True)
+        self.camera_height.setValue(height or 0.0)
+        self.camera_height.blockSignals(False)
+
+    def save_height(self):
+        d, meters = self.folder.filePath().strip(), self.camera_height.value()
+        if not d or not os.path.isdir(d) or not service.jpeg_files(d):
+            self._show_height(None)
+            self.warn("Choisissez d'abord un dossier d'images (étape 2).")
+            return
+        self._background("height", "camera_height", {"FOLDER": d, "HEIGHT": meters}, "Hauteur",
+                         lambda res, ctx: self.refresh_send_summary())
 
     def _check_params(self, folder, weather=False):
         return {"FOLDER": folder, "INSTANCE": self.instance.currentText().strip(),
@@ -1546,6 +1581,13 @@ class PanoramaxDialog(QWidget):
             TRANSPORTS[mode], n_tagged, n_boxes)
         if found_refused:
             note += "\nNon envoyées : %s" % precheck.describe(found_refused)
+        try:
+            height, with_height = calibration.height(files)
+        except (OSError, ValueError) as e:
+            self.warn(str(e))
+            return
+        if with_height:
+            note += "\nHauteur de la caméra : %s" % ("%.2f m" % height if height else "plusieurs valeurs")
         blurred = self._blurred(d)
         if blurred:
             note += "\nAttention : %d photo(s) floue(s) encore dans le dossier" % len(blurred)

@@ -17,6 +17,7 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 | `add_coverage` | afficher la couverture Panoramax | `INSTANCE` | `URL` |
 | `tag_pictures` | ajouter des tags à des photos | `FOLDER`, `FILES` (noms ou `*`), `TAGS`, `CLEAR` | `COUNT`, dossier |
 | `filter_blur` | écarter les images floues | `FOLDER`, `MIN_SCORE` (80), `RATIO` (0,5), `DRY_RUN` | `TOTAL`, `REJECTED`, dossier |
+| `camera_height` | noter la hauteur de la caméra | `FOLDER`, `HEIGHT` (m ; 0 : retirer) | `COUNT` |
 | `load_folder` | charger les photos géolocalisées d'un dossier | `FOLDER` | `IMAGES` (points), `TRACK` (ligne), `COUNT` |
 | `geotag` | positionner des images avec un GPX | `FOLDER`, `GPX`, `TZ`, `CLOCK_OFFSET`, `OVERWRITE`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `TAGGED`, `OUTSIDE` |
 | `upload` | envoyer un dossier de JPEG | `FOLDER`, `TITLE`, `VISIBILITY` (0 défaut, 1 moi seul, 2 connectés, 3 public), `TRANSPORT`, `TAGS`, `LENS`, `WEATHER` ([météo](guide/assistant.md#meteo)) ; le [modèle de l'objectif](guide/objectif.md) est joint quand il est connu | `UPLOAD_SET` |

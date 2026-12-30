@@ -13,10 +13,11 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 | `camera:distortion` | [modèle de l'objectif](objectif.md), JSON au format des caméras d'OpenSfM | chaque photo | dès que l'objectif est connu |
 | `camera:warp` | [étirement et modèle de l'objectif](objectif.md#images-étirées--le-tag-camerawarp), JSON | chaque photo | à la place de `camera:distortion`, pour une image étirée (SuperView, HyperView) |
 | `camera:attitude` | [inclinaison de la caméra](objectif.md#inclinaison-de-la-caméra), JSON | chaque photo | dès que l'inclinaison est connue |
+| `camera:height` | hauteur de la caméra en mètres, JSON (`{"v":1,"m":1.2,"methode":"ruban","statut":"saisie"}`) | chaque photo | si vous l'avez saisie |
 | `osm\|clé` | valeur OpenStreetMap, par exemple `osm\|amenity=bench` | une photo ou un cadre dans la photo | pour les objets que vous saisissez |
 | vos tags | toute saisie `clé=valeur` | la séquence, une photo ou un cadre | quand vous les saisissez |
 
-`weather=snow`, `temperature`, `precipitation`, `camera:distortion`, `camera:warp` et `camera:attitude` ne figurent pas parmi les valeurs habituelles
+`weather=snow`, `temperature`, `precipitation`, `camera:distortion`, `camera:warp`, `camera:attitude` et `camera:height` ne figurent pas parmi les valeurs habituelles
 de Panoramax : ils sont propres à cet outil.
 
 ## Ce que vous saisissez l'emporte

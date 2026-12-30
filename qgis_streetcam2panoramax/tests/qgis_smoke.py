@@ -231,7 +231,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
 ROUTE_MODEL = "streetcam2panoramax:itineraire_de_collecte"
-check("22 algorithmes et 4 modeles enregistres", len(ids) == 26 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
+check("23 algorithmes et 4 modeles enregistres", len(ids) == 27 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
 
 
 def run(alg, params, feedback=None):
@@ -1078,6 +1078,16 @@ check("doublons : photos deja envoyees annoncees", "2 déjà envoyées" in dlg.s
 dlg.skip_refused.setChecked(False)
 check("doublons : controle debrayable", "Ne seront pas" not in dlg.send_summary.text())
 dlg.skip_refused.setChecked(True)
+
+dlg.camera_height.setValue(1.25)
+wait(lambda: not dlg._jobs, 30)
+dlg.refresh_send_summary()
+wait(lambda: not dlg._jobs, 30)
+check("hauteur : notee depuis l'onglet Envoi", os.path.exists(os.path.join(near, "calibration.json"))
+      and "Hauteur de la caméra : 1.25 m, 3 photo(s)" in dlg.send_summary.text(), dlg.send_summary.text())
+dlg.camera_height.setValue(0.0)
+wait(lambda: not dlg._jobs, 30)
+check("hauteur : retiree a zero", not os.path.exists(os.path.join(near, "calibration.json")))
 
 soft = noise_folder("nettete", 5)
 Image.new("RGB", (256, 256), (90, 90, 90)).save(os.path.join(soft, "zz_floue.jpg"))

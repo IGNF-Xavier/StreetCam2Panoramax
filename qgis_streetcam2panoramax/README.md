@@ -42,4 +42,4 @@ python build_plugin.py                      # produit streetcam2panoramax.zip
 Pour l'essayer : dezipper `streetcam2panoramax` dans `%APPDATA%\QGIS\QGIS3\profiles\<profil>\python\plugins\`,
 activer l'extension (experimentale : cocher "Afficher les extensions experimentales").
 
-Documentation complete : [`docs/`](../docs). Licence : GPL v2 ou ulterieure ([LICENSE](../LICENSE)).
+Documentation complete : [`docs/`](../docs). Licence : GPL v3 ou ulterieure ([LICENSE](../LICENSE)).

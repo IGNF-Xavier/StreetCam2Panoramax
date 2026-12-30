@@ -196,6 +196,13 @@ incertitude. Une inclinaison de plus de 45° est ignorée.
 Aucune valeur n'est notée pour une photo prise de nuit, avec la caméra retournée, ou dont le tangage s'écarte de plus
 de 8° de celui du reste de la vidéo. Pour envoyer des photos sans inclinaison, supprimez `attitude.json`.
 
+## Hauteur de la caméra
+
+La distance d'un objet au sol se calcule d'après la hauteur de la caméra. Mesurez-la au mètre, de l'objectif au sol,
+caméra en place, et saisissez-la dans l'onglet Envoi (« Hauteur caméra », entre 0,5 et 5 m). Elle vaut pour toutes les
+photos du dossier : si la caméra change de montage, mettez les photos dans un autre dossier. Elle est gardée dans
+`calibration.json`, à côté des images, et jointe à chaque photo à l'envoi.
+
 ## Saisie photogrammétrique avec d'autres outils
 
 Avec le modèle de l'objectif, chaque pixel donne une direction. En visant un même objet depuis deux photos dont la

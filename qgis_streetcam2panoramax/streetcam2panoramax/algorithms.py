@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import __version__, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
+from .core import __version__, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -385,6 +385,33 @@ class ExtractVideoAlgorithm(PanoramaxAlgorithm):
 
 
 # ----------------------------------------------------------------------- images --
+
+class CameraHeightAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "camera_height", "Noter la hauteur de la caméra", ("images", "2. Photos")
+    HELP = ("Hauteur mesurée au mètre, de l'objectif au sol, caméra en place. Elle est gardée dans "
+            "<i>calibration.json</i> à côté des photos et jointe à l'envoi (tag <i>camera:height</i>). Elle vaut pour "
+            "toutes les photos du dossier : un autre montage de la caméra demande un autre dossier. 0 : la retirer. "
+            "Les photos ne sont pas modifiées.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(QgsProcessingParameterNumber("HEIGHT", "Hauteur de la caméra (m ; 0 : retirer)",
+                                                       QgsProcessingParameterNumber.Type.Double, 0.0, minValue=0.0,
+                                                       maxValue=5.0))
+        self.addOutput(QgsProcessingOutputNumber("COUNT", "Photos concernées"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        files = service.jpeg_files(_folder(self, parameters, context))
+        meters = self.parameterAsDouble(parameters, "HEIGHT", context)
+        if not files:
+            raise QgsProcessingException("Aucune image dans ce dossier.")
+        try:
+            count = calibration.set_height(files, meters) if meters else calibration.remove_height(files)
+        except (OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        feedback.pushInfo("Hauteur %s : %d photo(s)." % ("%.2f m notée" % meters if meters else "retirée", count))
+        return {"COUNT": count}
+
 
 class FilterBlurAlgorithm(PanoramaxAlgorithm):
     NAME, TITLE, GROUP = "filter_blur", "Écarter les images floues", ("images", "2. Photos")
@@ -1355,7 +1382,7 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
         return {}
 
 
-ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, GeotagAlgorithm,
+ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, CameraHeightAlgorithm, GeotagAlgorithm,
               TagPicturesAlgorithm, LoadFolderAlgorithm, RemovePhotosAlgorithm, SyncTrackAlgorithm, CoverageAlgorithm,
               UploadAlgorithm, CheckUploadAlgorithm, OutingStatusAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
               ListObjectsAlgorithm, EditObjectAlgorithm]

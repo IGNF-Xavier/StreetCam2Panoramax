@@ -2,6 +2,9 @@
 
 ## 1.3.0 - en préparation
 
+- Licence GNU GPL version 3 ou ultérieure
+- Hauteur de la caméra, mesurée au mètre : saisie dans l'onglet Envoi ou par l'algorithme « Noter la hauteur de la
+  caméra », jointe aux photos dans le tag `camera:height`
 - L'inclinaison est aussi inscrite dans le tag `camera:attitude`, avec sa provenance ; pour les photos d'autres
   caméras, les champs de tangage et de roulis qu'elles portent dans leur XMP sont repris
 - Modèles d'objectif : une focale en pixels, une distorsion ou un étirement qui ne se relisent pas jusqu'aux coins ne

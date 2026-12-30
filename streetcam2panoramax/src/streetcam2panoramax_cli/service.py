@@ -5,7 +5,7 @@ import json
 import os
 from typing import Dict, Callable, List, Optional
 
-from . import attitude, lens, precheck, tags
+from . import attitude, calibration, lens, precheck, tags
 from .history import UploadHistory, file_digest
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -179,6 +179,7 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         log("Objectif refusé : %s. Ces modèles ne sont pas joints." % lens.describe_refused(refused))
     tilts = attitude.upload_fields(todo)
     tilt_tags = attitude.tags(todo)
+    calibrated = calibration.tags(todo)
     if tilt_tags:
         log("Inclinaison jointe à %d photo(s)." % len(tilt_tags))
     sent: List[str] = []
@@ -197,6 +198,7 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
             fields = None  # saisie par l'utilisateur : pas de seconde valeur
         else:
             semantics += tilt_tags.get(name, [])
+        semantics += [tag for tag in calibrated.get(name, []) if tag["key"] not in keys]
         client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"),
                         fields=fields)
         sent.append(file_digest(path))

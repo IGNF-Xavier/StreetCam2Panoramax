@@ -6,7 +6,7 @@ repo_name: IGNF-Xavier/StreetCam2Panoramax
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site
-copyright: Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+copyright: Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
 
 theme:
   name: material
