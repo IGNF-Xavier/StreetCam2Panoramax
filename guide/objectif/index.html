@@ -893,6 +893,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#inclinaison-de-la-caméra" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inclinaison de la caméra
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saisie-photogrammétrique-avec-dautres-outils" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1341,6 +1352,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#inclinaison-de-la-caméra" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inclinaison de la caméra
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#saisie-photogrammétrique-avec-dautres-outils" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1568,6 +1590,15 @@ une HERO11 Black, champ Large :</p>
 <p>Le serveur conserve ce texte et le restitue avec la photo (<code>properties.semantics</code>), il ne corrige pas l'image. Il
 devient public en même temps que la photo. Si vous saisissez vous-même un tag <code>camera:distortion</code>, c'est le vôtre qui
 est envoyé. Les autres tags sont décrits dans <a href="../tags/">Ce qui est inscrit dans les tags</a>.</p>
+<h2 id="inclinaison-de-la-caméra">Inclinaison de la caméra<a class="headerlink" href="#inclinaison-de-la-caméra" title="Permanent link">&para;</a></h2>
+<p>Une caméra fixée sur un vélo n'est jamais tout à fait horizontale. À l'extraction d'une vidéo de HERO11 Black, le
+tangage et le roulis de chaque photo sont lus dans les capteurs de la caméra et notés dans le fichier <code>attitude.json</code>
+du dossier d'images. À l'envoi, ils sont joints à chaque photo : le serveur les inscrit dans sa copie
+(<code>Xmp.GPano.PosePitchDegrees</code> et <code>PoseRollDegrees</code>) et les publie sous <code>pers:pitch</code> et <code>pers:roll</code>. Vos fichiers ne
+sont pas modifiés.</p>
+<p>Le tangage est positif quand la caméra vise vers le haut, le roulis quand son côté droit descend.</p>
+<p>Aucune valeur n'est notée pour une photo prise de nuit, avec la caméra retournée, ou dont le tangage s'écarte de plus
+de 8° de celui du reste de la vidéo. Pour envoyer des photos sans inclinaison, supprimez <code>attitude.json</code>.</p>
 <h2 id="saisie-photogrammétrique-avec-dautres-outils">Saisie photogrammétrique avec d'autres outils<a class="headerlink" href="#saisie-photogrammétrique-avec-dautres-outils" title="Permanent link">&para;</a></h2>
 <p>Avec le modèle de l'objectif, chaque pixel donne une direction. En visant un même objet depuis deux photos dont la
 position et le cap sont connus, on obtient sa position par intersection : c'est le principe de la saisie
@@ -1586,7 +1617,7 @@ repris par COLMAP (<code>OPENCV_FISHEYE</code>). Pour passer aux pixels, multipl
 <li>du modèle lui-même, fourni par le constructeur et non issu d'un étalonnage de votre appareil (le centre optique est
   supposé au milieu de l'image) ;</li>
 <li>de la position des photos, issue du GPS de la caméra ou d'une trace, précise à quelques mètres ;</li>
-<li>du cap, déduit du déplacement, et de l'inclinaison de la caméra, inconnue du modèle.</li>
+<li>du cap, déduit du déplacement, et de l'<a href="#inclinaison-de-la-caméra">inclinaison de la caméra</a>, mesurée à quelques degrés près.</li>
 </ul>
 <p>Pour des mesures métriques, il faut un étalonnage et un positionnement adaptés.</p>
 <h2 id="lensfun">Lensfun<a class="headerlink" href="#lensfun" title="Permanent link">&para;</a></h2>
