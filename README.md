@@ -57,7 +57,7 @@ Valeurs, niveaux (séquence, photo, cadre) et lecture : [documentation](https://
 
 Avec une HERO11 Black, le tangage et le roulis de chaque photo sont lus dans les capteurs à l'extraction, puis
 publiés avec la photo (`pers:pitch`, `pers:roll`) : les outils de saisie peuvent redresser les visées.
-[Détails](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/#inclinaison-de-la-camera).
+[Détails](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/#inclinaison-de-la-caméra).
 
 ## Modèle de distorsion de l'objectif
 

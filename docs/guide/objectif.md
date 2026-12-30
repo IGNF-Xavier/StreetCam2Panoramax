@@ -201,7 +201,7 @@ La précision sur le terrain dépend :
 - du modèle lui-même, fourni par le constructeur et non issu d'un étalonnage de votre appareil (le centre optique est
   supposé au milieu de l'image) ;
 - de la position des photos, issue du GPS de la caméra ou d'une trace, précise à quelques mètres ;
-- du cap, déduit du déplacement, et de l'[inclinaison de la caméra](#inclinaison-de-la-camera), mesurée à quelques degrés près.
+- du cap, déduit du déplacement, et de l'[inclinaison de la caméra](#inclinaison-de-la-caméra), mesurée à quelques degrés près.
 
 Pour des mesures métriques, il faut un étalonnage et un positionnement adaptés.
 
