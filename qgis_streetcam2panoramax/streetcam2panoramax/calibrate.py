@@ -236,11 +236,18 @@ class CalibratePanel(QWidget):
         self.tape.setKeyboardTracking(False)
         self.tape.valueChanged.connect(lambda _: self.save_tape())
         lay.addWidget(self.tape)
-        lay.addWidget(_title("Mesures"))
+        # la liste vaut pour les deux mesures sur photo, pas pour la saisie au metre
+        self.measure_box = QWidget()
+        box = QVBoxLayout(self.measure_box)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.addWidget(_title("Mesures sur photo (bandes et objets)"))
+        box.addWidget(_label("Une mesure suffit. D'autres, facultatives, confortent le résultat : "
+                             "la hauteur retenue est leur médiane.", muted=True))
         self.measure_list = QListWidget()
         self.measure_list.setMaximumHeight(110)
-        lay.addWidget(self.measure_list)
-        lay.addWidget(_button("Retirer la mesure choisie", self.remove_measure))
+        box.addWidget(self.measure_list)
+        box.addWidget(_button("Retirer la mesure choisie", self.remove_measure))
+        lay.addWidget(self.measure_box)
         self.height_value = _label()
         self.height_value.setTextFormat(Qt.TextFormat.RichText)
         lay.addWidget(self.height_value)
@@ -390,6 +397,8 @@ class CalibratePanel(QWidget):
         self.size.setVisible(method != TAPE)
         self.size.setValue(0.5 if method == BAND else 1.0)
         self.tape.setVisible(method == TAPE)
+        self.measure_box.setVisible(method != TAPE)
+        self.tilt_warning.setVisible(method != TAPE)
         self.view.points = []
         self.view.update()
         self._prompt()
@@ -431,15 +440,18 @@ class CalibratePanel(QWidget):
         self.tape.blockSignals(False)
         found = s.get("mesures", []) if s else []
         for m in found:
-            self.measure_list.addItem("Photo %s : %.2f m" % (os.path.splitext(m["photo"])[0], m["m"]))
+            self.measure_list.addItem("Photo %s, %s : %.2f m" % (
+                os.path.splitext(m["photo"])[0], "objet" if m["methode"] == calibration.OBJET else "bande", m["m"]))
         if not meters:
             text = "Hauteur non renseignée"
-        elif found:
+        elif found and not s.get("au_metre"):
             values = [m["m"] for m in found]
             text = "<b style='font-size:x-large'>%.2f m</b><br>médiane de %d mesure(s), de %.2f à %.2f m" % (
                 meters, len(values), min(values), max(values))
         else:
             text = "<b style='font-size:x-large'>%.2f m</b><br>saisie au mètre" % meters
+            if found:
+                text += ", qui remplace les mesures sur photo"
         self.height_value.setText(text)
         self.tilt_warning.setText("Tangage inconnu : la valeur vaut pour des mesures prises à la même distance. "
                                   "Erreur possible de plus de 10 cm."

@@ -122,6 +122,11 @@ def height(files: List[str]) -> tuple:
     return (found[0] if len(set(found)) == 1 else None), len(found)
 
 
+def taped(files: List[str]) -> bool:
+    """Vrai si la hauteur en place a ete saisie au metre : les mesures sur photo ne comptent pas."""
+    return any(v[HEIGHT].get("statut") == "saisie" for v in of_files(files).values() if HEIGHT in v)
+
+
 def tags(files: List[str]) -> Dict[str, list]:
     """{nom: tags a joindre} ; un repere donne un tag chacun."""
     return {name: [{"key": key, "value": json.dumps(content, ensure_ascii=False, separators=(",", ":"))}
@@ -408,7 +413,7 @@ def status(files: List[str]) -> dict:
         near = [r for r in found if r["photo"] in at and abs(at[r["photo"]] - nearest["m"]) <= MILESTONE_M / 2]
         stops.append({"m": nearest["m"], "photo": nearest["photo"], "reperes": [r["id"] for r in near],
                       "decalage": round(sum(math.hypot(r["e"], r["n"]) for r in near) / len(near), 2) if near else None})
-    return {"photos": len(files), "hauteur": height(files), "mesures": measures(folder) if files else [],
+    return {"photos": len(files), "hauteur": height(files), "au_metre": taped(files), "mesures": measures(folder) if files else [],
             "reperes": found, "trace": track, "metres": {k: round(v) for k, v in meters.items()}, "jalons": stops,
             "montage": _load(folder).get("montage", "") if files else "",
             "decalees": sum(SHIFT in v for v in values.values()),

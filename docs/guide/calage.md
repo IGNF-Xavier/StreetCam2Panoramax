@@ -15,6 +15,8 @@ tangage et le roulis. **Choisir un autre objectif** mène à l'onglet Envoi.
 
 ## 2 Hauteur
 
+![Onglet Hauteur : mesure sur une bande de passage piéton](../images/calage-hauteur.png)
+
 La hauteur va du centre de l'objectif au sol, entre 0,5 et 5 m. Trois façons de l'obtenir :
 
 | Façon | Ce que vous faites |
@@ -23,12 +25,14 @@ La hauteur va du centre de l'objectif au sol, entre 0,5 et 5 m. Trois façons de
 | Objet connu | cliquer le pied puis le sommet d'un objet vertical ; indiquer sa hauteur |
 | Saisie au mètre | taper la hauteur mesurée caméra en place |
 
-Une loupe suit la souris pour viser. Avec plusieurs mesures, la hauteur retenue est leur médiane. Visez un élément
+Une loupe suit la souris pour viser. Une mesure suffit. D'autres sont facultatives et confortent le résultat : la hauteur retenue est leur médiane, bandes et objets confondus. Visez un élément
 proche : près de l'horizon, la mesure est refusée. Sans tangage connu, mesurez toujours à la même distance.
 
 La hauteur ne vaut que pour un montage : si la caméra a bougé, mettez les photos suivantes dans un autre dossier.
 
 ## 3 Recalage
+
+![Onglet Recalage : jalons et repères](../images/calage-recalage.png)
 
 Le GPS d'un téléphone ou d'une caméra se trompe de quelques mètres. Vous indiquez l'écart à partir d'une vue de dessus
 de référence, affichée dans la carte de QGIS (bouton **Orthophoto IGN**, ou toute couche déjà chargée). La hauteur doit
@@ -43,6 +47,8 @@ repère vaut au plus 200 m et 10 minutes autour de lui ; au-delà, la photo rest
 est refusé.
 
 ## 4 Publier
+
+![Onglet Publier : ce qui partira avec les photos](../images/calage-publier.png)
 
 La liste de ce qui partira avec les photos, et le parcours coloré sur la carte : vert entre deux repères, orange
 prolongé d'un seul côté, rouge non recalé. **Publier** lance l'envoi habituel, avec ses vérifications.

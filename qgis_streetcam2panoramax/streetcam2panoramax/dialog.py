@@ -1519,7 +1519,8 @@ class PanoramaxDialog(QWidget):
             self.fill_lenses()
         try:
             height, with_height = calibration.height(files)
-            if d != self._height_folder:
+            # le volet Calage change aussi la hauteur : relire, sauf pendant une saisie dans ce champ
+            if d != self._height_folder or not self.camera_height.hasFocus():
                 self._show_height(height)
                 self._height_folder = d
             if with_height:
