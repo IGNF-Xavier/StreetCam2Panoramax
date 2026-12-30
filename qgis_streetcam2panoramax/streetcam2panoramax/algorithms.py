@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
+from .core import __version__, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -334,6 +334,10 @@ class ExtractVideoAlgorithm(PanoramaxAlgorithm):
             raise QgsProcessingException(
                 "L'outil d'extraction n'est pas installé (streetcam2panoramax[extract] dans un Python 3.10+). "
                 "Voir l'onglet Configuration de l'assistant StreetCam2Panoramax.")
+        found = diag["info"].get("streetcam2panoramax_cli")
+        if found != __version__:
+            feedback.pushWarning("Outil d'extraction %s, extension %s : mettez l'outil à jour (onglet Configuration)."
+                                 % (found, __version__))
         args = ["extract"] + list(videos) + ["-o", out, "--every", "%g" % self.parameterAsDouble(parameters, "EVERY", context)]
         gpx = self.parameterAsString(parameters, "GPX", context)
         if gpx:
@@ -723,11 +727,15 @@ class UploadAlgorithm(PanoramaxAlgorithm):
             if weather.missing:
                 feedback.pushWarning("%d photo(s) sans météo (position ou heure absente)." % weather.missing)
         lens_file = self.parameterAsString(parameters, "LENS", context).strip() or None
+        refused_lens = {}
         try:
-            objective = lens.summary(files, lens_file)
+            objective = lens.describe(lens.detect(files, lens_file, refused_lens), len(files))
         except ValueError as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Objectif : %s." % (objective or "inconnu, envoi sans modèle de distorsion"))
+        if refused_lens:
+            feedback.pushWarning("Objectif refusé : %s. Ces photos partent sans ce modèle."
+                                 % lens.describe_refused(refused_lens))
         feedback.pushInfo("Tags de la séquence : %s ; photos taguées : %d ; cadres : %d."
                           % (pano_tags.format_tags(semantics) or "aucun", n_tagged, n_boxes))
         feedback.pushInfo("Instance : %s ; licence : %s ; visibilité : %s ; %d images."
@@ -779,12 +787,14 @@ class CheckUploadAlgorithm(PanoramaxAlgorithm):
         feedback.setProgress(30)
         lens_file = self.parameterAsString(parameters, "LENS", context).strip() or None
         try:
-            found = lens.detect(files, lens_file)
+            refused_lens = {}
+            found = lens.detect(files, lens_file, refused_lens)
             warped = {n: w for n, w in lens.warped_pictures(files).items() if n not in found}
             report.update(files=len(files), known=len(found), warped=len(warped),
                           warped_reasons=sorted(set(warped.values())),
                           chosen=any(origin == lens.CHOSEN for _camera, origin in found.values()),
-                          lens=lens.describe(found, len(files)) if found else "")
+                          lens=lens.describe(found, len(files)) if found else "",
+                          refused_lens=lens.describe_refused(refused_lens))
         except (OSError, ValueError) as e:
             report["lens_error"] = str(e)
         feedback.setProgress(60)

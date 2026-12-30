@@ -24,6 +24,7 @@ def frames_geojson(items: Sequence[Tuple[FramePlan, str]], name: str = "images")
     feats = []
     for plan, path in items:
         p = plan.point
+        image = {} if plan.shot is None else {"t_image_s": round(plan.shot, 3), "frame": plan.index}
         feats.append({
             "type": "Feature",
             "properties": {
@@ -33,6 +34,7 @@ def frames_geojson(items: Sequence[Tuple[FramePlan, str]], name: str = "images")
                 "heading": None if plan.heading is None else round(plan.heading, 1),
                 "speed_ms": None if p.speed is None else round(p.speed, 2),
                 "dop": p.dop,
+                **image,
             },
             "geometry": {"type": "Point", "coordinates": [p.lon, p.lat, p.alt]},
         })

@@ -66,6 +66,32 @@ class LensTest(unittest.TestCase):
         return dict({"projection_type": "brown", "width": 4000, "height": 3000, "focal_x": 0.8, "focal_y": 0.8,
                      "k1": -0.1}, **more)
 
+    def test_models_a_reader_would_refuse(self):
+        self.assertTrue(lens.check(self.brown()))
+        for bad in (self.brown(focal_x=1500.0, focal_y=1500.0),  # en pixels
+                    {"projection_type": "perspective", "width": 4000, "height": 3000, "focal": 0.8, "k1": -2.0},
+                    {"projection_type": "equirectangular", "width": 4000, "height": 2000}):
+            with self.assertRaises(ValueError):
+                lens.check(bad)
+        self.assertTrue(lens.check(self.brown(width=1920.5)))
+
+    def test_warps_a_reader_would_refuse(self):
+        warp = {"type": "polynomial", "width": 1920, "height": 1080, "camera": self.brown(),
+                "x": [[1, 0, 1.0]], "y": [[0, 1, 1.0]]}
+        self.assertTrue(lens.check(warp))
+        for bad in ([[11, 0, 1.0]], [[1, 0, 1.0]] * 41, [[1, 0, 1.0], [3, 0, -3.0]]):  # replie sur lui-meme
+            with self.assertRaises(ValueError):
+                lens.check(dict(warp, x=bad))
+
+    def test_reason_of_a_refusal_is_given(self):
+        files = [photo(self.folder, "a.jpg", size=(4000, 3000))]
+        long = self.brown(source="x" * 2100)
+        refused = {}
+        self.assertEqual(lens.tags(files, self.write({"cam": long}), refused), {})
+        self.assertIn("trop long", refused["a.jpg"])
+        with self.assertRaisesRegex(ValueError, "caméra « bad »"):
+            lens.load_cameras(self.write({"good": self.brown(), "bad": self.brown(focal_x=1500.0)}))
+
     def test_video_settings_give_the_same_angles(self):
         gopro_video(self.path("v.mp4"))
         camera = lens.from_video(self.path("v.mp4"))

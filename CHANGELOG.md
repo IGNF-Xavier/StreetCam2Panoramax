@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 1.3.0 - en préparation
+
+- L'inclinaison est aussi inscrite dans le tag `camera:attitude`, avec sa provenance ; pour les photos d'autres
+  caméras, les champs de tangage et de roulis qu'elles portent dans leur XMP sont repris
+- Modèles d'objectif : une focale en pixels, une distorsion ou un étirement qui ne se relisent pas jusqu'aux coins ne
+  sont plus envoyés ; la raison d'un refus est affichée (dossier, envoi, import)
+- « Extraire les images » signale un outil d'extraction d'une autre version que l'extension
+- `images.geojson` note l'instant et le rang de l'image écrite, et l'inclinaison est lue à cet instant
+
 ## 1.2.0 - 2026-12-30
 
 - L'inclinaison de la caméra (tangage et roulis), lue dans les capteurs d'une HERO11 Black, est notée à l'extraction

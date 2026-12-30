@@ -93,6 +93,34 @@ class AttitudeTest(unittest.TestCase):
         attitude.remember(self.folder, {}, ["a.jpg", "b.jpg"])  # reextraction sans capteurs
         self.assertFalse(os.path.exists(os.path.join(self.folder, attitude.FILE)))
 
+    XMP = (b'\xff\xd8<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:Description GPano:PosePitchDegrees="9.0" '
+           b'GPano:PoseRollDegrees="348.5"><Camera:Pitch>123/10</Camera:Pitch></rdf:Description></x:xmpmeta>')
+
+    def test_fields_of_another_camera(self):
+        both = self.photo("both.jpg", self.XMP)  # Camera passe avant GPano, comme sur le serveur
+        self.assertEqual(attitude.of_photo(both), (12.3, -11.5))
+        self.assertIsNone(attitude.of_photo(self.photo("pitch.jpg", self.XMP.replace(b"PoseRoll", b"Other"))))
+        self.assertIsNone(attitude.of_photo(self.photo("steep.jpg", self.XMP.replace(b"123/10", b"80"))))
+        self.assertIsNone(attitude.of_photo(self.photo("plain.jpg")))
+        value = json.loads(attitude.tags([both])["both.jpg"][0]["value"])
+        self.assertEqual(value, {"v": 1, "tangage": 12.3, "roulis": -11.5, "source": "exif"})
+        self.assertEqual(attitude.upload_fields([both]), {})  # le serveur les lit deja
+
+    def test_tag_matches_the_fields_sent(self):
+        photo = self.photo("a.jpg", self.XMP)
+        attitude.remember(self.folder, {"a.jpg": {"pitch": 4.1, "roll": -0.8, "octets": len(self.XMP)}}, ["a.jpg"])
+        value = json.loads(attitude.tags([photo])["a.jpg"][0]["value"])
+        self.assertEqual(value, {"v": 1, "tangage": 4.1, "roulis": -0.8, "source": "gopro", "incertitude": 2.0})
+
+    def test_values_follow_the_geotagged_copy(self):
+        src, dst = os.path.join(self.folder, "src"), os.path.join(self.folder, "dst")
+        os.mkdir(src), os.mkdir(dst)
+        self.photo(os.path.join("src", "a.jpg"))
+        copy = self.photo(os.path.join("dst", "a.jpg"), b"jpeg plus gps")
+        attitude.remember(src, {"a.jpg": {"pitch": 4.1, "roll": 1.2, "octets": 4}}, ["a.jpg"])
+        attitude.carry(src, dst, ["a.jpg"])
+        self.assertEqual(attitude.upload_fields([copy])["a.jpg"][attitude.PITCH_FIELD], "4.1")
+
     def test_unreadable_file_is_left_alone(self):
         path = self.photo(attitude.FILE, b"{oups")
         attitude.remember(self.folder, {"a.jpg": {}}, ["a.jpg"])
@@ -117,6 +145,7 @@ class AttitudeTest(unittest.TestCase):
         service.upload_folder(client, self.folder, [photo], "lot", history=history)
         self.assertIn(b'name="override_Xmp.GPano.PosePitchDegrees"\r\n\r\n4.1\r\n', bodies[0])
         self.assertIn(b'name="override_Xmp.GPano.PoseRollDegrees"\r\n\r\n1.2\r\n', bodies[0])
+        self.assertIn(b'camera:attitude', bodies[0])
 
 
 if __name__ == "__main__":

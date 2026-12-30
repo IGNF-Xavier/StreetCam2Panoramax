@@ -12,13 +12,21 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import statistics
 from datetime import datetime, timezone
+from fractions import Fraction
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import gpmf, lens
 
 FILE = "attitude.json"
+TAG = "camera:attitude"  # memes angles que pers:pitch / pers:roll, avec leur provenance
+# Degres. Essai du 30/12/2026 sur 28 images de jour, comparees aux verticales des images : 68 % des ecarts
+# sous 1,8 degre en tangage et 0,9 en roulis.
+SENSOR_UNCERTAINTY = 2.0
+# Champs des photos d'autres cameras, dans l'ordre ou le serveur Panoramax les lit (memes signes).
+XMP_FIELDS = (("Camera:Pitch", "GPano:PosePitchDegrees"), ("Camera:Roll", "GPano:PoseRollDegrees"))
 PITCH_FIELD = "override_Xmp.GPano.PosePitchDegrees"
 ROLL_FIELD = "override_Xmp.GPano.PoseRollDegrees"
 #: cameras dont le repere des capteurs a ete verifie sur les images
@@ -78,8 +86,9 @@ def of_video(video: str, frames: Sequence[tuple]) -> Tuple[Dict[str, dict], int]
         point = plan.point
         if sun_elevation(point.utc, point.lat, point.lon) <= 0:
             continue
-        i = gpmf.nearest(times, plan.t)
-        if abs(times[i] - plan.t) > 0.5:
+        t = plan.t if plan.shot is None else plan.shot  # l'image ecrite, pas l'instant demande
+        i = gpmf.nearest(times, t)
+        if abs(times[i] - t) > 0.5:
             continue
         pitch, roll = angles(samples[i][1], samples[i][2])
         if abs(pitch) <= MAX_ANGLE and abs(roll) <= MAX_ANGLE:
@@ -122,18 +131,89 @@ def remember(folder: str, values: Dict[str, dict], names: List[str]) -> None:
         os.remove(path)
 
 
-def upload_fields(files: List[str]) -> Dict[str, Dict[str, str]]:
-    """Les champs a joindre a l'envoi de chaque photo : {nom: {champ: valeur}}."""
-    out: Dict[str, Dict[str, str]] = {}
-    folders: Dict[str, dict] = {}
+def _xmp_value(head: str, names: tuple) -> Optional[float]:
+    """Premier champ lisible, en attribut ou en element ; nombre ou fraction."""
+    for name in names:
+        m = re.search(r"""\b%s(?:\s*=\s*["']|>)\s*([^"'<]+)""" % name, head)
+        if m:
+            try:
+                return float(Fraction(m.group(1).strip()))
+            except (ValueError, ZeroDivisionError):
+                pass
+    return None
+
+
+def of_photo(path: str) -> Optional[tuple]:
+    """(tangage, roulis) deja ecrits dans le XMP de la photo, ou None s'il en manque un ou s'il est invraisemblable."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(1 << 18).decode("latin-1")
+    except OSError:
+        return None
+    start = head.find("<x:xmpmeta")
+    if start < 0:
+        return None
+    end = head.find("</x:xmpmeta>", start)
+    head = head[start:end if end > 0 else len(head)]
+    found = []
+    for names in XMP_FIELDS:
+        value = _xmp_value(head, names)
+        if value is None or not math.isfinite(value):
+            return None
+        value = round((value + 180.0) % 360.0 - 180.0, 3)  # certaines cameras ecrivent 348,5 pour -11,5
+        if abs(value) > MAX_ANGLE:
+            return None
+        found.append(value)
+    return found[0], found[1]
+
+
+def _noted(files: List[str]) -> Dict[str, dict]:
+    """Valeurs des capteurs qui portent bien sur ces photos (meme taille qu'a l'extraction)."""
+    out, by_folder = {}, {}
     for path in files:
         folder, name = os.path.split(path)
-        if folder not in folders:
-            folders[folder] = _read(folder) or {}
-        entry = folders[folder].get(name)
+        if folder not in by_folder:
+            by_folder[folder] = _read(folder) or {}
+        entry = by_folder[folder].get(name)
         try:
-            if entry and entry["octets"] == os.path.getsize(path):  # la photo notee, pas une homonyme
-                out[name] = {PITCH_FIELD: "%.1f" % float(entry["pitch"]), ROLL_FIELD: "%.1f" % float(entry["roll"])}
-        except (KeyError, TypeError, ValueError, OSError):
+            if entry and entry.get("octets") == os.path.getsize(path):
+                out[name] = {"pitch": float(entry["pitch"]), "roll": float(entry["roll"])}
+        except (OSError, KeyError, TypeError, ValueError, AttributeError):
             continue
     return out
+
+
+def upload_fields(files: List[str]) -> Dict[str, Dict[str, str]]:
+    """{nom: champs a joindre a l'envoi} : le serveur en tire pers:pitch et pers:roll.
+
+    Seulement pour les valeurs des capteurs : celles que la photo porte deja, le serveur les lit lui-meme.
+    """
+    return {name: {PITCH_FIELD: "%.1f" % v["pitch"], ROLL_FIELD: "%.1f" % v["roll"]}
+            for name, v in _noted(files).items()}
+
+
+def tags(files: List[str]) -> Dict[str, list]:
+    """{nom: [tag camera:attitude]}, d'apres les capteurs ou, a defaut, les champs de la photo."""
+    noted, out = _noted(files), {}
+    for path in files:
+        name = os.path.basename(path)
+        if name in noted:
+            angles_, source = (noted[name]["pitch"], noted[name]["roll"]), "gopro"
+        else:
+            angles_, source = of_photo(path), "exif"
+        if angles_ is None:
+            continue
+        value = {"v": 1, "tangage": round(angles_[0], 1), "roulis": round(angles_[1], 1), "source": source}
+        if source == "gopro":
+            value["incertitude"] = SENSOR_UNCERTAINTY
+        out[name] = [{"key": TAG, "value": json.dumps(value, separators=(",", ":"))}]
+    return out
+
+
+def carry(src: str, dst: str, names: List[str]) -> None:
+    """Suit les photos copiees dans un autre dossier (geotaguage) : la taille notee est celle de la copie."""
+    noted = _noted([os.path.join(src, n) for n in names])
+    values = {n: dict(v, octets=os.path.getsize(os.path.join(dst, n))) for n, v in noted.items()
+              if os.path.isfile(os.path.join(dst, n))}
+    if values:
+        remember(dst, values, names)

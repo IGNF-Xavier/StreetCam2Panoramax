@@ -173,10 +173,14 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
     done = {x["file_name"] for x in client.list_files(us_id)}
     todo = [p for p in files if os.path.basename(p) not in done]
     log("%d déjà envoyées, %d à envoyer" % (len(done), len(todo)))
-    lens_tags = lens.tags(todo, lens_file)
+    refused: Dict[str, str] = {}
+    lens_tags = lens.tags(todo, lens_file, refused)
+    if refused:
+        log("Objectif refusé : %s. Ces modèles ne sont pas joints." % lens.describe_refused(refused))
     tilts = attitude.upload_fields(todo)
-    if tilts:
-        log("Inclinaison jointe à %d photo(s)." % len(tilts))
+    tilt_tags = attitude.tags(todo)
+    if tilt_tags:
+        log("Inclinaison jointe à %d photo(s)." % len(tilt_tags))
     sent: List[str] = []
     for i, path in enumerate(todo, 1):
         if should_cancel():
@@ -187,8 +191,14 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         # le modele de l'objectif, sauf si l'utilisateur a deja saisi ce tag
         keys = {tag["key"] for tag in semantics + list(sequence_tags)}
         semantics += [tag for tag in lens_tags.get(os.path.basename(path), []) if tag["key"] not in keys]
+        name = os.path.basename(path)
+        fields = tilts.get(name)
+        if attitude.TAG in keys:
+            fields = None  # saisie par l'utilisateur : pas de seconde valeur
+        else:
+            semantics += tilt_tags.get(name, [])
         client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"),
-                        fields=tilts.get(os.path.basename(path)))
+                        fields=fields)
         sent.append(file_digest(path))
         progress(i, len(todo))
     history.add_sent(client.base_url, us_id, sent)

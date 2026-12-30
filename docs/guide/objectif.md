@@ -136,6 +136,13 @@ Si vous avez étalonné votre appareil (OpenDroneMap, OpenSfM, ou un autre outil
 `width` et `height` sont toujours requis. Les focales et le centre optique (`c_x`, `c_y`, compté depuis le milieu de
 l'image) sont exprimés en fraction du plus grand côté de l'image.
 
+Un modèle n'est joint aux photos que s'il est utilisable par ceux qui le liront, sinon la raison est affichée :
+
+- focales comprises entre 0,05 et 20 (une focale en pixels est refusée) ;
+- un pixel lu comme une direction doit revenir au même endroit, à 0,5 % près, à mi-distance et dans les coins ;
+- pour un étirement : un polynôme de 40 termes au plus par axe, de puissances 0 à 9, qui se relit de la même façon ;
+- 2048 caractères au plus, la limite d'un tag sur le serveur.
+
 ## Ce qui est envoyé
 
 Un tag `camera:distortion` sur chaque photo : la caméra au format ci-dessus, à la taille de la photo. Exemple pour
@@ -174,6 +181,17 @@ du dossier d'images. À l'envoi, ils sont joints à chaque photo : le serveur le
 sont pas modifiés.
 
 Le tangage est positif quand la caméra vise vers le haut, le roulis quand son côté droit descend.
+
+Le même couple est inscrit dans le tag `camera:attitude` de la photo, avec sa provenance (`gopro`) et une incertitude
+en degrés :
+
+```json
+{"v":1,"tangage":4.1,"roulis":-0.8,"source":"gopro","incertitude":2.0}
+```
+
+Une photo d'une autre caméra qui porte déjà son tangage et son roulis dans ses champs XMP (`Camera:Pitch` et
+`Camera:Roll`, ou `GPano:PosePitchDegrees` et `PoseRollDegrees`) reçoit le même tag, avec la provenance `exif` et sans
+incertitude. Une inclinaison de plus de 45° est ignorée.
 
 Aucune valeur n'est notée pour une photo prise de nuit, avec la caméra retournée, ou dont le tangage s'écarte de plus
 de 8° de celui du reste de la vidéo. Pour envoyer des photos sans inclinaison, supprimez `attitude.json`.

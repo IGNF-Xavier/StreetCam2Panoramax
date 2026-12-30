@@ -1333,6 +1333,10 @@ class PanoramaxDialog(QWidget):
         def fitting(entry):
             return not size or lens.fits(entry["camera"], *size)
 
+        rejected = lens.library_rejected()
+        if rejected and rejected != getattr(self, "_rejected", None) and hasattr(self, "notice"):
+            self._rejected = rejected
+            self.warn("Objectif importé non utilisable : %s" % " ; ".join(rejected))
         self.lens_choice.blockSignals(True)
         self._lens_stock = sorted(lens.stock(), key=lambda e: not fitting(e))  # ceux qui conviennent d'abord
         self.lens_choice.clear()
@@ -1448,6 +1452,8 @@ class PanoramaxDialog(QWidget):
                 if warped:
                     lines.append("%s %s : photos étirées sans modèle (%d sur %d) ; importez la vidéo d'origine."
                                  % (TODO, " / ".join(report["warped_reasons"]), warped, total))
+                if report.get("refused_lens"):
+                    lines.append("%s Objectif refusé : %s." % (KO, html.escape(report["refused_lens"])))
                 if entry and not report["chosen"]:
                     lines.append("%s L'objectif choisi ne convient pas à ces photos (autres proportions)." % KO)
                 if known:
@@ -1555,6 +1561,8 @@ class PanoramaxDialog(QWidget):
             return
         missing = len(files) - report["known"] - report["warped"]
         note += "\nObjectif : %s" % (report["lens"] or "aucun modèle joint")
+        if report.get("refused_lens"):
+            note += "\nObjectif refusé, non joint : %s" % report["refused_lens"]
         if report["warped"]:
             note += "\n%s : aucun modèle pour %d photo(s) étirée(s)" % (" / ".join(report["warped_reasons"]),
                                                                        report["warped"])

@@ -44,6 +44,14 @@ WARPED_FIELDS = {"S": "SuperView", "H": "HyperView", "X": "Max SuperView"}
 BUNDLED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lensfun_cameras.json")
 GOPRO = os.path.join(os.path.dirname(BUNDLED), "gopro_cameras.json")
 RATIO_TOLERANCE = 0.02
+# Regles communes avec Panoramax2Vector, qui lit ces modeles : ce qu'il refuserait n'est pas envoye.
+FOCAL_RANGE = (0.05, 20.0)  # fraction du plus grand cote
+ROUNDTRIP = 0.005  # aller-retour pixel -> direction -> pixel, en fraction du plus grand cote
+WARP_POWER = 9
+WARP_TERMS = 40
+MARGIN = 1.1  # une direction se dessine un peu au-dela du coin, pas plus loin
+MAX_TAG = 2048  # limite des valeurs de tag du serveur
+STRETCHED_NAMES = ("champ superview", "champ hyperview")
 #: projections OpenSfM acceptees : parametres obligatoires, puis facultatifs
 PROJECTIONS = {
     "perspective": (("focal",), ("k1", "k2")),
@@ -217,6 +225,157 @@ def camera_id(camera: dict) -> str:
                                      camera["height"], camera["projection_type"]) if v).lower()
 
 
+# --------------------------------------------- un modele redonne-t-il ses pixels ? --
+# Coordonnees comptees depuis le centre de l'image, y vers le bas ; direction : x droite, y bas, z avant.
+
+def _distort(camera: dict, x: float, y: float) -> tuple:
+    """Gain radial et decalage tangentiel d'une camera perspective ou brown."""
+    k1, k2, k3, p1, p2 = (float(camera.get(k, 0.0)) for k in ("k1", "k2", "k3", "p1", "p2"))
+    if camera["projection_type"] != "brown":
+        k3 = p1 = p2 = 0.0
+    r2 = x * x + y * y
+    return (1.0 + r2 * (k1 + r2 * (k2 + r2 * k3)),
+            2.0 * p1 * x * y + p2 * (r2 + 2.0 * x * x),
+            p1 * (r2 + 2.0 * y * y) + 2.0 * p2 * x * y)
+
+
+def _radius(camera: dict, theta: float) -> float:
+    """Rayon d'un fisheye a un angle de l'axe."""
+    k1, k2, k3, k4 = (float(camera.get("k%d" % i, 0.0)) for i in range(1, 5))
+    if camera["projection_type"] == "fisheye":
+        k3 = k4 = 0.0
+    t2 = theta * theta
+    return theta * (1.0 + t2 * (k1 + t2 * (k2 + t2 * (k3 + t2 * k4))))
+
+
+def _angle(camera: dict, radius: float) -> float:
+    high = 0.0
+    while high < 3.0 and _radius(camera, high + 0.02) > _radius(camera, high):
+        high += 0.02
+        if _radius(camera, high) >= radius:
+            break
+    low = 0.0
+    for _ in range(50):
+        middle = (low + high) / 2.0
+        if _radius(camera, middle) < radius:
+            low = middle
+        else:
+            high = middle
+    return low
+
+
+def _optics(camera: dict) -> tuple:
+    focal = camera.get("focal")
+    fx, fy = (focal, focal) if camera["projection_type"] in ("perspective", "fisheye") else (
+        camera["focal_x"], camera["focal_y"])
+    shift = camera["projection_type"] in ("brown", "fisheye_opencv")
+    return fx, fy, camera.get("c_x", 0.0) if shift else 0.0, camera.get("c_y", 0.0) if shift else 0.0
+
+
+def _ray(camera: dict, u: float, v: float) -> tuple:
+    """Direction vue par le pixel (u, v) compte depuis le centre."""
+    fx, fy, cx, cy = _optics(camera)
+    size = max(int(camera["width"]), int(camera["height"]))
+    x, y = (u / size - cx) / fx, (v / size - cy) / fy
+    if camera["projection_type"].startswith("fisheye"):
+        radius = math.hypot(x, y)
+        if radius == 0.0:
+            return 0.0, 0.0, 1.0
+        theta = _angle(camera, radius)
+        across = math.sin(theta) / radius
+        return across * x, across * y, math.cos(theta)
+    flat_x, flat_y = x, y
+    for _ in range(40):
+        gain, shift_x, shift_y = _distort(camera, flat_x, flat_y)
+        if gain <= 0.05:
+            break
+        flat_x, flat_y = (x - shift_x) / gain, (y - shift_y) / gain
+    norm = math.sqrt(flat_x * flat_x + flat_y * flat_y + 1.0)
+    return flat_x / norm, flat_y / norm, 1.0 / norm
+
+
+def _pixel(camera: dict, ray: tuple) -> Optional[tuple]:
+    """Pixel montrant une direction, ou None quand l'image ne peut pas la montrer."""
+    x, y, z = ray
+    width, height = int(camera["width"]), int(camera["height"])
+    across = math.hypot(x, y)
+    theta = math.atan2(across, z)
+    corner = _ray(camera, width / 2.0, -height / 2.0)
+    if theta > min(MARGIN * math.atan2(math.hypot(corner[0], corner[1]), corner[2]), math.pi * 0.95):
+        return None
+    if camera["projection_type"].startswith("fisheye"):
+        radius = _radius(camera, theta)
+        seen_x = radius * x / across if across else 0.0
+        seen_y = radius * y / across if across else 0.0
+    else:
+        if z <= 0.0:
+            return None
+        flat_x, flat_y = x / z, y / z
+        gain, shift_x, shift_y = _distort(camera, flat_x, flat_y)
+        seen_x, seen_y = flat_x * gain + shift_x, flat_y * gain + shift_y
+    fx, fy, cx, cy = _optics(camera)
+    size = max(width, height)
+    return (seen_x * fx + cx) * size, (seen_y * fy + cy) * size
+
+
+def _value(terms: list, x: float, y: float) -> float:
+    return sum(c * x ** i * y ** j for i, j, c in terms)
+
+
+def _stretched(entry: dict, wanted_x: float, wanted_y: float) -> Optional[tuple]:
+    """Ou se trouve, dans l'image etiree, un point de l'image droite (Newton)."""
+    x, y = wanted_x, wanted_y
+    for _ in range(30):
+        error_x = _value(entry["x"], x, y) - wanted_x
+        error_y = _value(entry["y"], x, y) - wanted_y
+        if abs(error_x) < 1e-9 and abs(error_y) < 1e-9:
+            break
+        (a, b), (c, d) = (
+            (sum(k * i * x ** (i - 1) * y ** j for i, j, k in terms if i),
+             sum(k * j * x ** i * y ** (j - 1) for i, j, k in terms if j))
+            for terms in (entry["x"], entry["y"]))
+        determinant = a * d - b * c
+        if abs(determinant) < 1e-6:
+            return None
+        x -= (d * error_x - b * error_y) / determinant
+        y -= (a * error_y - c * error_x) / determinant
+        x, y = max(-0.7, min(0.7, x)), max(-0.7, min(0.7, y))  # le polynome ne veut plus rien dire au-dela
+    else:
+        return None
+    return (x, y) if max(abs(x), abs(y)) <= 0.5 * MARGIN else None
+
+
+def _returns(read, show, width: float, height: float, shares: tuple) -> bool:
+    """Ce qui est lu a un pixel doit reapparaitre au meme endroit."""
+    limit = ROUNDTRIP * max(width, height)
+    try:
+        for share in shares:
+            for sign_x, sign_y in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                u, v = sign_x * share * width / 2.0, sign_y * share * height / 2.0
+                back = show(read(u, v))
+                if back is None or not math.hypot(back[0] - u, back[1] - v) <= limit:  # NaN compris
+                    return False
+    except (OverflowError, ValueError, ZeroDivisionError):
+        return False
+    return True
+
+
+def _warp_returns(entry: dict) -> bool:
+    camera, width, height = entry["camera"], int(entry["width"]), int(entry["height"])
+    cw, ch = int(camera["width"]), int(camera["height"])
+
+    def read(u, v):
+        x, y = u / width, v / height
+        return _ray(camera, _value(entry["x"], x, y) * cw, _value(entry["y"], x, y) * ch)
+
+    def show(ray):
+        offset = _pixel(camera, ray)
+        found = offset and _stretched(entry, offset[0] / cw, offset[1] / ch)
+        return found and (found[0] * width, found[1] * height)
+
+    return _returns(read, show, width, height, (0.5, 0.95))
+
+
 # ------------------------------------------------------------- fichiers JSON --
 
 def check(camera: dict) -> dict:
@@ -235,7 +394,14 @@ def check(camera: dict) -> dict:
             raise ValueError("« %s » manquant ou non numérique" % key)
         if key in ("width", "height") + required and value <= 0:
             raise ValueError("« %s » doit être positif" % key)
-    return dict(camera, projection_type=projection)
+    checked = dict(camera, projection_type=projection)
+    if not all(FOCAL_RANGE[0] <= camera[key] <= FOCAL_RANGE[1] for key in required):
+        raise ValueError("la focale doit être une fraction du plus grand côté (de %g à %g), pas des pixels" % FOCAL_RANGE)
+    if int(camera["width"]) < 1 or int(camera["height"]) < 1 or not _returns(
+            lambda u, v: _ray(checked, u, v), lambda ray: _pixel(checked, ray),
+            int(camera["width"]), int(camera["height"]), (0.5, 1.0)):
+        raise ValueError("la distorsion ne se relit pas jusqu'aux coins")
+    return checked
 
 
 def _number(value) -> bool:
@@ -250,11 +416,15 @@ def _check_warp(entry: dict) -> dict:
             raise ValueError("« %s » doit être un nombre positif" % key)
     for key in ("x", "y"):
         terms = entry.get(key)
-        if not (isinstance(terms, list) and terms and all(
+        if not (isinstance(terms, list) and 0 < len(terms) <= WARP_TERMS and all(
                 isinstance(t, list) and len(t) == 3 and all(_number(v) for v in t)
-                and all(isinstance(v, int) and v >= 0 for v in t[:2]) for t in terms)):
-            raise ValueError("« %s » doit être une liste de termes [puissance de x, puissance de y, coefficient]" % key)
-    return dict(entry, type="polynomial", camera=check(entry["camera"]))
+                and all(type(v) is int and 0 <= v <= WARP_POWER for v in t[:2]) for t in terms)):
+            raise ValueError("« %s » doit être une liste de %d termes au plus [puissance de x, puissance de y, "
+                             "coefficient], puissances de 0 à %d" % (key, WARP_TERMS, WARP_POWER))
+    checked = dict(entry, type="polynomial", camera=check(entry["camera"]))
+    if int(entry["width"]) < 1 or int(entry["height"]) < 1 or not _warp_returns(checked):
+        raise ValueError("l'étirement ne se relit pas jusqu'aux coins")
+    return checked
 
 
 def load_cameras(path: str) -> Dict[str, dict]:
@@ -266,7 +436,12 @@ def load_cameras(path: str) -> Dict[str, dict]:
             raise ValueError("le fichier ne contient pas de caméra")
         if "projection_type" in data or "camera" in data:  # une seule camera, sans son identifiant
             data = {os.path.splitext(os.path.basename(path))[0]: data}
-        cameras = {key: check(camera) for key, camera in data.items()}
+        cameras = {}
+        for key, camera in data.items():
+            try:
+                cameras[key] = check(camera)
+            except ValueError as e:
+                raise ValueError("caméra « %s » : %s" % (key, e))
         kept = {key: camera for key, camera in cameras.items() if not _warped_camera(camera)}
         if not kept:
             raise ValueError("modèle SuperView / HyperView écrit par une version antérieure, il est faux")
@@ -391,6 +566,18 @@ def library() -> List[tuple]:
     return found
 
 
+def library_rejected() -> List[str]:
+    """Les objectifs importes qui ne sont plus proposes, avec la raison."""
+    folder, out = library_dir(), []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name.endswith(".json"):
+            try:
+                load_cameras(os.path.join(folder, name))
+            except ValueError as e:
+                out.append(str(e))
+    return out
+
+
 def stock() -> List[dict]:
     """Les objectifs proposes au choix : les importes puis ceux tires de Lensfun."""
     bundled = [(GOPRO, VIDEO), (BUNDLED, LENSFUN)]
@@ -502,9 +689,39 @@ def warped_pictures(files: List[str]) -> Dict[str, str]:
     return found
 
 
-def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple]:
-    """La camera (ou l'etirement) de chaque photo qui en a une, et d'ou elle vient : {nom: (camera, origine)}."""
+def _value_of(camera: dict) -> str:
+    return json.dumps(camera, ensure_ascii=False, separators=(",", ":"))
+
+
+def refusal(camera: dict) -> str:
+    """Pourquoi ce modele ne part pas avec les photos ("" s'il part)."""
+    try:
+        check(camera)
+    except ValueError as e:
+        return str(e)
+    if "camera" not in camera and str(camera.get("name", "")).lower().endswith(STRETCHED_NAMES):
+        return "modèle d'une image étirée, faux sans son étirement"
+    length = len(_value_of(camera))
+    return "modèle trop long (%d caractères, %d au plus)" % (length, MAX_TAG) if length > MAX_TAG else ""
+
+
+def describe_refused(refused: Dict[str, str]) -> str:
+    """« la distorsion ne se relit pas... (3 photos) »."""
+    reasons = list(refused.values())
+    return " ; ".join("%s (%d photo%s)" % (r, reasons.count(r), "s" if reasons.count(r) > 1 else "")
+                      for r in sorted(set(reasons)))
+
+
+def detect(files: List[str], lens_file: Optional[str] = None,
+           refused: Optional[Dict[str, str]] = None) -> Dict[str, tuple]:
+    """La camera (ou l'etirement) de chaque photo qui en a une, et d'ou elle vient : {nom: (camera, origine)}.
+
+    Un modele qui ne respecte pas les regles n'est pas retenu ; la raison est notee dans `refused` : {nom: raison}.
+    """
     from PIL import Image
+
+    refused = {} if refused is None else refused
+    verdicts: Dict[str, str] = {}
 
     chosen = load_cameras(lens_file) if lens_file else {}
     imported = dict(library())
@@ -532,8 +749,8 @@ def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple
             if own:
                 try:
                     camera, origin = pick({"": check(own)}, model, width, height, chosen=True), VIDEO
-                except ValueError:
-                    camera = None
+                except ValueError as e:
+                    camera, refused[name] = None, "modèle noté dans le dossier : %s" % e
         if not camera:
             camera, origin = from_photo(path, model, (width, height)), PHOTO
         if not camera:
@@ -546,7 +763,13 @@ def detect(files: List[str], lens_file: Optional[str] = None) -> Dict[str, tuple
                     camera, origin = pick(bundled, model, width, height), LENSFUN
         if camera:  # parametres relatifs : on donne la taille reelle de la photo
             camera = dict({k: v for k, v in camera.items() if k != "images"}, width=width, height=height)
-            found[name] = (camera, origin)
+            key = _value_of(camera)
+            if key not in verdicts:
+                verdicts[key] = refusal(camera)
+            if verdicts[key]:
+                refused[name] = verdicts[key]
+            else:
+                found[name] = (camera, origin)
     return found
 
 
@@ -555,14 +778,11 @@ def of_pictures(files: List[str], lens_file: Optional[str] = None) -> Dict[str, 
     return {name: camera for name, (camera, _origin) in detect(files, lens_file).items()}
 
 
-def tags(files: List[str], lens_file: Optional[str] = None) -> Dict[str, list]:
-    """Le tag a envoyer avec chaque photo : {nom: [{"key", "value"}]}."""
-    out = {}
-    for name, camera in of_pictures(files, lens_file).items():
-        value = json.dumps(camera, ensure_ascii=False, separators=(",", ":"))
-        if len(value) <= 2048:  # limite des valeurs de tag du serveur
-            out[name] = [{"key": WARP_TAG if "camera" in camera else TAG, "value": value}]
-    return out
+def tags(files: List[str], lens_file: Optional[str] = None,
+         refused: Optional[Dict[str, str]] = None) -> Dict[str, list]:
+    """Le tag a envoyer avec chaque photo : {nom: [{"key", "value"}]} ; les refus sont notes dans `refused`."""
+    return {name: [{"key": WARP_TAG if "camera" in camera else TAG, "value": _value_of(camera)}]
+            for name, (camera, _origin) in detect(files, lens_file, refused).items()}
 
 
 def summary(files: List[str], lens_file: Optional[str] = None) -> str:

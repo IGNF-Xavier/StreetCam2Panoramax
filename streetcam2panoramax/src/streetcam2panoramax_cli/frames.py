@@ -46,6 +46,7 @@ def extract_frames(
         stream.thread_type = "AUTO"
         tb = float(stream.time_base)
         base = (stream.start_time or 0) * tb
+        fps = float(stream.average_rate) if stream.average_rate else 0.0
         pos = None  # temps du dernier frame decode
         frames = None
         for n, plan in enumerate(plans):
@@ -66,6 +67,7 @@ def extract_frames(
                     break
             if image is None:
                 continue
+            plan.shot, plan.index = pos, int(round(pos * fps)) if fps else None
             heading = plan.heading
             if heading is not None:
                 heading = (heading + heading_offset) % 360.0

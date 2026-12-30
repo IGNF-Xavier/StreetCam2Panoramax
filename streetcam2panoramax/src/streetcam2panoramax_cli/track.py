@@ -34,6 +34,8 @@ class FramePlan:
     t: float
     point: GpsPoint
     heading: Optional[float]
+    shot: Optional[float] = None  # instant et rang de l'image reellement ecrite dans la video
+    index: Optional[int] = None
 
 
 def haversine_m(a: GpsPoint, b: GpsPoint) -> float:
