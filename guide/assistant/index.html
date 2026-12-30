@@ -859,7 +859,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#décrire-les-objets" class="md-nav__link">
+  <a href="#decrire-les-objets" class="md-nav__link">
     <span class="md-ellipsis">
       
         Décrire les objets
@@ -1480,7 +1480,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#décrire-les-objets" class="md-nav__link">
+  <a href="#decrire-les-objets" class="md-nav__link">
     <span class="md-ellipsis">
       
         Décrire les objets
@@ -1668,12 +1668,14 @@ reste à photographier.</p>
 </tr>
 </tbody>
 </table>
+<p>Si la vidéo n'a pas de position GPS exploitable, une demande apparaît dans l'onglet, sous les options : <strong>Choisir une
+trace et relancer</strong> prend un GPX ou un FIT du même trajet. QGIS reste utilisable pendant ce temps.</p>
 <h2 id="photos">Photos<a class="headerlink" href="#photos" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Photos" src="../../images/images.png" /></p>
 <ul>
 <li><strong>Voir sur la carte</strong> : charge <code>track.geojson</code> et <code>images.geojson</code> du dossier.</li>
 <li><strong>Écarter les images floues</strong> : déplace les images floues dans <code>_flous</code> ; <code>sharpness.csv</code> donne le score de chacune.
-  Rien n'est supprimé.</li>
+  Rien n'est supprimé. Un fichier qui ne peut pas être lu est signalé et reste en place (<code>illisible</code> dans le CSV).</li>
 <li><strong>Décrire les objets des photos...</strong> : voir <a href="#decrire-les-objets">Décrire les objets</a>.</li>
 <li><strong>Retirer des photos de l'envoi</strong> : voir <a href="#retirer-des-photos">ci-dessous</a>.</li>
 <li><strong>Photos sans position</strong> : voir le <a href="../../tutoriels/images-et-gpx/">tutoriel photos + GPX</a>.</li>
@@ -1688,7 +1690,7 @@ reste à photographier.</p>
 <strong>Remettre les photos retirées</strong> les ramène.</p>
 <h2 id="caler-une-trace-gpx">Caler une trace GPX<a class="headerlink" href="#caler-une-trace-gpx" title="Permanent link">&para;</a></h2>
 <p>Quand les positions viennent d'une trace (GPX du téléphone, FIT), un écart d'horloge les décale le long du trajet.
-Affichez une photo dont vous reconnaissez le lieu, cliquez sur <strong>Recaler la trace</strong>, puis sur la carte à l'endroit où
+Affichez une photo dont vous reconnaissez le lieu, cliquez sur <strong>Recaler la trace sur cette photo</strong>, puis sur la carte à l'endroit où
 elle a été prise. Le décalage est calculé et reporté dans l'onglet ; pour une vidéo, l'extraction peut être refaite
 aussitôt.</p>
 <h2 id="sortie">Suivre la sortie<a class="headerlink" href="#sortie" title="Permanent link">&para;</a></h2>
@@ -1736,7 +1738,9 @@ par exemple sur un second écran. Elle sert à voir, trier, publier, décrire et
 <h2 id="envoi">Envoi<a class="headerlink" href="#envoi" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Envoi" src="../../images/envoi.png" /></p>
 <p>Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. La visibilité est réglée sur
-<strong>Moi seul</strong> par défaut. Une confirmation est demandée avant l'envoi.</p>
+<strong>Moi seul</strong> par défaut. Une confirmation est demandée avant l'envoi, en haut du panneau : rien ne part tant que vous
+n'avez pas cliqué sur <strong>Envoyer</strong>, et QGIS reste utilisable. La publication et la suppression se confirment de même.
+Changer d'onglet ou de réglage retire la question.</p>
 <p><strong>Écarter les doublons</strong> (coché) : les photos que le serveur refuserait ne sont pas envoyées, et le résumé indique
 combien. Il s'agit des photos déjà envoyées depuis cet ordinateur, et de celles prises trop près de la précédente dans
 la même direction (à l'arrêt), selon la règle publiée par l'instance (1 m et 60° sur l'instance IGN). Elles restent dans
@@ -1818,7 +1822,7 @@ est demandé à <a href="https://open-meteo.com">Open-Meteo</a> et résumé avan
 <h3 id="objectif">Le modèle de l'objectif<a class="headerlink" href="#objectif" title="Permanent link">&para;</a></h3>
 <p>Les photos dont l'objectif est connu partent avec leur modèle de distorsion, et la confirmation indique lequel.
 Voir <a href="../objectif/">Le modèle de l'objectif</a>.</p>
-<h2 id="décrire-les-objets">Décrire les objets<a class="headerlink" href="#décrire-les-objets" title="Permanent link">&para;</a></h2>
+<h2 id="decrire-les-objets">Décrire les objets<a class="headerlink" href="#decrire-les-objets" title="Permanent link">&para;</a></h2>
 <p><strong>Photos → Décrire les objets des photos...</strong> (avant l'envoi)</p>
 <p>La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte reste utilisable.</p>
 <p><img alt="Fenêtre des objets" src="../../images/objets.png" /></p>
