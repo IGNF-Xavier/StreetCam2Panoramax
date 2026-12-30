@@ -9,8 +9,8 @@ import os
 from qgis.core import QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QPoint, QRect, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QImage, QImageReader, QKeySequence, QPainter, QPen
-from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                                 QListWidget, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget)
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+                                 QListWidget, QPushButton, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 try:  # Qt6 : QShortcut est dans QtGui
     from qgis.PyQt.QtGui import QShortcut
@@ -139,15 +139,28 @@ class ObjectForm(QGroupBox):
         box = QWidget()
         self.fields_form = QFormLayout(box)
         self.fields_form.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(box)
+        # zone de hauteur fixe : les boutons places dessous ne bougent pas d'un type d'objet a l'autre
+        zone = QScrollArea()
+        zone.setWidgetResizable(True)
+        zone.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        stack = QVBoxLayout(inner)
+        stack.setContentsMargins(0, 0, 0, 0)
+        stack.addWidget(box)
+        self.preview = QLabel("")
+        self.preview.setWordWrap(True)
+        self.preview.setStyleSheet("color: gray")
+        stack.addWidget(self.preview)
+        stack.addStretch(1)
+        zone.setWidget(inner)
+        zone.setFixedHeight(self.fontMetrics().height() * 10)
+        lay.addWidget(zone)
         lay.addWidget(QLabel("Autres tags :"))
         self.tag = QLineEdit()
         self.tag.setPlaceholderText("clé=valeur ; clé=valeur (facultatif)")
         lay.addWidget(self.tag)
-        self.preview = QLabel("")
-        self.preview.setWordWrap(True)
-        self.preview.setStyleSheet("color: gray")
-        lay.addWidget(self.preview)
+        self.keep_tag = QCheckBox("Garder pour l'objet suivant")
+        lay.addWidget(self.keep_tag)
         self.lists_button = _button("Modifier les listes...", self.edit_lists)
         lay.addWidget(self.lists_button)
         self.category.currentTextChanged.connect(self._fill_objects)
@@ -209,6 +222,11 @@ class ObjectForm(QGroupBox):
                 values[key] = box.itemData(i) if i >= 0 else box.currentText()
             found = catalog.object_tags(category, name, values)
         return found + [t for t in tags.parse_tags(self.tag.text()) if t not in found]
+
+    def added(self):
+        """Apres un ajout : la saisie libre ne passe pas d'elle-meme a l'objet suivant."""
+        if not self.keep_tag.isChecked():
+            self.tag.clear()
 
     def _preview(self, *_):
         try:

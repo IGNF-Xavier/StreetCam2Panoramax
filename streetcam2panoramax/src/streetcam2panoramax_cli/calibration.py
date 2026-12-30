@@ -46,7 +46,7 @@ def _load(folder: str) -> dict:
                 doc = json.load(f)
             if not all(isinstance(entry, dict) for entry in doc.get("photos", {}).values()):
                 raise ValueError
-            if not all(isinstance(doc.get(key, []), list) for key in ("mesures", "reperes")):
+            if not all(isinstance(doc.get(key, []), list) for key in ("mesures", "reperes", "passes")):
                 raise ValueError
         except (OSError, ValueError, TypeError, AttributeError):
             raise ValueError("Fichier de calibration illisible : %s" % path)
@@ -56,7 +56,7 @@ def _load(folder: str) -> dict:
 
 def _save(folder: str, doc: dict) -> None:
     path = os.path.join(folder, FILE)
-    if not any(doc.get(key) for key in ("photos", "mesures", "reperes", "montage")):
+    if not any(doc.get(key) for key in ("photos", "mesures", "reperes", "montage", "passes")):
         if os.path.exists(path):
             os.remove(path)
         return
@@ -205,6 +205,18 @@ def set_mount(folder: str, text: str) -> None:
     doc["montage"] = text.strip()
     if not doc["montage"]:
         del doc["montage"]
+    _save(folder, doc)
+
+
+def set_skipped(folder: str, photo: str, skipped: bool) -> None:
+    """Jalon accepte sans repere (rien de reconnaissable a pointer), note par la photo du jalon."""
+    doc = _load(folder)
+    found = [p for p in doc.get("passes", []) if p != photo]
+    if skipped:
+        found.append(photo)
+    doc["passes"] = found
+    if not found:
+        del doc["passes"]
     _save(folder, doc)
 
 
@@ -385,6 +397,27 @@ def apply_shifts(files: List[str]) -> Dict[str, str]:
     return states
 
 
+def _fill_stops(stops: List[dict], track: List[dict], found: List[dict], passed: List[str]) -> None:
+    """Chaque repere (et jalon accepte) revient a un seul jalon, le plus proche. Etat : cale, passe ou a_faire."""
+    shots = {p["photo"]: p for p in track}
+    closest = lambda photo: min(range(len(stops)), key=lambda i: abs(stops[i]["m"] - shots[photo]["m"]))
+    near = [[] for _ in stops]
+    for r in found:
+        if stops and r["photo"] in shots:
+            near[closest(r["photo"])].append(r)
+    skipped = {closest(p): p for p in passed if stops and p in shots}
+    for i, stop in enumerate(stops):
+        marks = near[i]
+        stop["reperes"] = [r["id"] for r in marks]
+        stop["photos_reperes"] = [r["photo"] for r in marks]
+        stop["decalage"] = round(sum(math.hypot(r["e"], r["n"]) for r in marks) / len(marks), 2) if marks else None
+        stop["accepte"] = skipped.get(i)
+        if marks or shots[stop["photo"]]["etat"] == ENCADRE:
+            stop["etat"] = "cale"
+        else:
+            stop["etat"] = "passe" if i in skipped else "a_faire"
+
+
 def status(files: List[str]) -> dict:
     """Ce que la sortie sait : hauteur, mesures, reperes, trace avec l'etat de chaque photo, jalons."""
     folder = os.path.dirname(files[0]) if files else ""
@@ -410,9 +443,8 @@ def status(files: List[str]) -> dict:
         if stops and target - stops[-1]["m"] < MILESTONE_M / 3:
             break
         nearest = min(track, key=lambda p: abs(p["m"] - target))
-        near = [r for r in found if r["photo"] in at and abs(at[r["photo"]] - nearest["m"]) <= MILESTONE_M / 2]
-        stops.append({"m": nearest["m"], "photo": nearest["photo"], "reperes": [r["id"] for r in near],
-                      "decalage": round(sum(math.hypot(r["e"], r["n"]) for r in near) / len(near), 2) if near else None})
+        stops.append({"m": nearest["m"], "photo": nearest["photo"]})
+    _fill_stops(stops, track, found, _load(folder).get("passes", []) if files else [])
     return {"photos": len(files), "hauteur": height(files), "au_metre": taped(files), "mesures": measures(folder) if files else [],
             "reperes": found, "trace": track, "metres": {k: round(v) for k, v in meters.items()}, "jalons": stops,
             "montage": _load(folder).get("montage", "") if files else "",

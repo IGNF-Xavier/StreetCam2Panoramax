@@ -17,7 +17,7 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
 from qgis.gui import QgsCollapsibleGroupBox, QgsFileWidget, QgsMapToolEmitPoint, QgsMessageBar
 from qgis.PyQt.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QImageReader
-from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
+from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox,
                                  QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                                  QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTableWidget,
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
@@ -25,7 +25,7 @@ from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstra
 from . import external, layers, qt_sharpness
 from .outing import Outing
 from .ask import AskBar
-from .calibrate import CalibratePanel
+from .calibrate import CalibratePanel, CoverageBar
 from .core import __version__, calibration, lens, outing, precheck, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
@@ -151,6 +151,14 @@ def _grid(buttons, columns=2):
     return grid
 
 
+def _primary(text):
+    """Le bouton principal d'un bloc : un seul par bloc."""
+    b = QPushButton(text)
+    b.setStyleSheet("QPushButton { background: #1565c0; color: white; font-weight: bold; padding: 6px; "
+                    "border-radius: 4px; } QPushButton:disabled { background: #9bb4d1; }")
+    return b
+
+
 def _hint(text):
     lab = QLabel(text)
     lab.setWordWrap(True)
@@ -199,6 +207,7 @@ class PanoramaxDialog(QWidget):
         self._polling = False
         self.viewer = None
         self.calibrator = None
+        self._card_state = None
         lists_problem = load_lists()
         self._poll_errors = 0
         self._poll_timer = QTimer(self)
@@ -345,6 +354,8 @@ class PanoramaxDialog(QWidget):
 
     def _tab_changed(self, i):
         self.refresh_outing()
+        if i == TAB_IMAGES:
+            self.refresh_send_summary()  # dont les cartes de l'onglet
         if i == TAB_SEND:
             self.refresh_send_summary()
             self.auto_sharpness()
@@ -938,29 +949,53 @@ class PanoramaxDialog(QWidget):
         self.folder.fileChanged.connect(self._folder_changed)
         form.addRow("Dossier d'images :", self.folder)
         lay.addLayout(form)
-        row = QVBoxLayout()
-        self.btn_calibrate = QPushButton("Caler les photos : hauteur et recalage\u2026")
-        self.btn_calibrate.setToolTip("Facultatif : mesurer la hauteur de la caméra sur une photo et recaler les "
-                                      "positions sur une vue de dessus.")
-        self.btn_calibrate.clicked.connect(lambda _: self.open_calibration())
-        row.addWidget(self.btn_calibrate)
-        b = QPushButton("Voir sur la carte")
-        b.setToolTip("Charge track.geojson et images.geojson du dossier (flèches orientées selon le cap).")
-        b.clicked.connect(self.do_load_folder)
-        row.addWidget(b)
+        # 1. verifier
+        check, cl = self._card("Vérifier")
+        see = QPushButton("Voir les photos")
+        see.setToolTip("Ouvre la fenêtre des photos : cliquez sur un point de la carte pour voir la photo.")
+        see.clicked.connect(lambda _=False: self.open_viewer())
+        on_map = QPushButton("Voir sur la carte")
+        on_map.setToolTip("Charge track.geojson et images.geojson du dossier (flèches orientées selon le cap).")
+        on_map.clicked.connect(self.do_load_folder)
         self.btn_blur = QPushButton("Écarter les images floues")
         self.btn_blur.setToolTip("Les images floues sont déplacées dans le sous-dossier _flous ; rien n'est supprimé.")
         self.btn_blur.clicked.connect(self.do_blur)
         if not qt_sharpness.available():
             self.btn_blur.setEnabled(False)
             self.btn_blur.setToolTip("Nécessite numpy (absent de cette installation de QGIS).")
-        row.addWidget(self.btn_blur)
-        lay.addLayout(row)
-        btag = QPushButton("Décrire les objets des photos...")
+        cl.addLayout(_grid((see, on_map)))
+        cl.addWidget(self.btn_blur)
+        lay.addWidget(check)
+        # 2. caler
+        card, cl = self._card("Caler les photos (facultatif, conseillé)")
+        state = QFormLayout()
+        self.card_height, self.card_shift = QLabel(""), QLabel("")
+        state.addRow("Hauteur de la caméra :", self.card_height)
+        state.addRow("Recalage des positions :", self.card_shift)
+        cl.addLayout(state)
+        self.card_bar = CoverageBar()
+        cl.addWidget(self.card_bar)
+        self.btn_calibrate = _primary("Caler les photos")
+        self.btn_calibrate.setToolTip("Mesurer la hauteur de la caméra sur une photo et recaler les positions sur "
+                                      "une vue de dessus.")
+        self.btn_calibrate.clicked.connect(lambda _: self.open_calibration())
+        cl.addWidget(self.btn_calibrate)
+        lay.addWidget(card)
+        # 3. decrire
+        describe, cl = self._card("Décrire les objets (facultatif)")
+        row = QHBoxLayout()
+        self.card_objects = QLabel("")
+        self.card_objects.setWordWrap(True)
+        row.addWidget(self.card_objects, 1)
+        btag = QPushButton("Décrire")
         btag.setToolTip("Parcourir les photos, les taguer ou encadrer un objet. Les tags partent à l'envoi.")
         btag.clicked.connect(self.do_tag_photos)
-        lay.addWidget(btag)
-        lay.addLayout(self._view_row())
+        row.addWidget(btag)
+        cl.addLayout(row)
+        lay.addWidget(describe)
+        self.btn_next_send = _primary("Préparer l'envoi \u2192")
+        self.btn_next_send.clicked.connect(lambda _: self.goto(TAB_SEND))
+        lay.addWidget(self.btn_next_send)
         removal = QgsCollapsibleGroupBox("Retirer des photos de l'envoi")
         removal.setCollapsed(True)
         rl = QVBoxLayout(removal)
@@ -1005,20 +1040,21 @@ class PanoramaxDialog(QWidget):
         self.btn_tag.clicked.connect(self.do_geotag)
         of.addRow("", self.btn_tag)
         lay.addWidget(other)
+        background = QgsCollapsibleGroupBox("Fond de plan")
+        background.setCollapsed(True)
+        QVBoxLayout(background).addLayout(self._basemap_row())
+        lay.addWidget(background)
         lay.addStretch(1)
-        lay.addLayout(_next_button("3. Envoi \u2192", lambda: self.goto(TAB_SEND)))
         return w
 
-    def _view_row(self):
-        """Voir les photos, et quel fond de plan ajouter quand le projet n'en a aucun."""
+    def _card(self, title):
+        box = QGroupBox(title)
+        return box, QVBoxLayout(box)
+
+    def _basemap_row(self):
+        """Quel fond de plan ajouter quand le projet n'en a aucun."""
         row = QHBoxLayout()
-        b = QPushButton("Voir les photos")
-        b.setToolTip("Ouvre la fenêtre des photos : cliquez sur un point de la carte pour voir la photo.")
-        b.clicked.connect(lambda _=False: self.open_viewer())
-        row.addWidget(b)
-        row.addStretch(1)
-        below = QHBoxLayout()
-        below.addWidget(QLabel("Fond de plan si aucun :"))
+        row.addWidget(QLabel("Fond de plan si aucun :"))
         combo = QComboBox()
         for label, key in (("Plan IGN", "plan"), ("Photos aériennes IGN", "ortho"),
                            ("CyclOSM (vélo)", "cyclosm"), ("OpenCycleMap (clé)", "opencyclemap"), ("Aucun", "")):
@@ -1026,11 +1062,89 @@ class PanoramaxDialog(QWidget):
         combo.setCurrentIndex(max(0, combo.findData(QgsSettings().value(layers.BASEMAP_SETTING, "plan"))))
         combo.currentIndexChanged.connect(
             lambda _, c=combo: QgsSettings().setValue(layers.BASEMAP_SETTING, c.currentData()))
-        below.addWidget(combo, 1)
-        box = QVBoxLayout()
-        box.addLayout(row)
-        box.addLayout(below)
-        return box
+        row.addWidget(combo, 1)
+        return row
+
+    # -- cartes de l'onglet « Photos » -------------------------------------------
+    def refresh_cards(self):
+        """Ou en sont le calage et la description, et combien de photos partiront."""
+        if not hasattr(self, "card_bar"):
+            return
+        d = self.folder.filePath().strip()
+        files = service.jpeg_files(d) if d and os.path.isdir(d) else []
+        try:
+            n_tagged, n_boxes = tags.summary(d, [os.path.basename(f) for f in files]) if files else (0, 0)
+            self.card_objects.setText("%d cadre(s), %d photo(s)" % (n_boxes, n_tagged) if n_tagged
+                                      else "Aucun objet décrit")
+        except ValueError:
+            self.card_objects.setText("Fichier de tags illisible")
+        found = self.send_count(d)
+        count = found[0] if found else len(files)
+        self.btn_next_send.setText("Préparer l'envoi de %d photos \u2192" % count if count
+                                   else "Préparer l'envoi \u2192")
+        self.btn_calibrate.setEnabled(bool(files))
+        if not files:
+            self._show_calibration({})
+            return
+        try:
+            stamp = os.path.getmtime(os.path.join(d, calibration.FILE))
+        except OSError:
+            stamp = 0
+        state = (d, len(files), os.path.getmtime(d), stamp, self._lens_file())
+        if self._card_state and self._card_state[0] == state:
+            self._show_calibration(self._card_state[1])
+            return
+
+        def done(res, ctx):
+            status = json.loads(res["RESULT"])
+            if os.path.normpath(status["dossier"]) != os.path.normpath(d):
+                return
+            self._card_state = (state, status)
+            if os.path.normpath(self.folder.filePath().strip()) == os.path.normpath(d):
+                self._show_calibration(status)
+
+        self._background("calage_card", "calibration_status", {"FOLDER": d, "LENS": self._lens_file()}, "Calage", done)
+
+    def _show_calibration(self, status):
+        height = status.get("hauteur", [None])[0] if status else None
+        meters = status.get("metres") if status else None
+        total = sum(meters.values()) if meters else 0
+        done = total - meters[calibration.NON_RECALE] if meters else 0
+        green, amber = "#1c6b3c", "#9a4d00"
+
+        def paint(label, text, colour):
+            label.setText("<span style='color:%s'><b>%s</b></span>" % (colour, text))
+
+        paint(self.card_height, "%.2f m" % height if height else "à mesurer", green if height else amber)
+        paint(self.card_shift, "%d m sur %d m" % (done, total) if total else "\u2013",
+              green if total and done >= total else amber)
+        self.card_bar.set_track(status.get("trace", []) if status else [])
+        todo = any(s["etat"] == "a_faire" for s in status.get("jalons", [])) if status else True
+        if done and height and not todo:
+            text = "Revoir le calage"
+        elif done:
+            text = "Continuer le recalage"
+        elif height:
+            text = "Recaler les positions"
+        else:
+            text = "Caler les photos"
+        self.btn_calibrate.setText(text)
+
+    def send_count(self, folder):
+        """(photos qui partiront, motifs d'exclusion) d'apres la derniere verification de ce dossier."""
+        if not self._checked or not folder or self.folder.filePath().strip() != folder:
+            return None
+        state, report = self._checked
+        if dict(state[-1]).get("FOLDER") != folder or state[1] != len(service.jpeg_files(folder)):
+            return None
+        refused = report["refused"]
+        return state[1] - len(refused), precheck.describe(refused) if refused else ""
+
+    def follow_photo(self, name, folder):
+        """La fenetre des photos montre une photo : le volet Calage la suit."""
+        panel = self.calibrator
+        if panel is not None and folder and panel.folder and os.path.normpath(folder) == os.path.normpath(panel.folder):
+            panel.follow(name)
 
     def open_window(self, folder="", upload="", layer=None):
         """La fenetre « Photos » (une seule) : voir, trier, publier, decrire et relire."""
@@ -1560,6 +1674,9 @@ class PanoramaxDialog(QWidget):
         if not self.store.load(url):
             lines.append("%s Non connecté : onglet Configuration." % KO)
         self.send_summary.setText("<br>".join(lines))
+        self.refresh_cards()
+        if self.calibrator is not None:
+            self.calibrator.show_send_count()
 
     def _show_height(self, height):
         self.camera_height.blockSignals(True)

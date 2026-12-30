@@ -131,6 +131,16 @@ class MeasureTest(unittest.TestCase):
         state = calibration.status(self.files)
         self.assertEqual(state["trace"][3]["etat"], calibration.PROLONGE)
         self.assertEqual(state["jalons"][1]["reperes"], ["r1"])
+        self.assertEqual(state["jalons"][1]["etat"], "cale")
+        self.assertEqual(sum(len(s["reperes"]) for s in state["jalons"]), len(state["reperes"]))
+        todo = [s for s in state["jalons"] if s["etat"] == "a_faire"]
+        if todo:
+            folder = os.path.dirname(self.files[0])
+            calibration.set_skipped(folder, todo[0]["photo"], True)
+            after = [s for s in calibration.status(self.files)["jalons"] if s["photo"] == todo[0]["photo"]][0]
+            self.assertEqual((after["etat"], after["accepte"]), ("passe", todo[0]["photo"]))
+            calibration.set_skipped(folder, todo[0]["photo"], False)
+            self.assertNotIn("a_faire_absent", [s["etat"] for s in calibration.status(self.files)["jalons"]])
         calibration.set_height(self.files, 3.0)  # la meme visee porte alors deux fois plus loin
         self.assertAlmostEqual(calibration.landmarks(self.folder)[0]["n"], -5.8, delta=0.05)
         calibration.remove_landmark(self.files, "r1")

@@ -370,8 +370,10 @@ class Workshop(PhotoActions, QDialog):
         self.btn_photo = _button("Ajouter à toute la photo", self.add_to_photo)
         self.btn_points = _button("Ajouter aux points sélectionnés sur la carte", self.add_to_selection)
         self.btn_clear = _button("Retirer tout de cette photo", self.clear_photo)
-        for b in (self.btn_photo, self.btn_points, self.btn_clear):
+        for b in (self.btn_photo, self.btn_points):
             col.addWidget(b)
+        col.addSpacing(self.fontMetrics().height() * 2)  # le retrait, a l'ecart des ajouts
+        col.addWidget(self.btn_clear)
         self.btn_reload = _button("Relire le serveur", self.reload)
         col.addWidget(self.btn_reload)
         col.addStretch(1)
@@ -975,6 +977,7 @@ class Workshop(PhotoActions, QDialog):
             tags.add_annotation(self.folder, self.names[self.index], shape, wanted)
             self.refresh()
             self.status.setText("Cadre ajouté.")
+        self.form.added()
 
     def add_to_photo(self):
         wanted = self.form_tags()
@@ -982,6 +985,7 @@ class Workshop(PhotoActions, QDialog):
             tags.add_tags(self.folder, [self.names[self.index]], wanted)
             self.show_photo(self.index)
             self.status.setText("Ajouté à la photo.")
+            self.form.added()
 
     def add_to_selection(self):
         wanted = self.form_tags()
@@ -994,6 +998,7 @@ class Workshop(PhotoActions, QDialog):
             return
         tags.add_tags(self.folder, names, wanted)
         self.status.setText("Ajouté à %d photo(s) sélectionnée(s)." % len(names))
+        self.form.added()
 
     def clear_photo(self):
         if self.names:

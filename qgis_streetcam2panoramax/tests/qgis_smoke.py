@@ -507,8 +507,13 @@ run("tag_pictures", {"FOLDER": lot3, "FILES": "q.jpg", "TAGS": "osm|amenity=benc
 tagger = Workshop(lot3)
 tagger.form.tag.setText("osm|highway=street_lamp")
 tagger.add_to_photo()
+check("formulaire : autres tags vides apres l'ajout", tagger.form.tag.text() == "")
+tagger.form.tag.setText("osm|highway=street_lamp")
+tagger.form.keep_tag.setChecked(True)
 tagger.view.resize(800, 400)
 tagger.add_box([10, 10, 60, 80])
+check("formulaire : autres tags gardes sur demande", tagger.form.tag.text() == "osm|highway=street_lamp")
+tagger.form.keep_tag.setChecked(False)
 tagger.form.tag.setText("")
 tagger.form.category.setCurrentText("Mobilier urbain")
 tagger.form.object.setCurrentText("Banc")
@@ -1168,6 +1173,8 @@ import math  # noqa: E402
 
 from qgis.core import QgsPointXY as _XY  # noqa: E402
 
+from qgis.core import QgsRectangle  # noqa: E402
+
 rue = os.path.join(tmp, "calage")
 os.makedirs(rue)
 for i in range(9):  # une photo tous les 50 m
@@ -1198,9 +1205,18 @@ check("calage : hauteur mesuree sur une bande", calage.status["hauteur"] == [1.5
       (calage.status.get("hauteur"), calage.height_value.text()))
 calage.tabs.setCurrentIndex(2)
 wait(lambda: not dlg._jobs, 30)
-calage.stop_list.setCurrentRow(1)
-check("calage : jalons proposes, la photo suit", calage.stop_list.count() >= 3 and calage.name() == "img_3.jpg",
-      (calage.stop_list.count(), calage.name()))
+calage.go_to_stop(1)
+check("calage : le jalon choisi est entoure sur la carte", calage.ring is not None)
+check("calage : jalons proposes, la photo suit", len(calage.bar.stops) >= 3 and calage.name() == "img_3.jpg",
+      (len(calage.bar.stops), calage.name()))
+calage.number.setValue(6)
+check("calage : aller a une photo par son numero", calage.name() == "img_5.jpg", calage.name())
+dlg.follow_photo("img_7.jpg", rue)
+check("calage : la photo choisie ailleurs est suivie", calage.name() == "img_7.jpg", calage.name())
+calage.go_to_stop(0)
+calage.next_gap()
+check("calage : aller au prochain trou", calage.stop == 1 and calage.name() == "img_3.jpg",
+      (calage.stop, calage.name(), calage.btn_gap.text()))
 lon, lat = 2.0, 48.0 + 150 / 111195.0
 calage.aim(*pixel(0, 5))
 check("calage : element vise, la carte attend le clic", calage.aimed is not None and canvas.mapTool() is calage.tool
@@ -1209,16 +1225,51 @@ calage._picked(calage._to_map(lon + 1.4 / 74500.0, lat + (5.0 - 0.8) / 111195.0)
 wait(lambda: not dlg._jobs and calage.status.get("reperes"), 30)
 mark = (calage.status.get("reperes") or [{}])[0]
 check("calage : repere pointe sur la carte", abs(mark.get("e", 0) - 1.4) < 0.1 and abs(mark.get("n", 0) + 0.8) < 0.1
-      and canvas.mapTool() is not calage.tool and calage.mark_list.count() == 1, mark)
+      and canvas.mapTool() is not calage.tool and len(calage.status["reperes"]) == 1
+      and sum(len(s["reperes"]) for s in calage.status["jalons"]) == 1
+      and calage.stop_table.topLevelItemCount() == len(calage.bar.stops), mark)
+row = next(i for i, x in enumerate(calage.status["jalons"]) if x["reperes"])
+calage.go_to_stop((row + 1) % len(calage.status["jalons"]))
+calage.go_to_stop(*calage.rows[[r[1] for r in calage.rows].index(mark["id"])])  # depuis la liste
+check("calage : depuis la liste, photo du repere et visee", calage.name() == mark["photo"]
+      and [x[2] for x in calage.view.seen] == [mark["id"]] and calage.mark == mark["id"], (calage.name(), calage.view.seen))
+calage.go_to_stop((row + 1) % len(calage.status["jalons"]))
+canvas.setExtent(QgsRectangle(calage._to_map(*mark["vrai"]).x() - 1e-3, calage._to_map(*mark["vrai"]).y() - 1e-3,
+                              calage._to_map(*mark["vrai"]).x() + 1e-3, calage._to_map(*mark["vrai"]).y() + 1e-3))
+calage._map_clicked(calage._to_map(*mark["vrai"]))
+check("calage : depuis la carte, photo du repere et visee", calage.name() == mark["photo"] and calage.stop == row
+      and calage.view.seen and canvas.mapTool() is calage.browse, (calage.name(), calage.stop, row))
+check("calage : reperes et ecarts sur la carte",
+      QgsProject.instance().mapLayersByName("Calage : repères")[0].featureCount() == 2
+      and QgsProject.instance().mapLayersByName("Calage : écarts")[0].featureCount() == 1)
 check("calage : parcours et jalons sur la carte", len(QgsProject.instance().mapLayersByName("Calage : parcours")) == 1
       and QgsProject.instance().mapLayersByName("Calage : parcours")[0].featureCount() == 8
       and calage.status["decalees"] > 0, calage.coverage.text())
 calage.tabs.setCurrentIndex(3)
 wait(lambda: not dlg._jobs, 30)
+wait(lambda: not dlg._jobs, 30)
 check("calage : recapitulatif avant publication", calage.btn_publish.text() == "Publier 9 photos"
       and calage.publish_rows.count() == 5, (calage.btn_publish.text(), calage.publish_rows.count()))
 dlg.iface.window.resize(1280, 560)
 dlg.iface.window.show()
+todo = [i for i, s in enumerate(calage.status["jalons"]) if s["etat"] == "a_faire"]
+if todo:
+    calage.go_to_stop(todo[0])
+    calage.toggle_skip()
+    check("calage : jalon accepte sans repere", calage.status["jalons"][todo[0]]["etat"] == "passe", calage.status["jalons"])
+    calage.go_to_stop(todo[0])
+    calage.toggle_skip()
+    check("calage : jalon repris", calage.status["jalons"][todo[0]]["etat"] == "a_faire")
+    wait(lambda: not dlg._jobs, 30)
+dlg.goto(3)
+wait(lambda: not dlg._jobs, 30)
+wait(lambda: not dlg._jobs, 30)
+check("onglet Photos : etat du calage", "1.50 m" in dlg.card_height.text() and " m sur " in dlg.card_shift.text()
+      and dlg.btn_calibrate.text() in ("Continuer le recalage", "Revoir le calage")
+      and "photos" in dlg.btn_next_send.text(), (dlg.card_height.text(), dlg.card_shift.text(),
+                                                 dlg.btn_calibrate.text(), dlg.btn_next_send.text()))
+dlg.resize(420, 900)
+dlg.grab().save(os.path.join(os.environ.get("PANO_CAPTURES", tmp), "photos.png"))
 for tab in range(4):
     calage.tabs.setCurrentIndex(tab)
     if tab == 1:

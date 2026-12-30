@@ -2,6 +2,11 @@
 
 ## 1.3.0 - en préparation
 
+- Onglet Photos en trois blocs (vérifier, caler, décrire), avec l'état du calage et le nombre de photos à envoyer
+- Volet Calage : aller à une photo par son numéro, suivre celle choisie sur la carte, barre du parcours avec ses jalons
+- Jalons en vert (calé) ou orange (à faire), tableau par jalon, jalon acceptable sans repère
+- Repère revu depuis le tableau ou la carte : photo avec la visée, point pointé et écart sur la carte
+- Description des objets : les boutons restent en place, « Autres tags » se vide après chaque ajout
 - Licence GNU GPL version 3 ou ultérieure
 - Lecture des modèles d'objectif, inclinaison et tags : mêmes calculs que Panoramax2Vector, partagés dans
   `geometry/`, vérifiés sur les mêmes cas de référence (`contrat/`)

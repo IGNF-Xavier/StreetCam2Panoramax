@@ -49,7 +49,7 @@ trace et relancer** prend un GPX ou un FIT du même trajet. QGIS reste utilisabl
 - **Voir sur la carte** : charge `track.geojson` et `images.geojson` du dossier.
 - **Écarter les images floues** : déplace les images floues dans `_flous` ; `sharpness.csv` donne le score de chacune.
   Rien n'est supprimé. Un fichier qui ne peut pas être lu est signalé et reste en place (`illisible` dans le CSV).
-- **Décrire les objets des photos...** : voir [Décrire les objets](#decrire-les-objets).
+- **Décrire** (bloc « Décrire les objets ») : voir [Décrire les objets](#decrire-les-objets).
 - **Retirer des photos de l'envoi** : voir [ci-dessous](#retirer-des-photos).
 - **Photos sans position** : voir le [tutoriel photos + GPX](../tutoriels/images-et-gpx.md).
 
@@ -163,7 +163,7 @@ Voir [Le modèle de l'objectif](objectif.md).
 
 ## Décrire les objets { #decrire-les-objets }
 
-**Photos → Décrire les objets des photos...** (avant l'envoi)
+**Photos → Décrire** (avant l'envoi)
 
 La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte reste utilisable.
 
@@ -177,7 +177,8 @@ La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte r
 
 Pour saisir : choisissez une famille et un objet, renseignez ses champs, puis tracez un **cadre** sur la photo, ou
 **Ajouter à toute la photo**. Pour un tronçon, sélectionnez ses points sur la carte puis **Ajouter aux points
-sélectionnés**. **Autres tags** accepte toute saisie `clé=valeur` ([syntaxe](https://docs.panoramax.fr/tags/)). La saisie
+sélectionnés**. **Autres tags** accepte toute saisie `clé=valeur` ([syntaxe](https://docs.panoramax.fr/tags/)) ; le champ se vide
+après chaque ajout, sauf si **Garder pour l'objet suivant** est coché. La saisie
 est gardée dans `panoramax_tags.json`, à côté des images, et part avec elles.
 
 **Loupe (L)** agrandit la zone sous la souris, ou l'objet choisi quand la souris est ailleurs.

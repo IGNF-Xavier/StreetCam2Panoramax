@@ -381,6 +381,9 @@ class PhotoActions:
         return getattr(self.host, "iface", None)
 
     def mark_on_map(self):
+        follow = getattr(self.host, "follow_photo", None)
+        if follow is not None and self.names and self.has_folder:
+            follow(self.names[self.index], self.folder)
         iface, f = self._iface(), self.feature()
         if not iface or f is None or f.geometry().isEmpty():
             self.hide_marker()

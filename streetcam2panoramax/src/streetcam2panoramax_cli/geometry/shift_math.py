@@ -8,7 +8,8 @@ standard library. Positions are (longitude, latitude) in WGS84, shifts are
 
 A landmark is a mark of the ground seen in a picture and found again on a map or
 an orthophotograph. The gap between where it is and where the picture puts it
-moves the shooting positions around.
+moves the shooting positions around. A landmark set aside is kept, and counts
+for nothing.
 
 A GNSS error drifts with time more than with place. A landmark only holds within
 ``REACH_M`` and ``REACH_S`` of the picture it was measured from, and between two
@@ -21,7 +22,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 #: how far from a landmark its shift still holds, in meters
@@ -32,6 +33,8 @@ REACH_S = 600.0
 SAME_STOP_S = 10.0
 SAME_STOP_M = 30.0
 NO_SHIFT = (0.0, 0.0)
+#: kind of the landmarks measured on a mark of the ground
+GROUND_MARK = "marque_au_sol"
 
 # -- distances on the WGS84 ellipsoid (Vincenty) ----------------------------
 
@@ -144,6 +147,13 @@ class Landmark:
     picture_id: str = ""
     time: float | None = None  # when the picture was shot, epoch seconds
     reference: str = ""  # name of the data the true position was pointed on
+    #: its name among those of the campaign, given when it is first written
+    id: str = field(default="", compare=False)
+    kind: str = GROUND_MARK
+    #: where the picture put the mark, and where it is: (lon, lat)
+    computed: tuple | None = field(default=None, compare=False)
+    true: tuple | None = field(default=None, compare=False)
+    active: bool = True
 
 
 def parse_time(text) -> float | None:
@@ -184,7 +194,7 @@ def shift_for(
     """
     if rtk:
         return NO_SHIFT
-    if landmarks:
+    if active(landmarks):
         return shift_at(landmarks, position, time)
     shift = tag_shift(tagged)
     return shift if any(shift) else None
@@ -206,12 +216,28 @@ def measure(
     :param time: when the picture was shot, epoch seconds
     """
     east, north = offset(computed, true)
-    return Landmark(shot[0], shot[1], east, north, picture_id, time, reference)
+    return Landmark(
+        shot[0],
+        shot[1],
+        east,
+        north,
+        picture_id,
+        time,
+        reference,
+        computed=(computed[0], computed[1]),
+        true=(true[0], true[1]),
+    )
+
+
+def active(landmarks: list) -> list:
+    """The landmarks which count: those nobody set aside."""
+    return [mark for mark in landmarks if mark.active]
 
 
 def references(landmarks: list) -> str:
     """What the landmarks of a campaign were pointed on."""
-    return " ; ".join(dict.fromkeys(m.reference for m in landmarks if m.reference))
+    used = active(landmarks)
+    return " ; ".join(dict.fromkeys(m.reference for m in used if m.reference))
 
 
 def _distance(mark: Landmark, position: tuple) -> float:
@@ -232,11 +258,10 @@ def shift_at(
 
     :param time: when the picture was shot, epoch seconds
     """
+    landmarks = active(landmarks)
     if time is not None:
         timed = [
-            m
-            for m in landmarks
-            if m.time is not None and abs(m.time - time) <= REACH_S
+            m for m in landmarks if m.time is not None and abs(m.time - time) <= REACH_S
         ]
         if timed:
             return _in_time(timed, position, time)
@@ -285,7 +310,9 @@ def _in_time(
 def stops(landmarks: list) -> list:
     """Landmarks grouped by where and when they were measured from."""
     groups: list = []
-    for mark in sorted(landmarks, key=lambda m: (m.time is None, m.time or 0.0)):
+    for mark in sorted(
+        active(landmarks), key=lambda m: (m.time is None, m.time or 0.0)
+    ):
         where = (mark.lon, mark.lat)
         for group in groups:
             first = group[0]
@@ -327,6 +354,7 @@ def check(landmarks: list) -> tuple[list, int]:
 
 def summary(landmarks: list) -> tuple[float, float, float]:
     """(mean east, mean north, largest departure from the mean), in meters."""
+    landmarks = active(landmarks)
     if not landmarks:
         return 0.0, 0.0, 0.0
     east = sum(mark.east for mark in landmarks) / len(landmarks)
@@ -335,39 +363,94 @@ def summary(landmarks: list) -> tuple[float, float, float]:
     return east, north, spread
 
 
+def _iso(time: float) -> str:
+    moment = datetime.fromtimestamp(time, timezone.utc)
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _degrees(position: tuple) -> list:
+    return [round(position[0], 9), round(position[1], 9)]
+
+
+def _names(landmarks: list) -> list:
+    """The name of each landmark: its own, else the next one free."""
+    taken = {mark.id for mark in landmarks if mark.id}
+    names, number = [], 1
+    for mark in landmarks:
+        if mark.id:
+            names.append(mark.id)
+            continue
+        while f"r{number}" in taken:
+            number += 1
+        taken.add(f"r{number}")
+        names.append(f"r{number}")
+    return names
+
+
+def _record(mark: Landmark, name: str) -> dict:
+    shot = (mark.lon, mark.lat)
+    computed = shot if mark.computed is None else mark.computed
+    true = mark.true
+    if true is None:
+        true = moved(computed, (mark.east, mark.north))
+    return {
+        "id": name,
+        "type": mark.kind,
+        "publie": _degrees(shot),
+        "calcule": _degrees(computed),
+        "vrai": _degrees(true),
+        "photo": mark.picture_id,
+        "heure": None if mark.time is None else _iso(mark.time),
+        "ref": mark.reference,
+        "actif": mark.active,
+    }
+
+
 def dumps(landmarks: list) -> str:
-    """Landmarks as the text kept in the table of campaigns."""
+    """Landmarks as the text kept in the table of campaigns: named objects."""
     return json.dumps(
-        [
-            [
-                round(m.lon, 7),
-                round(m.lat, 7),
-                round(m.east, 3),
-                round(m.north, 3),
-                m.picture_id,
-                None if m.time is None else round(m.time, 1),
-                m.reference,
-            ]
-            for m in landmarks
-        ],
+        [_record(mark, name) for mark, name in zip(landmarks, _names(landmarks))],
+        ensure_ascii=False,
         separators=(",", ":"),
+    )
+
+
+def _pair(value) -> tuple[float, float]:
+    lon, lat = value
+    return float(lon), float(lat)
+
+
+def _landmark(record: dict) -> Landmark:
+    shot, computed = _pair(record["publie"]), _pair(record["calcule"])
+    true = _pair(record["vrai"])
+    # the shift is what the two positions say, to the millimeter
+    east, north = offset(computed, true)
+    written = record.get("heure")
+    time = None if written is None else parse_time(written)
+    if written is not None and time is None:
+        raise ValueError(f"unreadable time: {written}")
+    used = record.get("actif", True)
+    if not isinstance(used, bool):
+        raise ValueError(f"actif is true or false: {used}")
+    return Landmark(
+        shot[0],
+        shot[1],
+        round(east, 3),
+        round(north, 3),
+        str(record.get("photo") or ""),
+        time,
+        str(record.get("ref") or ""),
+        id=str(record["id"]),
+        kind=str(record.get("type") or GROUND_MARK),
+        computed=computed,
+        true=true,
+        active=used,
     )
 
 
 def loads(text) -> list:
     """Landmarks from their text, an empty list when it holds none."""
     try:
-        return [
-            Landmark(
-                float(a),
-                float(b),
-                float(c),
-                float(d),
-                str(e),
-                None if not rest or rest[0] is None else float(rest[0]),
-                str(rest[1]) if len(rest) > 1 else "",
-            )
-            for a, b, c, d, e, *rest in json.loads(str(text))
-        ]
-    except (ValueError, TypeError):
+        return [_landmark(record) for record in json.loads(str(text))]
+    except (KeyError, ValueError, TypeError, AttributeError):
         return []

@@ -5,18 +5,19 @@ La carte de QGIS sert de vue de dessus. Les calculs passent par les traitements 
 from __future__ import annotations
 
 import json
+import math
 import os
 
 from qgis.core import (Qgis, QgsApplication, QgsCategorizedSymbolRenderer, QgsCoordinateReferenceSystem,
                        QgsCoordinateTransform, QgsFeature, QgsGeometry, QgsLineSymbol, QgsMarkerSymbol,
                        QgsPalLayerSettings, QgsPointXY, QgsProject, QgsRectangle, QgsRendererCategory,
                        QgsSingleSymbolRenderer, QgsVectorLayer, QgsVectorLayerSimpleLabeling)
-from qgis.gui import QgsMapToolEmitPoint, QgsVertexMarker
-from qgis.PyQt.QtCore import QPoint, QRect, Qt
-from qgis.PyQt.QtGui import QColor, QImageReader, QPainter, QPen
-from qgis.PyQt.QtWidgets import (QComboBox, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-                                 QListWidgetItem, QPushButton, QScrollArea, QSplitter, QTabWidget, QVBoxLayout,
-                                 QWidget, QFrame)
+from qgis.gui import QgsMapToolEmitPoint, QgsMapToolPan, QgsVertexMarker
+from qgis.PyQt.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
+from qgis.PyQt.QtGui import QColor, QIcon, QImageReader, QPainter, QPen, QPixmap
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                                 QListWidgetItem, QPushButton, QScrollArea, QSpinBox, QSplitter, QTabWidget, QToolTip,
+                                 QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QFrame, QHeaderView)
 
 from . import layers
 from .core import calibration, service
@@ -32,7 +33,20 @@ STATES = ((calibration.ENCADRE, "#1f9d55", "encadré par deux repères"),
           (calibration.PROLONGE, "#f08c00", "prolongé d'un seul côté"),
           (calibration.NON_RECALE, "#d63a2f", "non recalé"))
 GOOD, PENDING, BAD = "#1c6b3c", "#1f5f99", "#a3261d"
+# etat d'un jalon : fait en vert, a faire en orange, accepte sans repere en gris
+STOP_COLOURS = {"cale": "#1f9d55", "a_faire": "#f08c00", "passe": "#8a8a8a"}
+STOP_LABELS = {"cale": "calé", "a_faire": "à faire", "passe": "accepté sans repère"}
+
+
+def stop_text(stop):
+    if stop["reperes"]:
+        many = "%d repères" % len(stop["reperes"]) if len(stop["reperes"]) > 1 else "repère posé"
+        return "%s, décalage %.1f m" % (many, stop["decalage"])
+    return "calé par les repères voisins" if stop["etat"] == "cale" else STOP_LABELS[stop["etat"]]
 TRACK_NAME, STOPS_NAME = "Calage : parcours", "Calage : jalons"
+MARKS_NAME, GAPS_NAME = "Calage : repères", "Calage : écarts"
+SEEN = "#d500f9"  # visees et selection : une couleur qui n'est celle d'aucun etat
+CLICK_PIXELS = 14
 
 
 def _label(text="", muted=False, colour=""):
@@ -74,6 +88,121 @@ def _clear(layout):
             item.widget().deleteLater()
 
 
+class CoverageBar(QWidget):
+    """Le parcours en une barre : chaque portion prend la couleur de son etat de recalage."""
+
+    THICK, MARGIN = 12, 2
+
+    def __init__(self):
+        super().__init__()
+        self.track = []
+        self.setMinimumHeight(self.THICK + 4)
+
+    def set_track(self, track):
+        self.track = track
+        self.update()
+
+    def _x(self, meters):
+        total = self.track[-1]["m"] if self.track else 0
+        return self.MARGIN + (self.width() - 2 * self.MARGIN) * (meters / total if total else 0)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        colours = {state: colour for state, colour, _ in STATES}
+        top = (self.height() - self.THICK) / 2
+        p.fillRect(QRectF(self.MARGIN, top, self.width() - 2 * self.MARGIN, self.THICK), QColor("#d0d0d0"))
+        for a, b in zip(self.track, self.track[1:]):
+            left = self._x(a["m"])
+            p.fillRect(QRectF(left, top, self._x(b["m"]) - left + 0.5, self.THICK), QColor(colours[b["etat"]]))
+
+
+class TrackBar(CoverageBar):
+    """La barre du parcours et ses jalons, colores selon ce qui reste a faire ; un clic y conduit."""
+
+    RADIUS = 11
+
+    def __init__(self):
+        super().__init__()
+        self.stops, self.current, self.on_stop = [], 0, None
+        self.MARGIN = self.RADIUS + 2
+        self.setMinimumHeight(2 * self.RADIUS + 10)
+        self.setMouseTracking(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def set_stops(self, stops, current):
+        self.stops, self.current = stops, current
+        self.update()
+
+    def _radius(self):
+        """Les ronds rapetissent quand deux jalons sont proches, sans devenir illisibles."""
+        places = [self._x(s["m"]) for s in self.stops]
+        gap = min((b - a for a, b in zip(places, places[1:])), default=2 * self.RADIUS)
+        return max(8.0, min(float(self.RADIUS), gap / 2))
+
+    def stop_at(self, x):
+        if not self.stops or not self.track:
+            return -1
+        return min(range(len(self.stops)), key=lambda i: abs(self._x(self.stops[i]["m"]) - x))
+
+    def describe(self, i):
+        return "Jalon %d, à %d m : %s" % (i + 1, round(self.stops[i]["m"]), stop_text(self.stops[i]))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self.track:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        radius, y = self._radius(), self.height() / 2
+        font = p.font()
+        font.setPixelSize(max(9, int(radius * 1.1)))
+        font.setBold(True)
+        p.setFont(font)
+        for i, stop in enumerate(self.stops):
+            c = QPointF(self._x(stop["m"]), y)
+            if i == self.current:
+                p.setPen(QPen(QColor("#1a1a1a"), 2))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(c, radius + 3, radius + 3)
+            colour = QColor(STOP_COLOURS[stop["etat"]])
+            full = stop["etat"] != "cale" or bool(stop["reperes"])  # blanc cercle de vert : cale par les voisins
+            p.setPen(QPen(QColor("#ffffff") if full else colour, 1.5 if full else 2.5))
+            p.setBrush(colour if full else QColor("#ffffff"))
+            p.drawEllipse(c, radius, radius)
+            p.setPen(QColor("#ffffff") if full else colour)
+            p.drawText(QRectF(c.x() - radius, c.y() - radius, 2 * radius, 2 * radius),
+                       Qt.AlignmentFlag.AlignCenter, str(i + 1))
+
+    def mouseMoveEvent(self, event):
+        i = self.stop_at(_pos(event).x())
+        if i >= 0:
+            QToolTip.showText(self.mapToGlobal(_pos(event)), self.describe(i), self)
+
+    def mouseReleaseEvent(self, event):
+        i = self.stop_at(_pos(event).x())
+        if i >= 0 and self.on_stop is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.on_stop(i)
+
+
+class BrowseTool(QgsMapToolPan):
+    """Glisser deplace la carte comme d'habitude ; un simple clic va au repere ou au jalon clique."""
+
+    def __init__(self, canvas, clicked):
+        super().__init__(canvas)
+        self.clicked, self._down = clicked, None
+
+    def canvasPressEvent(self, event):
+        self._down = event.pos()
+        super().canvasPressEvent(event)
+
+    def canvasReleaseEvent(self, event):
+        still = self._down is not None and (event.pos() - self._down).manhattanLength() < 5
+        self._down = None
+        super().canvasReleaseEvent(event)
+        if still and event.button() == Qt.MouseButton.LeftButton:
+            self.clicked(self.toMapCoordinates(event.pos()))
+
+
 class AimView(PhotoView):
     """La photo ou l'on vise des points : un clic pose un point, une loupe suit la souris."""
 
@@ -82,6 +211,7 @@ class AimView(PhotoView):
         self.setMinimumSize(320, 180)
         self.setMouseTracking(True)
         self.points, self.names, self._hover = [], (), None
+        self.seen = []  # visees enregistrees sur cette photo : (u, v, nom)
         self.on_point = None
 
     def show_file(self, path):
@@ -89,7 +219,7 @@ class AimView(PhotoView):
         if hasattr(reader, "setAllocationLimit"):
             reader.setAllocationLimit(1024)
         self.image = reader.read()
-        self.points = []
+        self.points, self.seen = [], []
         self.update()
 
     def mousePressEvent(self, event):
@@ -115,6 +245,19 @@ class AimView(PhotoView):
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "Aucune photo")
             return
         p.drawImage(self.target(), self.image)
+        for u, v, name in self.seen:
+            c = self.to_widget(u, v)
+            for colour, width in (("#ffffff", 5), (SEEN, 3)):
+                p.setPen(QPen(QColor(colour), width))
+                p.drawEllipse(c, 12, 12)
+                p.drawLine(c - QPoint(20, 0), c - QPoint(5, 0))
+                p.drawLine(c + QPoint(5, 0), c + QPoint(20, 0))
+                p.drawLine(c - QPoint(0, 20), c - QPoint(0, 5))
+                p.drawLine(c + QPoint(0, 5), c + QPoint(0, 20))
+            box = QRect(c.x() + 16, c.y() - 34, 36, 20)
+            p.fillRect(box, QColor(SEEN))
+            p.setPen(QColor("#ffffff"))
+            p.drawText(box, Qt.AlignmentFlag.AlignCenter, name)
         p.setPen(QPen(QColor("#ffd400"), 2))
         for i, (u, v) in enumerate(self.points):
             c = self.to_widget(u, v)
@@ -145,7 +288,12 @@ class CalibratePanel(QWidget):
         self.folder, self.files, self.index, self.status = "", [], 0, {}
         self.method, self.stop = BAND, 0
         self.marker, self.tool, self.previous_tool, self.aimed = None, None, None, None
+        self.seen = None  # date du fichier de calage lu
+        self.ring = None  # anneau sur la carte : le jalon choisi
+        self.mark, self.rows, self.browse = None, [], None  # repere choisi, lignes du tableau, outil de carte
         self._build()
+        if self._canvas() is not None:
+            self._canvas().selectionChanged.connect(self._map_selection)
 
     # ------------------------------------------------------------ interface --
     def _page(self, buttons):
@@ -182,11 +330,21 @@ class CalibratePanel(QWidget):
         self.view.on_point = self.aim
         column.addWidget(self.view, 1)
         row = QHBoxLayout()
-        row.addWidget(_button("\u25c0 Photo", lambda: self.show_photo(self.index - 1)))
-        self.photo_name = _label(muted=True)
-        self.photo_name.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        row.addWidget(self.photo_name, 1)
-        row.addWidget(_button("Photo \u25b6", lambda: self.show_photo(self.index + 1)))
+        row.addWidget(_button("\u25c0", lambda: self.show_photo(self.index - 1), "Photo précédente"))
+        row.addWidget(QLabel("Photo"))
+        self.number = QSpinBox()
+        self.number.setKeyboardTracking(False)
+        self.number.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.number.setToolTip("Saisissez un numéro pour aller à cette photo")
+        self.number.valueChanged.connect(lambda value: self.show_photo(value - 1))
+        row.addWidget(self.number)
+        self.photo_count = QLabel("")
+        row.addWidget(self.photo_count)
+        row.addWidget(_button("\u25b6", lambda: self.show_photo(self.index + 1), "Photo suivante"))
+        row.addStretch(1)
+        self.follow_map = QCheckBox("Suivre la photo choisie sur la carte")
+        self.follow_map.setChecked(True)
+        row.addWidget(self.follow_map)
         column.addLayout(row)
         split.addWidget(left)
         self.tabs = QTabWidget()
@@ -271,25 +429,40 @@ class CalibratePanel(QWidget):
         row.addWidget(self.reference, 1)
         row.addWidget(_button("Orthophoto IGN", self.add_ortho, "Ajoute l'orthophoto de l'IGN à la carte"))
         lay.addLayout(row)
-        lay.addWidget(_title("Jalons, un tous les 150 à 200 m"))
-        self.stop_list = QListWidget()
-        self.stop_list.setMinimumHeight(90)
-        self.stop_list.currentRowChanged.connect(self.go_to_stop)
-        lay.addWidget(self.stop_list, 1)
-        self.coverage = _label(muted=True)
+        head = QHBoxLayout()
+        head.addWidget(_title("Parcours recalé"))
+        head.addStretch(1)
+        self.covered = QLabel("")
+        head.addWidget(self.covered)
+        lay.addLayout(head)
+        self.bar = TrackBar()
+        self.bar.on_stop = self.go_to_stop
+        lay.addWidget(self.bar)
+        self.coverage = _label("", muted=True)
         lay.addWidget(self.coverage)
-        row = QHBoxLayout()
+        self.stop_table = QTreeWidget()
+        self.stop_table.setHeaderLabels(["Jalon", "Photo", "État"])
+        self.stop_table.setRootIsDecorated(False)
+        self.stop_table.setUniformRowHeights(True)
+        self.stop_table.setMinimumHeight(110)
+        header = self.stop_table.header()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.stop_table.itemClicked.connect(
+            lambda item, _: self.go_to_stop(*self.rows[self.stop_table.indexOfTopLevelItem(item)]))
+        lay.addWidget(self.stop_table, 1)
         self.btn_pick = _button("Pointer sur la carte", self.pick_true,
                                 "Puis cliquez, sur la carte, le même élément que dans la photo")
-        self.btn_pick.setEnabled(False)
-        row.addWidget(self.btn_pick)
-        row.addWidget(_button("Jalon suivant", lambda: self.stop_list.setCurrentRow(self.stop + 1)))
+        self.btn_pick.hide()
+        lay.addWidget(self.btn_pick)
+        row = QHBoxLayout()
+        self.btn_gap = _button("Prochain à faire", self.next_gap)
+        self.btn_skip = _button("Passer ce jalon", self.toggle_skip,
+                                "Rien de reconnaissable à pointer : accepter ce jalon sans repère")
+        self.btn_remove = _button("Retirer le repère", self.remove_current)
+        for button in (self.btn_gap, self.btn_skip, self.btn_remove):
+            row.addWidget(button)
         lay.addLayout(row)
-        lay.addWidget(_title("Repères"))
-        self.mark_list = QListWidget()
-        self.mark_list.setMaximumHeight(90)
-        lay.addWidget(self.mark_list)
-        lay.addWidget(_button("Retirer le repère choisi", self.remove_landmark))
         self.tabs.addTab(page, "3 Recalage")
 
     def _publish_tab(self):
@@ -303,6 +476,8 @@ class CalibratePanel(QWidget):
         lay.addWidget(_label(legend))
         self.publish_warning = _label(colour="#9a4d00")
         lay.addWidget(self.publish_warning)
+        self.publish_refused = _label(muted=True)
+        lay.addWidget(self.publish_refused)
         lay.addWidget(_label("Les tags sont écrits à l'envoi. Une erreur vue ensuite se corrige dans "
                              "Panoramax2Vector ou en republiant.", muted=True))
         lay.addStretch(1)
@@ -327,6 +502,8 @@ class CalibratePanel(QWidget):
             self._fill()
             return
 
+        self.seen = self._stamp()
+
         def done(res, ctx):
             status = json.loads(res["RESULT"])
             if os.path.normpath(status["dossier"]) == os.path.normpath(self.folder):
@@ -350,15 +527,57 @@ class CalibratePanel(QWidget):
     def show_photo(self, index):
         self._stop_picking()
         self.aimed = None
-        if not self.files:
-            self.view.show_file("")
-            self.photo_name.setText("Aucune photo")
+        if self.files:
+            self.index = max(0, min(index, len(self.files) - 1))
+        self.view.show_file(self.files[self.index] if self.files else "")
+        self.number.blockSignals(True)
+        self.number.setRange(1 if self.files else 0, len(self.files))
+        self.number.setValue(self.index + 1 if self.files else 0)
+        self.number.blockSignals(False)
+        self.number.setToolTip("%s : saisissez un numéro pour aller à une autre photo" % self.name()
+                               if self.files else "Aucune photo")
+        self.photo_count.setText("sur %d" % len(self.files))
+        self._allow_pick(False)
+        self._show_seen()
+
+    def _show_seen(self):
+        """Les visees des reperes pris sur la photo affichee."""
+        self.view.seen = [(r["u"], r["v"], r["id"]) for r in self.status.get("reperes", [])
+                          if r["photo"] == self.name() and "u" in r] if self.tabs.currentIndex() == TAB_SHIFT else []
+        self.view.update()
+
+    def _allow_pick(self, on):
+        """Le bouton n'apparait que lorsqu'un element vise attend sa vraie position."""
+        self.btn_pick.setEnabled(on)
+        self.btn_pick.setVisible(on)
+
+    def follow(self, name):
+        """Photo choisie sur la carte ou dans la fenetre des photos ; jamais pendant qu'on vise des points."""
+        if not self.follow_map.isChecked() or self.aimed is not None or self.view.points or name == self.name():
             return
-        self.index = max(0, min(index, len(self.files) - 1))
-        self.view.show_file(self.files[self.index])
-        self.photo_name.setText("%s (%d / %d)" % (os.path.basename(self.files[self.index]), self.index + 1,
-                                                  len(self.files)))
-        self.btn_pick.setEnabled(False)
+        names = [os.path.basename(f) for f in self.files]
+        if name in names:
+            self.show_photo(names.index(name))
+
+    def _map_selection(self, layer):
+        if not isinstance(layer, QgsVectorLayer):
+            return
+        folder = layer.customProperty(layers.FOLDER_PROPERTY, "")
+        if folder and self.folder and os.path.normpath(folder) == os.path.normpath(self.folder) \
+                and layer.selectedFeatureCount() == 1 and layer.fields().indexOf("file") >= 0:
+            self.follow(str(layer.selectedFeatures()[0]["file"]))
+
+    def _stamp(self):
+        try:
+            return os.path.getmtime(os.path.join(self.folder, calibration.FILE))
+        except OSError:
+            return 0
+
+    def enterEvent(self, event):
+        """Le dossier a pu changer ailleurs (autre outil, autre fenetre) : relire avant de montrer des chiffres."""
+        if self.files and self._stamp() != self.seen:
+            self.refresh()
+        super().enterEvent(event)
 
     def name(self):
         return os.path.basename(self.files[self.index]) if self.files else ""
@@ -366,15 +585,21 @@ class CalibratePanel(QWidget):
     def _tab_changed(self):
         self._stop_picking()
         self.view.points, self.aimed = [], None
-        self.btn_pick.setEnabled(False)
+        self._allow_pick(False)
         self._prompt()
         self.view.update()
         tab = self.tabs.currentIndex()
         if tab in (TAB_SHIFT, TAB_PUBLISH):
             self._draw_map(zoom=True)
-        if tab == TAB_SHIFT and self.status.get("jalons"):
-            self.stop_list.setCurrentRow(min(self.stop, self.stop_list.count() - 1))
-            self.go_to_stop(self.stop_list.currentRow())
+        if tab == TAB_SHIFT:
+            self.go_to_stop(self.stop, self.mark)
+            self._browse()
+        else:
+            self._unmark_stop()
+            self._release_browse()
+        self._show_seen()
+        if self.files:
+            self.refresh()
 
     def _prompt(self, text=""):
         tab = self.tabs.currentIndex()
@@ -410,6 +635,9 @@ class CalibratePanel(QWidget):
         self._fill_height(s)
         self._fill_shift(s)
         self._fill_publish(s)
+        height = bool(s and s["hauteur"][0])
+        self.tabs.setTabText(TAB_CAMERA, "1 Caméra \u2713" if s and s["objectif"]["photos"] else "1 Caméra")
+        self.tabs.setTabText(TAB_HEIGHT, "2 Hauteur \u2713" if height else "2 Hauteur")
         if self.tabs.currentIndex() in (TAB_SHIFT, TAB_PUBLISH):
             self._draw_map()
 
@@ -466,46 +694,67 @@ class CalibratePanel(QWidget):
         self.reference.addItems(names)
         if current:
             self.reference.setCurrentText(current)
-        self.stop_list.blockSignals(True)
-        self.stop_list.clear()
         stops = s.get("jalons", [])
-        for i, stop in enumerate(stops):
-            if stop["reperes"]:
-                text = "%d repère(s), décalage %.1f m : fait" % (len(stop["reperes"]), stop["decalage"])
-                colour = GOOD
-            else:
-                text, colour = "manquant", BAD
-            item = QListWidgetItem("Jalon %d, %d m : %s" % (i + 1, round(stop["m"]), text))
-            item.setForeground(QColor(colour))
-            self.stop_list.addItem(item)
         self.stop = max(0, min(self.stop, len(stops) - 1))
-        if stops:
-            self.stop_list.setCurrentRow(self.stop)
-        self.stop_list.blockSignals(False)
+        self.bar.set_track(s.get("trace", []))
+        self.bar.set_stops(stops, self.stop)
         meters = s.get("metres")
         if meters:
-            self.coverage.setText("Parcours de %d m : %d m encadrés, %d m prolongés, %d m non recalés." % (
-                sum(meters.values()), meters[calibration.ENCADRE], meters[calibration.PROLONGE],
-                meters[calibration.NON_RECALE]))
+            done = meters[calibration.ENCADRE] + meters[calibration.PROLONGE]
+            self.covered.setText("<span style='color:%s'><b>%d m sur %d m</b></span>" % (
+                GOOD if not meters[calibration.NON_RECALE] else "#9a4d00", done, sum(meters.values())))
         else:
-            self.coverage.setText("")
+            self.covered.setText("")
+        self.coverage.setText("Vert : calé. Orange : à faire. Gris : accepté sans repère." if stops else "")
         if s and not s["hauteur"][0]:
             self.coverage.setText("Renseignez d'abord la hauteur de la caméra (onglet 2).")
-        self.mark_list.clear()
-        for mark in s.get("reperes", []):
-            item = QListWidgetItem("%s, photo %s : %.2f m est, %.2f m nord" % (
-                mark["id"], os.path.splitext(mark["photo"])[0], mark["e"], mark["n"]))
-            item.setData(Qt.ItemDataRole.UserRole, int(mark["id"][1:]))
-            self.mark_list.addItem(item)
+        self.stop_table.clear()
+        self.rows = []
+        names = [os.path.basename(f) for f in self.files]
+        for i, stop in enumerate(stops):
+            for mark in [self._landmark(x) for x in stop["reperes"]] or [None]:
+                photo = mark["photo"] if mark else stop["photo"]
+                state = "%s posé, décalage %.1f m" % (mark["id"], math.hypot(mark["e"], mark["n"])) \
+                    if mark else stop_text(stop)
+                item = QTreeWidgetItem([str(i + 1), str(names.index(photo) + 1) if photo in names else photo, state])
+                dot = QPixmap(12, 12)
+                dot.fill(QColor(STOP_COLOURS[stop["etat"]]))
+                item.setIcon(0, QIcon(dot))
+                item.setForeground(2, QColor("#9a4d00" if stop["etat"] == "a_faire" else "#1a1a1a"))
+                self.stop_table.addTopLevelItem(item)
+                self.rows.append((i, mark["id"] if mark else None))
+        current = self._current()
+        if current and self.mark not in current["reperes"]:
+            self.mark = current["reperes"][-1] if current["reperes"] else None
+        self._show_seen()
+        self._fill_actions()
+
+    def _landmark(self, ident):
+        return next((r for r in self.status.get("reperes", []) if r["id"] == ident), None)
+
+    def _current(self):
+        stops = self.status.get("jalons", [])
+        return stops[self.stop] if 0 <= self.stop < len(stops) else None
+
+    def _fill_actions(self):
+        stop = self._current()
+        if stop and (self.stop, self.mark) in self.rows:
+            self.stop_table.setCurrentItem(self.stop_table.topLevelItem(self.rows.index((self.stop, self.mark))))
+        skipped = bool(stop and stop["etat"] == "passe")
+        self.btn_skip.setText("Reprendre ce jalon" if skipped else "Passer ce jalon")
+        self.btn_skip.setEnabled(bool(stop) and stop["etat"] != "cale")
+        self.btn_remove.setEnabled(bool(stop and self.mark))
+        self._fill_gap()
 
     def _fill_publish(self, s):
         _clear(self.publish_rows)
         self.btn_publish.setEnabled(bool(s))
         self.publish_warning.setText("")
+        self.publish_refused.setText("")
         if not s:
             return
-        total, meters = s["photos"], s["hauteur"][0]
-        self.btn_publish.setText("Publier %d photos" % total)
+        meters = s["hauteur"][0]
+        self.show_send_count()
 
         def add(title, count, detail):
             ready = count > 0
@@ -521,6 +770,15 @@ class CalibratePanel(QWidget):
         if s["reperes"] and missing:
             self.publish_warning.setText("%d photo(s) non recalée(s). Vous pouvez publier ainsi ou ajouter un jalon."
                                          % missing)
+
+    def show_send_count(self):
+        """Le bouton annonce les photos qui partiront, doublons deduits."""
+        if not self.status:
+            return
+        found = self.host.send_count(self.folder)
+        count, refused = found if found else (self.status["photos"], "")
+        self.btn_publish.setText("Publier %d photos" % count)
+        self.publish_refused.setText("Écartées à l'envoi : %s." % refused if refused else "")
 
     # --------------------------------------------------------------- actions --
     def aim(self, u, v):
@@ -561,11 +819,30 @@ class CalibratePanel(QWidget):
         if row >= 0:
             self.run("remove_calibration", {"KIND": 0, "NUMBER": row + 1}, "Retrait de la mesure")
 
-    def remove_landmark(self):
-        item = self.mark_list.currentItem()
-        if item is not None:
-            self.run("remove_calibration", {"KIND": 1, "NUMBER": item.data(Qt.ItemDataRole.UserRole)},
-                     "Retrait du repère")
+    def remove_landmark(self, number):
+        self.run("remove_calibration", {"KIND": 1, "NUMBER": number}, "Retrait du repère")
+
+    def remove_current(self):
+        """Retire le repere choisi."""
+        if self.mark:
+            self.remove_landmark(int(self.mark[1:]))
+
+    def toggle_skip(self):
+        stop = self._current()
+        if not stop or stop["etat"] == "cale":
+            return
+        skipped = stop["etat"] == "passe"
+        try:
+            calibration.set_skipped(self.folder, stop["accepte"] if skipped else stop["photo"], not skipped)
+        except (OSError, ValueError) as e:
+            self.host.warn(str(e))
+            return
+        stop["etat"], stop["accepte"] = ("a_faire", None) if skipped else ("passe", stop["photo"])
+        self._fill_shift(self.status)
+        self._draw_map()
+        self.host.refresh_send_summary()
+        if not skipped:
+            self.next_gap()
 
     # ------------------------------------------------------------------ carte --
     def _canvas(self):
@@ -584,15 +861,133 @@ class CalibratePanel(QWidget):
         self._fill_shift(self.status)
         self.reference.setCurrentText(layers.BASEMAPS["ortho"][0])
 
-    def go_to_stop(self, row):
+    def go_to_stop(self, row, mark=None):
+        """Jalon `row` : s'il a un repere, sa photo avec la visee, et sur la carte l'endroit pointe."""
         stops = self.status.get("jalons", [])
         if not 0 <= row < len(stops):
             return
         self.stop = row
+        marks = stops[row]["reperes"]
+        self.mark = mark if mark in marks else (marks[-1] if marks else None)
+        self.bar.set_stops(stops, row)
+        chosen = self._landmark(self.mark)
+        photo = chosen["photo"] if chosen else stops[row]["photo"]
         names = [os.path.basename(f) for f in self.files]
-        if stops[row]["photo"] in names:
-            self.show_photo(names.index(stops[row]["photo"]))
-        point = next((p for p in self.status["trace"] if p["photo"] == stops[row]["photo"]), None)
+        if photo in names:
+            self.show_photo(names.index(photo))
+        if chosen:
+            self._centre_on_mark(chosen)
+        else:
+            self._centre_on(photo)
+        self._mark_stop()
+        self._fill_actions()
+
+    def _centre_on_mark(self, mark):
+        """Cadre le point pointe et celui ou la photo le placait, d'assez pres pour les distinguer."""
+        canvas = self._canvas()
+        if canvas is None:
+            return
+        a, b = (self._to_map(*mark[key]) for key in ("vrai", "calcule"))
+        canvas.setCenter(QgsPointXY((a.x() + b.x()) / 2, (a.y() + b.y()) / 2))
+        if canvas.scale() > 600 and canvas.mapUnitsPerPixel() > 0:
+            canvas.zoomScale(300)
+        canvas.refresh()
+
+    # -- clic sur la carte ---------------------------------------------------
+    def _browse(self):
+        canvas = self._canvas()
+        if canvas is None or not self.isVisible() and self.window().isVisible():
+            return
+        if self.browse is None:
+            self.browse = BrowseTool(canvas, self._map_clicked)
+        if canvas.mapTool() not in (self.browse, self.tool):
+            canvas.setMapTool(self.browse)
+
+    def _release_browse(self):
+        canvas = self._canvas()
+        if canvas is not None and self.browse is not None and canvas.mapTool() is self.browse:
+            canvas.unsetMapTool(self.browse)
+
+    def _map_clicked(self, point):
+        """Va au repere (point pointe ou point calcule) ou au jalon le plus proche du clic."""
+        canvas = self._canvas()
+        reach = canvas.mapUnitsPerPixel() * CLICK_PIXELS
+        stops = self.status.get("jalons", [])
+        found = []
+        for i, stop in enumerate(stops):
+            for ident in stop["reperes"]:
+                mark = self._landmark(ident)
+                for key in ("vrai", "calcule"):
+                    found.append((point.distance(self._to_map(*mark[key])), 0, i, ident))
+            shot = next((p for p in self.status["trace"] if p["photo"] == stop["photo"]), None)
+            if shot:
+                found.append((point.distance(self._to_map(shot["lon"], shot["lat"])), 1, i, None))
+        near = [x for x in found if x[0] <= reach]
+        if near:
+            _, _, row, ident = min(near, key=lambda x: (x[1], x[0]))  # un repere passe devant un jalon
+            self.go_to_stop(row, ident)
+
+    def _gap(self):
+        """Prochain jalon a faire, a partir du jalon courant s'il n'est pas deja affiche."""
+        stops = self.status.get("jalons", [])
+        for k in range(len(stops)):
+            i = (self.stop + k) % len(stops)
+            if stops[i]["etat"] == "a_faire" and not (k == 0 and stops[i]["photo"] == self.name()):
+                return i
+        return -1
+
+    def next_gap(self):
+        i = self._gap()
+        if i >= 0:
+            self.go_to_stop(i)
+
+    def _fill_gap(self):
+        stops, i = self.status.get("jalons", []), self._gap()
+        self.btn_gap.setEnabled(i >= 0)
+        if i >= 0:
+            self.btn_gap.setText("Prochain à faire : %d" % (i + 1))
+        else:
+            self.btn_gap.setText("Rien à faire" if stops else "Prochain à faire")
+
+    def _mark_stop(self):
+        """Entoure sur la carte le jalon choisi, dans l'onglet Recalage seulement."""
+        canvas = self._canvas()
+        if canvas is None:
+            return
+        stop, chosen = self._current(), self._landmark(self.mark)
+        if chosen:
+            point = {"lon": chosen["vrai"][0], "lat": chosen["vrai"][1]}
+        else:
+            point = stop and next((p for p in self.status.get("trace", []) if p["photo"] == stop["photo"]), None)
+        if not point or self.tabs.currentIndex() != TAB_SHIFT:
+            self._unmark_stop()
+            return
+        if self.ring is None:
+            self.ring = QgsVertexMarker(canvas)
+            self.ring.setIconType(QgsVertexMarker.IconType.ICON_CIRCLE)
+            self.ring.setColor(QColor(SEEN))
+            self.ring.setIconSize(34)
+            self.ring.setPenWidth(4)
+        self.ring.setCenter(self._to_map(point["lon"], point["lat"]))
+
+    def _unmark_stop(self):
+        if self.ring is not None and self._canvas() is not None:
+            self._canvas().scene().removeItem(self.ring)
+        self.ring = None
+
+    def hideEvent(self, event):
+        self._unmark_stop()
+        self._release_browse()
+        super().hideEvent(event)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.tabs.currentIndex() == TAB_SHIFT:
+            self._mark_stop()
+            self._browse()
+
+    def _centre_on(self, photo):
+        point = next((p for p in self.status.get("trace", []) if p["photo"] == photo), None)
         canvas = self._canvas()
         if canvas is not None and point:
             centre = self._to_map(point["lon"], point["lat"])
@@ -609,14 +1004,14 @@ class CalibratePanel(QWidget):
             computed, _ = calibration.ground_position(self.files[self.index], u, v, self.host.lens_file() or None)
         except (OSError, ValueError) as e:
             self.view.points, self.aimed = [], None
-            self.btn_pick.setEnabled(False)
+            self._allow_pick(False)
             self._prompt(str(e))
             self.view.update()
             return
         self.view.names, self.view.points = ("A",), [(u, v)]
         self.view.update()
         self.aimed = (self.name(), u, v)
-        self.btn_pick.setEnabled(True)
+        self._allow_pick(True)
         canvas = self._canvas()
         if canvas is not None:
             self.marker = QgsVertexMarker(canvas)
@@ -648,7 +1043,7 @@ class CalibratePanel(QWidget):
         true = transform.transform(point)
         self._stop_picking()
         self.aimed = None
-        self.btn_pick.setEnabled(False)
+        self._allow_pick(False)
         self.view.points = []
         self.view.update()
         self._prompt()
@@ -670,6 +1065,9 @@ class CalibratePanel(QWidget):
 
     def _memory_layer(self, name, geometry, field):
         found = QgsProject.instance().mapLayersByName(name)
+        if found and geometry == "Point" and found[0].fields().indexOf("etat") < 0:
+            QgsProject.instance().removeMapLayer(found[0].id())
+            found = []
         if found:
             layer = found[0]
             layer.dataProvider().truncate()
@@ -682,8 +1080,10 @@ class CalibratePanel(QWidget):
                 categories.append(QgsRendererCategory(state, symbol, text))
             layer.setRenderer(QgsCategorizedSymbolRenderer("etat", categories))
         else:
-            layer.setRenderer(QgsSingleSymbolRenderer(QgsMarkerSymbol.createSimple(
-                {"name": "circle", "color": "#1f5f99", "outline_color": "#ffffff", "size": "5"})))
+            layer.setRenderer(QgsCategorizedSymbolRenderer("etat", [QgsRendererCategory(
+                state, QgsMarkerSymbol.createSimple(
+                    {"name": "circle", "color": colour, "outline_color": "#ffffff", "size": "5"}), STOP_LABELS[state])
+                for state, colour in STOP_COLOURS.items()]))
             settings = QgsPalLayerSettings()
             settings.fieldName = "numero"
             settings.placement = Qgis.LabelPlacement.OverPoint
@@ -695,6 +1095,43 @@ class CalibratePanel(QWidget):
             layer.setLabelsEnabled(True)
         QgsProject.instance().addMapLayer(layer)
         return layer
+
+    def _draw_marks(self):
+        """Pour chaque repere : le point pointe, celui ou la photo le placait, et l'ecart entre les deux."""
+        project = QgsProject.instance()
+        found = [r for r in self.status.get("reperes", []) if "vrai" in r and "calcule" in r]
+        gaps = next(iter(project.mapLayersByName(GAPS_NAME)), None)
+        marks = next(iter(project.mapLayersByName(MARKS_NAME)), None)
+        if gaps is None:
+            gaps = QgsVectorLayer("LineString?crs=%s" % WGS84, GAPS_NAME, "memory")
+            gaps.setRenderer(QgsSingleSymbolRenderer(QgsLineSymbol.createSimple(
+                {"color": SEEN, "width": "0.8", "line_style": "dash"})))
+            project.addMapLayer(gaps)
+        if marks is None:
+            marks = QgsVectorLayer("Point?crs=%s&field=id:string&field=sorte:string" % WGS84, MARKS_NAME, "memory")
+            marks.setRenderer(QgsCategorizedSymbolRenderer("sorte", [
+                QgsRendererCategory("vrai", QgsMarkerSymbol.createSimple(
+                    {"name": "cross_fill", "color": SEEN, "outline_color": "#ffffff", "size": "4.5"}), "pointé"),
+                QgsRendererCategory("calcule", QgsMarkerSymbol.createSimple(
+                    {"name": "circle", "color": "#ffffff", "outline_color": SEEN, "size": "2.6"}), "d'après la photo")]))
+            project.addMapLayer(marks)
+        gaps.dataProvider().truncate()
+        marks.dataProvider().truncate()
+        lines, points = [], []
+        for r in found:
+            line = QgsFeature(gaps.fields())
+            line.setGeometry(QgsGeometry.fromPolylineXY([QgsPointXY(*r["calcule"]), QgsPointXY(*r["vrai"])]))
+            lines.append(line)
+            for sorte in ("calcule", "vrai"):
+                feature = QgsFeature(marks.fields())
+                feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(*r[sorte])))
+                feature["id"], feature["sorte"] = r["id"], sorte
+                points.append(feature)
+        gaps.dataProvider().addFeatures(lines)
+        marks.dataProvider().addFeatures(points)
+        for layer in (gaps, marks):
+            layer.updateExtents()
+            layer.triggerRepaint()
 
     def _draw_map(self, zoom=False):
         track = self.status.get("trace", [])
@@ -709,15 +1146,17 @@ class CalibratePanel(QWidget):
             feature["etat"] = b["etat"]
             features.append(feature)
         lines.dataProvider().addFeatures(features)
-        stops = self._memory_layer(STOPS_NAME, "Point", "numero:integer")
+        stops = self._memory_layer(STOPS_NAME, "Point", "numero:integer&field=etat:string")
         at = {p["photo"]: p for p in track}
         features = []
         for i, stop in enumerate(self.status.get("jalons", [])):
             feature = QgsFeature(stops.fields())
             feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(at[stop["photo"]]["lon"], at[stop["photo"]]["lat"])))
             feature["numero"] = i + 1
+            feature["etat"] = stop["etat"]
             features.append(feature)
         stops.dataProvider().addFeatures(features)
+        self._draw_marks()
         for layer in (lines, stops):
             layer.updateExtents()
             layer.triggerRepaint()
@@ -731,3 +1170,10 @@ class CalibratePanel(QWidget):
 
     def shutdown(self):
         self._stop_picking()
+        self._unmark_stop()
+        self._release_browse()
+        if self._canvas() is not None:
+            try:
+                self._canvas().selectionChanged.disconnect(self._map_selection)
+            except (TypeError, RuntimeError):
+                pass
