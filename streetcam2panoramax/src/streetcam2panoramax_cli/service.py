@@ -92,6 +92,19 @@ def list_rows(client: PanoramaxClient, history: UploadHistory, limit: int = 100,
             "sequences": [c["id"] for c in us.get("associated_collections") or []],
             "dossier": loc.get("folder", ""), "erreurs": with_errors(client, us),
         })
+    covered = {cid for r in rows for cid in r["sequences"]}
+    try:
+        others = client.list_my_collections(limit=limit) if server_ok else []
+    except ApiError as e:
+        others = []
+        if log:
+            log("Liste des séquences indisponible : %s" % e)
+    for c in others:  # sans lot : envoyees autrement, ou anciennes
+        if c["id"] not in covered:
+            rows.append({"id": c["id"], "titre": c.get("title", ""), "cree": (c.get("created") or "")[:16].replace("T", " "),
+                         "images": (c.get("stats:items") or {}).get("count", 0), "etat": "sequence",
+                         "visibilite": c.get("geovisio:visibility") or "?", "sequences": [c["id"]], "dossier": "",
+                         "erreurs": ""})
     for e in history.all(client.base_url):
         if e["upload_set_id"] in seen:
             continue

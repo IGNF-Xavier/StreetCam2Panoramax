@@ -14,6 +14,7 @@ from qgis.PyQt.QtGui import QColor, QIcon, QImage, QImageReader, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QLabel, QListView,
                                  QListWidget, QListWidgetItem, QVBoxLayout, QWidget)
 
+from . import ui
 from . import layers
 from .core import service
 from .tag_dialog import _button
@@ -92,7 +93,14 @@ class PhotoActions:
     def _build_photo_tab(self) -> QWidget:
         tab = QWidget()
         lay = QVBoxLayout(tab)
-        self.photo_info = QLabel("")
+
+        def title(text):  # la colonne est rangee par objet : la photo, la carte, le fond
+            label = ui.Label(text)
+            ui.heading(label)
+            lay.addWidget(label)
+
+        title("Cette photo")
+        self.photo_info = ui.Label()
         self.photo_info.setWordWrap(True)
         lay.addWidget(self.photo_info)
         self.source = QComboBox()
@@ -106,7 +114,7 @@ class PhotoActions:
         self.publication = QWidget()  # seulement pour une sequence lue sur le serveur
         pub = QVBoxLayout(self.publication)
         pub.setContentsMargins(0, 0, 0, 0)
-        self.publish_state = QLabel("")
+        self.publish_state = ui.Label("")
         self.publish_state.setWordWrap(True)
         pub.addWidget(self.publish_state)
         self.selected = QCheckBox("Sélectionner cette photo")
@@ -122,7 +130,7 @@ class PhotoActions:
         pub.addWidget(self.public_button)
         pub.addWidget(self.withdraw_button)
         lay.addWidget(self.publication)
-        self.publish_hint = QLabel("Pour publier, affichez le lot sur la carte : « Suivi → Voir sur la carte ».")
+        self.publish_hint = ui.Label("Pour publier, affichez le lot sur la carte : « Suivi → Voir sur la carte ».")
         self.publish_hint.setWordWrap(True)
         lay.addWidget(self.publish_hint)
 
@@ -137,7 +145,11 @@ class PhotoActions:
         loc.addWidget(self.sync_button)
         lay.addWidget(self.local_actions)
 
+        lay.addSpacing(10)
+        title("Sur la carte")
         lay.addWidget(_button("Choisir une photo sur la carte", self.activate_tool))
+        lay.addSpacing(10)
+        title("Fond de carte")
         row = QHBoxLayout()
         for key, label in (("plan", "Plan IGN"), ("ortho", "Ortho IGN")):
             row.addWidget(_button(label, lambda _=False, k=key: layers.show_basemap(k)))
@@ -308,8 +320,12 @@ class PhotoActions:
         for i, label in enumerate(("Cette photo", "Les photos sélectionnées (%d)" % chosen, "Tout le lot")):
             self.scope.setItemText(i, label)
         usable = self.scope.currentData() != "selection" or chosen > 0
-        self.public_button.setEnabled(usable)
-        self.withdraw_button.setEnabled(usable)
+        scope = self.scope.currentData()
+        targets = [f] if scope == "one" else list(layer.selectedFeatures() if scope == "selection" else layer.getFeatures())
+        masked = [str(_value(t, "visibility")) == "owner-only" for t in targets]
+        # rien a publier si tout est deja public ; rien a masquer si tout l'est deja
+        self.public_button.setEnabled(usable and (not lot_public or any(masked)))
+        self.withdraw_button.setEnabled(usable and not all(masked))
 
     def remove_photos(self):
         rows = self.chosen_photos()

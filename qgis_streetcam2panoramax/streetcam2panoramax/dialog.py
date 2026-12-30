@@ -23,7 +23,10 @@ from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstra
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
 from . import external, layers, qt_sharpness
+from . import ui
+from .help import HelpBox
 from .outing import Outing
+from .tags_panel import TagsPanel
 from .ask import AskBar
 from .calibrate import CalibratePanel, CoverageBar
 from .core import __version__, calibration, lens, outing, precheck, service, tags
@@ -44,7 +47,7 @@ SETTINGS = "streetcam2panoramax/"
 TAB_CONFIG, TAB_ROUTE, TAB_VIDEO, TAB_IMAGES, TAB_SEND, TAB_UPLOADS = range(6)
 OK, KO, TODO = "\u2714", "\u2718", "\u25CB"
 # Traitements longs : un seul a la fois (ils ecrivent dans les dossiers d'images). Le reste tourne en parallele.
-HEAVY = ("extract_video", "filter_blur", "geotag", "upload")
+HEAVY = ("extract_video", "filter_blur", "geotag", "upload", "edit_tags")
 POLL_MS = 4000
 COL_STATE, COL_PROGRESS = 3, 4
 CAMERA = (("Vers l'avant", 0.0), ("Vers la droite", 90.0), ("Vers l'arrière", 180.0), ("Vers la gauche", -90.0))
@@ -75,6 +78,8 @@ def _brief(error: str) -> str:
 def _state_text(state) -> str:
     """Etat d'un lot en clair (la valeur interne reste celle du coeur)."""
     state = str(state)
+    if state == "sequence":
+        return "Envoyée"
     if state == "pret":
         return "Prêt"
     if state.startswith("ERREURS"):
@@ -151,18 +156,21 @@ def _grid(buttons, columns=2):
     return grid
 
 
+_HELP = ("reglages", "itineraire", "video", "photos", "envoi", "suivi")  # dans l'ordre des onglets
+
+
 def _primary(text):
     """Le bouton principal d'un bloc : un seul par bloc."""
     b = QPushButton(text)
-    b.setStyleSheet("QPushButton { background: #1565c0; color: white; font-weight: bold; padding: 6px; "
-                    "border-radius: 4px; } QPushButton:disabled { background: #9bb4d1; }")
+    ui.main(b)
     return b
 
 
 def _hint(text):
-    lab = QLabel(text)
+    lab = ui.Label(text)
     lab.setWordWrap(True)
-    lab.setStyleSheet("color: palette(placeholder-text);")
+    lab.setFont(ui.font(extra=0.0))  # explication : un cran sous les informations
+    lab.setStyleSheet("color: #3f465a;")
     return lab
 
 
@@ -205,6 +213,7 @@ class PanoramaxDialog(QWidget):
         self.history = _history()
         self._jobs = {}  # operations en cours : cle -> (tache, retour, contexte, titre)
         self._polling = False
+        self._looking, self._following, self._show_pending = None, False, ""
         self.viewer = None
         self.calibrator = None
         self._card_state = None
@@ -220,7 +229,7 @@ class PanoramaxDialog(QWidget):
         self.bar.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         self.bar.setMinimumHeight(52)  # deux lignes : dans un panneau etroit, une seule coupait le message
         lay.addWidget(self.bar)
-        self.notice = QLabel("")  # les messages longs, en entier (la barre les coupe)
+        self.notice = ui.Label("")  # les messages longs, en entier (la barre les coupe)
         self.notice.setWordWrap(True)
         self.notice.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         self.notice.setStyleSheet("background:#fff3cd;color:#5f4300;border:1px solid #e0c060;border-radius:4px;padding:6px")
@@ -230,7 +239,7 @@ class PanoramaxDialog(QWidget):
         self.ask_bar = AskBar()  # confirmations : dans le panneau, jamais dans une fenetre
         lay.addWidget(self.ask_bar)
         top = QHBoxLayout()
-        top.addWidget(QLabel("Instance :"))
+        top.addWidget(ui.Label("Instance :"))
         self.instance = QComboBox()
         self.instance.setEditable(True)
         for key in KNOWN_INSTANCES:
@@ -238,7 +247,7 @@ class PanoramaxDialog(QWidget):
         self.instance.setCurrentText(QgsSettings().value(SETTINGS + "instance", "ign"))
         self.instance.currentTextChanged.connect(self._instance_changed)
         top.addWidget(self.instance, 1)
-        self.who = QLabel("")
+        self.who = ui.Label("")
         self.who.setWordWrap(True)
         bcover = QPushButton("Couverture")
         bcover.setToolTip("Ajoute à la carte les photos publiques déjà présentes sur cette instance.")
@@ -248,6 +257,7 @@ class PanoramaxDialog(QWidget):
         bhelp.setToolTip("Ouvre la page du guide qui correspond à l'onglet affiché")
         bhelp.clicked.connect(self.open_help)
         top.addWidget(bhelp)
+        lay.addWidget(ui.brand("StreetCam2Panoramax"))
         lay.addLayout(top)
         lay.addWidget(self.who)
         self._again, self._checked = {}, None
@@ -258,13 +268,16 @@ class PanoramaxDialog(QWidget):
         self.splitter.setChildrenCollapsible(False)
         self.splitter.addWidget(self.tabs)
         lay.addWidget(self.splitter, 1)
-        for build, label, tip in ((self._tab_config, "\u2699", "Configuration : compte et outil d'extraction"),
+        for build, label, tip in ((self._tab_config, "Réglages", "Configuration : compte et outil d'extraction"),
                                   (self._tab_route, "Itinéraire", "Préparer la sortie : où passer"),
                                   (self._tab_video, "1. Vidéo", "Extraire des images d'une vidéo"),
                                   (self._tab_images, "2. Photos", "Contrôler et trier les photos"),
                                   (self._tab_send, "3. Envoi", "Envoyer sur Panoramax"),
                                   (self._tab_uploads, "4. Suivi", "Mes envois, publication")):
-            self.tabs.setTabToolTip(self.tabs.addTab(_scroll(build()), label), tip)
+            page = build()
+            page.layout().insertWidget(0, HelpBox(_HELP[self.tabs.count()]))
+            self.tabs.setTabToolTip(self.tabs.addTab(_scroll(page), label), tip)
+        ui.fit_tabs(self.tabs)
         self.tabs.currentChanged.connect(self._tab_changed)
         self.job_row = QWidget()  # avancement du traitement long, visible depuis tous les onglets
         jl = QHBoxLayout(self.job_row)
@@ -298,6 +311,7 @@ class PanoramaxDialog(QWidget):
             self.tabs.setCurrentIndex(TAB_CONFIG)  # premiere utilisation : on commence par configurer
         else:
             self.tabs.setCurrentIndex(TAB_VIDEO)
+        ui.dress(self)
 
     # ------------------------------------------------------------ utilitaires --
     def log(self, text: str) -> None:
@@ -471,21 +485,89 @@ class PanoramaxDialog(QWidget):
             self.run_alg(name, params, title, on_done, load=False, key=key)
 
     # -- sortie en cours -------------------------------------------------------
+    def _outing_source(self):
+        """Sortie a suivre : le dossier choisi, sinon celui du lot selectionne, sinon le dernier utilise."""
+        current = self.folder.filePath().strip() if hasattr(self, "folder") else ""
+        if current:
+            return current if os.path.isdir(current) else ""
+        row = self.table.currentRow() if hasattr(self, "table") else -1
+        chosen = self.rows[row].get("dossier") if 0 <= row < len(getattr(self, "rows", [])) else ""
+        last = QgsSettings().value(SETTINGS + "dernier_dossier", "", type=str)
+        return next((d for d in [chosen, last] + self._recent_folders() if d and os.path.isdir(d)), "")
+
+    # -- la campagne regardee : la derniere choisie, dossier ou ligne du suivi, et tout la suit --
+    def look_at_lot(self, row_number, _column=0):
+        """Clic sur une ligne du suivi (meme deja selectionnee) : tableau de bord et photos suivent."""
+        if not 0 <= row_number < len(self.rows):
+            return
+        row = self.rows[row_number]
+        self._looking = row
+        folder = row["dossier"] if row["dossier"] and os.path.isdir(row["dossier"]) else ""
+        if folder and folder != self.folder.filePath().strip():
+            self._following = True
+            self._outing_folder(folder)
+            self._following = False
+        self.refresh_outing()
+        if self._viewer_open() and row["sequences"]:
+            self.do_show_sequence()
+
+    def _viewer_open(self):
+        shown = None if self.viewer is None else (self.viewer.dock or self.viewer)
+        return shown is not None and not shown.isHidden()
+
+    def _lot_status(self, row):
+        """Campagne sans dossier sur ce poste : ce que le serveur en sait."""
+        public = row["visibilite"] == "anyone"
+        sent = not str(row["etat"]).startswith(("envoi", "absent", "supprime"))
+        return {"folder": row["titre"] or row["id"][:8], "action": "uploads",
+                "button": "Voir les photos publi\u00e9es" if public else "Relire et publier",
+                "steps": [["Envoy\u00e9e", "%s photo(s)" % row["images"], sent],
+                          ["Publi\u00e9e", VISIBILITY_TEXT.get(row["visibilite"], "visibilit\u00e9 inconnue"), public]]}
+
+    def _show_lot(self, upload):
+        """Selectionne le lot dans le suivi et montre ses photos (des que la liste est lue)."""
+        number = next((i for i, r in enumerate(self.rows) if r["id"] == upload), None)
+        if number is None:
+            self._show_pending = upload
+            return
+        self._show_pending = ""
+        self.table.selectRow(number)
+        self.do_show_sequence()
+
     def refresh_outing(self):
-        folder = self.folder.filePath().strip() if hasattr(self, "folder") else ""
-        if not folder or not os.path.isdir(folder):
+        if not hasattr(self, "outing"):
+            return
+        row = self._looking
+        if row and not (row["dossier"] and os.path.isdir(row["dossier"])):
+            self.outing.show_status(self._lot_status(row))
+            return
+        folder = self._outing_source()
+        if not folder:
             self.outing.hide()
             return
 
         def done(res, ctx):
             status = json.loads(res["RESULT"])
-            if status["folder"] == self.folder.filePath().strip():
+            looking = self._looking
+            if status["folder"] == self._outing_source() and not (looking and not looking["dossier"]):
                 self.outing.show_status(status)
 
         self._background("outing", "outing_status",
                          {"FOLDER": folder, "INSTANCE": self.instance.currentText().strip()}, "Sortie", done)
 
     def _outing_action(self, action):
+        if action == "uploads":  # « Voir les photos » : la campagne affichee, sur la carte et dans la vue Photos
+            upload = self._looking["id"] if self._looking else ""
+            if not upload:
+                lot = outing.lot_of(self._outing_source(), UploadHistory(history_path()).all(
+                    normalize_url(self.instance.currentText())))
+                upload = (lot or {}).get("upload_set_id", "")
+            self.goto(TAB_UPLOADS)
+            if upload:
+                self._show_lot(upload)
+            return
+        if not self.folder.filePath().strip() and self._outing_source():
+            self._outing_folder(self._outing_source())  # la sortie affichee devient celle des onglets
         self.goto({"video": TAB_VIDEO, "photos": TAB_IMAGES, "send": TAB_SEND, "uploads": TAB_UPLOADS}[action])
 
     def _outing_folder(self, folder):
@@ -577,7 +659,7 @@ class PanoramaxDialog(QWidget):
         al = QVBoxLayout(acc)
         al.addWidget(_hint("Le navigateur s'ouvre pour valider la connexion à l'instance choisie en haut de la fenêtre. "
                            "Le jeton est rangé dans le gestionnaire d'authentification de QGIS (chiffré par le mot de passe maître)."))
-        self.conn_label = QLabel(self.who.text() if hasattr(self, "who") else "")
+        self.conn_label = ui.Label(self.who.text() if hasattr(self, "who") else "")
         al.addWidget(self.conn_label)
         b = QPushButton("Se connecter (ouvre le navigateur)")
         b.clicked.connect(self.do_login)
@@ -598,7 +680,7 @@ class PanoramaxDialog(QWidget):
         grid = QGridLayout()
         self.steps = []
         for i in range(3):
-            icon, text, btn = QLabel(TODO), QLabel(""), QPushButton("")
+            icon, text, btn = ui.Label(TODO), ui.Label(""), QPushButton("")
             icon.setFixedWidth(18)
             text.setWordWrap(True)
             text.setTextFormat(Qt.TextFormat.RichText)
@@ -623,7 +705,7 @@ class PanoramaxDialog(QWidget):
         bchk = QPushButton("Vérifier l'installation")
         bchk.clicked.connect(lambda: self.refresh_tool_status(save=True, notify=True))
         rb.addWidget(bchk)
-        self.tool_summary = QLabel("")
+        self.tool_summary = ui.Label("")
         rb.addWidget(self.tool_summary, 1)
         tl.addLayout(rb)
         self.tool_box = tool
@@ -699,7 +781,7 @@ class PanoramaxDialog(QWidget):
             self.tool_box.setCollapsed(ready)
         for (icon, text, btn), (mark, msg, label, action) in zip(self.steps, steps):
             icon.setText(mark)
-            icon.setStyleSheet({OK: "color:#2e7d32", KO: "color:#c62828"}.get(mark, "color:gray"))
+            icon.setStyleSheet({OK: "color:#2e7d32", KO: "color:#c62828"}.get(mark, "color:#3f465a"))
             text.setText(msg)
             try:
                 btn.clicked.disconnect()
@@ -771,7 +853,7 @@ class PanoramaxDialog(QWidget):
         intro.setToolTip("Une image tous les N mètres. Le GPS de la caméra est utilisé ; à défaut, une trace GPX "
                          "(téléphone).")
         lay.addWidget(intro)
-        self.video_state = QLabel("")
+        self.video_state = ui.Label("")
         self.video_state.setWordWrap(True)
         lay.addWidget(self.video_state)
         self.btn_setup = QPushButton("Configurer l'outil d'extraction...")
@@ -839,7 +921,7 @@ class PanoramaxDialog(QWidget):
         self.ask_box.setStyleSheet("#demande{background:#fff3cd;border:1px solid #e0c060;border-radius:4px}"
                                    "#demande QLabel{color:#5f4300}")
         al = QVBoxLayout(self.ask_box)
-        self.ask_text = QLabel("")
+        self.ask_text = ui.Label("")
         self.ask_text.setWordWrap(True)
         al.addWidget(self.ask_text)
         self.ask_start = QLineEdit()
@@ -870,7 +952,7 @@ class PanoramaxDialog(QWidget):
             lambda: self.video_report.setVisible(bool(self.video_report.toPlainText())))
         lay.addWidget(self.video_report, 1)
         lay.addStretch(0)
-        lay.addLayout(_next_button("Déjà des images ? 2. Images \u2192", lambda: self.goto(TAB_IMAGES)))
+        lay.addLayout(_next_button("Déjà des images ? 2. Photos \u2192", lambda: self.goto(TAB_IMAGES)))
         return w
 
     def _videos(self):
@@ -951,25 +1033,24 @@ class PanoramaxDialog(QWidget):
         lay.addLayout(form)
         # 1. verifier
         check, cl = self._card("Vérifier")
-        see = QPushButton("Voir les photos")
-        see.setToolTip("Ouvre la fenêtre des photos : cliquez sur un point de la carte pour voir la photo.")
+        see = ui.tile("Feuilleter\nles photos", "photos",
+                      "Ouvre la fenêtre des photos : cliquez sur un point de la carte pour voir la photo.")
         see.clicked.connect(lambda _=False: self.open_viewer())
-        on_map = QPushButton("Voir sur la carte")
-        on_map.setToolTip("Charge track.geojson et images.geojson du dossier (flèches orientées selon le cap).")
+        on_map = ui.tile("Placer sur\nla carte", "map",
+                         "Charge track.geojson et images.geojson du dossier (flèches orientées selon le cap).")
         on_map.clicked.connect(self.do_load_folder)
-        self.btn_blur = QPushButton("Écarter les images floues")
-        self.btn_blur.setToolTip("Les images floues sont déplacées dans le sous-dossier _flous ; rien n'est supprimé.")
+        self.btn_blur = ui.tile("Écarter\nles floues", "blur",
+                                "Les images floues sont déplacées dans le sous-dossier _flous ; rien n'est supprimé.")
         self.btn_blur.clicked.connect(self.do_blur)
         if not qt_sharpness.available():
             self.btn_blur.setEnabled(False)
             self.btn_blur.setToolTip("Nécessite numpy (absent de cette installation de QGIS).")
-        cl.addLayout(_grid((see, on_map)))
-        cl.addWidget(self.btn_blur)
+        cl.addLayout(_grid((see, on_map, self.btn_blur), 3))
         lay.addWidget(check)
         # 2. caler
         card, cl = self._card("Caler les photos (facultatif, conseillé)")
         state = QFormLayout()
-        self.card_height, self.card_shift = QLabel(""), QLabel("")
+        self.card_height, self.card_shift = ui.Label(""), ui.Label("")
         state.addRow("Hauteur de la caméra :", self.card_height)
         state.addRow("Recalage des positions :", self.card_shift)
         cl.addLayout(state)
@@ -984,7 +1065,7 @@ class PanoramaxDialog(QWidget):
         # 3. decrire
         describe, cl = self._card("Décrire les objets (facultatif)")
         row = QHBoxLayout()
-        self.card_objects = QLabel("")
+        self.card_objects = ui.Label("")
         self.card_objects.setWordWrap(True)
         row.addWidget(self.card_objects, 1)
         btag = QPushButton("Décrire")
@@ -996,6 +1077,9 @@ class PanoramaxDialog(QWidget):
         self.btn_next_send = _primary("Préparer l'envoi \u2192")
         self.btn_next_send.clicked.connect(lambda _: self.goto(TAB_SEND))
         lay.addWidget(self.btn_next_send)
+        self.send_why = _hint("")  # pourquoi le bouton annonce moins de photos que le dossier n'en contient
+        self.send_why.hide()
+        lay.addWidget(self.send_why)
         removal = QgsCollapsibleGroupBox("Retirer des photos de l'envoi")
         removal.setCollapsed(True)
         rl = QVBoxLayout(removal)
@@ -1054,7 +1138,7 @@ class PanoramaxDialog(QWidget):
     def _basemap_row(self):
         """Quel fond de plan ajouter quand le projet n'en a aucun."""
         row = QHBoxLayout()
-        row.addWidget(QLabel("Fond de plan si aucun :"))
+        row.addWidget(ui.Label("Fond de plan si aucun :"))
         combo = QComboBox()
         for label, key in (("Plan IGN", "plan"), ("Photos aériennes IGN", "ortho"),
                            ("CyclOSM (vélo)", "cyclosm"), ("OpenCycleMap (clé)", "opencyclemap"), ("Aucun", "")):
@@ -1082,6 +1166,9 @@ class PanoramaxDialog(QWidget):
         count = found[0] if found else len(files)
         self.btn_next_send.setText("Préparer l'envoi de %d photos \u2192" % count if count
                                    else "Préparer l'envoi \u2192")
+        why = found[1] if found else ""
+        self.send_why.setText("Sur %d photos, non envoyées : %s." % (len(files), why) if why else "")
+        self.send_why.setVisible(bool(why))
         self.btn_calibrate.setEnabled(bool(files))
         if not files:
             self._show_calibration({})
@@ -1244,7 +1331,9 @@ class PanoramaxDialog(QWidget):
             return
         if self.open_window(layer_property(layer, layers.FOLDER_PROPERTY),
                             layer_property(layer, layers.UPLOAD_PROPERTY), layer):
-            self.viewer.activate_tool()
+            calage = getattr(self, "calibrator", None)
+            if calage is None or not calage.isVisible():  # le calage garde son outil de carte
+                self.viewer.activate_tool()
 
     def _show_layer(self, layer, folder=""):
         """Apres chargement de photos : fond de plan, emprise, visualiseur."""
@@ -1262,13 +1351,29 @@ class PanoramaxDialog(QWidget):
         self.open_viewer(layer)
 
     def _folder_changed(self, _):
+        if os.path.isdir(self.folder.filePath().strip()):
+            QgsSettings().setValue(SETTINGS + "dernier_dossier", self.folder.filePath().strip())
         d = self.folder.filePath().strip()
         if d and not self.title.text():
             self.title.setText(os.path.basename(os.path.normpath(d)))
         if hasattr(self, "lens_choice"):
             self.lens_choice.setCurrentIndex(0)  # autres photos : retour a l'automatique
+        if not self._following:  # un dossier choisi par l'utilisateur : c'est lui qu'on regarde
+            self._looking = None
+            if hasattr(self, "table"):
+                self.table.clearSelection()
+            if d and os.path.isdir(d) and self._viewer_open():
+                layer = next((l for l in photo_layers() if layer_property(l, layers.FOLDER_PROPERTY) == d
+                              and not layer_property(l, layers.UPLOAD_PROPERTY)), None)
+                try:  # le contenu change, sans repasser devant le volet de calage
+                    self.viewer.instance = self.instance.currentText().strip()
+                    self.viewer.set_context(d, "", layer)
+                except ValueError as e:
+                    self.warn("Fichier de tags illisible : %s" % e)
         if hasattr(self, "outing"):
             self.refresh_outing()
+        if hasattr(self, "send_summary"):
+            self.refresh_send_summary()  # dont les cartes de l'onglet Photos
         if getattr(self, "calibrator", None) is not None and os.path.isdir(d):
             self.calibrator.set_folder(d)
 
@@ -1429,7 +1534,7 @@ class PanoramaxDialog(QWidget):
     def _tab_send(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        self.send_summary = QLabel("")
+        self.send_summary = ui.Label("")
         self.send_summary.setWordWrap(True)
         self.send_summary.setTextFormat(Qt.TextFormat.RichText)
         lay.addWidget(self.send_summary)
@@ -1850,7 +1955,7 @@ class PanoramaxDialog(QWidget):
         self.table.setColumnHidden(COL_PROGRESS, True)  # montree pendant un traitement du serveur
         self.table.setMinimumHeight(100)
         lay.addWidget(self.table)
-        self.errors = QLabel("")
+        self.errors = ui.Label("")
         self.errors.setWordWrap(True)
         self.errors.setStyleSheet("color: #c62828")
         self.errors.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -1861,7 +1966,9 @@ class PanoramaxDialog(QWidget):
         self.errors_box.setWidget(self.errors)
         self.errors_box.hide()
         lay.addWidget(self.errors_box)
+        self.table.cellClicked.connect(self.look_at_lot)
         self.table.itemSelectionChanged.connect(self._show_errors)
+        self.table.itemSelectionChanged.connect(self.refresh_outing)
         lay.addWidget(_hint("Le traitement par le serveur est suivi automatiquement : la liste se met à jour seule."))
         buttons = []
         for label, slot in (("Voir les photos et publier", self.do_show_sequence), ("Relire les objets...", self.do_review),
@@ -1869,7 +1976,14 @@ class PanoramaxDialog(QWidget):
             b = QPushButton(label)
             b.clicked.connect(slot)
             buttons.append(b)
+        self.btn_see = buttons[0]  # son libelle suit la visibilite du lot choisi
         lay.addLayout(_grid(buttons))
+        self.btn_tags = QPushButton("Compléter les tags de la campagne...")
+        self.btn_tags.clicked.connect(lambda _=False: self.do_tags())
+        lay.addWidget(self.btn_tags)
+        self.tags_panel = TagsPanel(self._run_tags, self._ask_in_panel)
+        lay.addWidget(self.tags_panel)
+        self.table.itemSelectionChanged.connect(self.tags_panel.hide)
         line = QFrame()
         line.setFrameShape(QFrame.Shape.HLine)
         lay.addWidget(line)
@@ -1910,6 +2024,8 @@ class PanoramaxDialog(QWidget):
         row = self.table.currentRow()
         selected = self.rows[row]["id"] if 0 <= row < len(self.rows) else None
         self.rows = rows
+        if self._looking:
+            self._looking = next((r for r in rows if r["id"] == self._looking["id"]), self._looking)
         self.table.setRowCount(len(rows))
         for i, r in enumerate(rows):
             for j, v in enumerate((r["titre"], r["cree"], r["images"], _state_text(r["etat"]), "",
@@ -1921,6 +2037,8 @@ class PanoramaxDialog(QWidget):
             if r["id"] == selected:
                 self.table.selectRow(i)
         self._show_errors()
+        if self._show_pending and any(r["id"] == self._show_pending for r in rows):
+            self._show_lot(self._show_pending)
         self.table.setColumnHidden(COL_PROGRESS, not any(str(r["etat"]).startswith("traitement") for r in rows))
 
     def _show_errors(self):
@@ -1930,6 +2048,7 @@ class PanoramaxDialog(QWidget):
             if item:
                 item.setToolTip(r.get("erreurs", ""))
         row = self.table.currentRow()
+        self._label_see(row)
         text = self.rows[row].get("erreurs", "") if 0 <= row < len(self.rows) else ""
         if not text and not 0 <= row < len(self.rows):  # rien de choisi : tous les motifs, sans survol
             text = "\n".join("« %s » : %s" % (r["titre"] or r["id"], r["erreurs"].split("\n")[0])
@@ -1942,6 +2061,13 @@ class PanoramaxDialog(QWidget):
             needed = self.errors.heightForWidth(max(self.errors_box.width() - 20, 300))
             self.errors_box.setMinimumHeight(min(needed + 4, 130))
             self.errors_box.setMaximumHeight(max(needed + 4, 130))
+
+    def _label_see(self, row):
+        """« Publier » n'est propose que pour un lot qui n'est pas deja public."""
+        public = 0 <= row < len(self.rows) and self.rows[row]["visibilite"] == "anyone"
+        self.btn_see.setText("Voir les photos" if public or not 0 <= row < len(self.rows)
+                             else "Voir les photos et publier")
+        ui.style(self.btn_see)
 
     def _show_progress(self, i):
         """Barre d'avancement du traitement par le serveur (etat « traitement n/total » ou « pret »)."""
@@ -2059,9 +2185,28 @@ class PanoramaxDialog(QWidget):
                       if layer_property(l, layers.UPLOAD_PROPERTY) == row["id"]), None)
         self.open_window(folder, row["id"], layer)
 
+    def do_tags(self):
+        row = self._selected()
+        if not row:
+            return
+        if not row["sequences"]:
+            self.warn("Pas de séquence associée (traitement en cours ou lot supprimé).")
+            return
+        self.tags_panel.open(row["id"], row["titre"] or row["id"][:8], row["dossier"])
+
+    def _run_tags(self, params, on_done):
+        params = dict(params, INSTANCE=self.instance.currentText().strip())
+        self.run_alg("edit_tags", params, "Tags de la campagne", lambda res, ctx: on_done(res), load=False)
+
+    def _ask_in_panel(self, question, choices):
+        self.ask_bar.ask(question, choices)
+
     def do_visibility(self):
         row = self._selected()
         if not row:
+            return
+        if row["etat"] == "sequence":
+            self.warn("Campagne sans lot (envoyée autrement) : changez sa visibilité sur le site Panoramax.")
             return
         labels = [l for l, v in VISIBILITIES if v]
         label, ok = QInputDialog.getItem(self, "Visibilité", "Nouvelle visibilité de « %s » :" % row["titre"], labels, 0, False)
@@ -2136,6 +2281,9 @@ class PanoramaxDialog(QWidget):
     def do_delete(self):
         row = self._selected()
         if not row:
+            return
+        if row["etat"] == "sequence":
+            self.warn("Campagne sans lot (envoyée autrement) : supprimez-la sur le site Panoramax.")
             return
         params = {"INSTANCE": self.instance.currentText().strip(), "UPLOAD_SET": row["id"], "CONFIRM": True}
 

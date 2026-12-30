@@ -56,7 +56,7 @@ def status(folder: str, entries: List[dict]) -> dict:
     if not images:
         button, action = "Choisir une vidéo", "video"
     elif sent:
-        button, action = ("Voir les envois" if visibility == "anyone" else "Relire et publier"), "uploads"
+        button, action = ("Voir les photos publiées" if visibility == "anyone" else "Relire et publier"), "uploads"
     elif fuzzy:
         button, action = "Vérifier les %d photo(s) floue(s)" % len(fuzzy), "photos"
     else:

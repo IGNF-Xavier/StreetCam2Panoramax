@@ -24,6 +24,16 @@ class FakeServer(Transport):
     def _json(self, code, obj=None):
         return Response(code, {}, b"" if obj is None else json.dumps(obj).encode())
 
+    @staticmethod
+    def _retag(holder, actions):
+        tags = holder.setdefault("semantics", [])
+        for a in actions:
+            tag = {"key": a["key"], "value": a["value"]}
+            if a["action"] == "delete":
+                tags.remove(tag)
+            else:
+                tags.append(tag)
+
     def request(self, method, url, headers, body, timeout):
         u = urlsplit(url)
         path, q = u.path, parse_qs(u.query, keep_blank_values=True)
@@ -100,6 +110,9 @@ class FakeServer(Transport):
             if len(parts) == 4:
                 return self._json(200, {"features": items})
             item = next(i for i in items if i["id"] == parts[4])
+            if method == "PATCH" and "semantics" in data:
+                self._retag(item["properties"], data["semantics"])
+                return self._json(200, item)
             if method == "PATCH":
                 if parts[4] not in getattr(self, "stuck", ()):  # panne simulee : masquage sans effet
                     item["properties"]["geovisio:visibility"] = data["visibility"]
@@ -113,6 +126,7 @@ class FakeServer(Transport):
             if col is None:
                 return self._json(404, {"message": "not found"})
             if method == "PATCH":
+                self._retag(col, data.get("semantics", []))
                 col["geovisio:visibility"] = data.get("visibility", col["geovisio:visibility"])
                 return self._json(200, col)
             if method == "DELETE":

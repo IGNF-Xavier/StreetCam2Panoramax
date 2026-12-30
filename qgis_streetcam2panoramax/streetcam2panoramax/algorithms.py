@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import __version__, attitude, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
+from .core import __version__, attitude, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, retag, review, service, services_velo, tags as pano_tags
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -1221,10 +1221,11 @@ class ListObjectsAlgorithm(PanoramaxAlgorithm):
         self.add_sink("OUTPUT", "Objets repérés", QgsProcessing.TypeVectorPoint, optional=False)
         self.addOutput(QgsProcessingOutputNumber("COUNT", "Objets"))
         self.addOutput(QgsProcessingOutputString("PICTURES", "Photos du serveur (JSON)"))
+        self.addOutput(QgsProcessingOutputString("TAGS", "Tags de chaque photo (JSON)"))
 
     def processAlgorithm(self, parameters, context, feedback):
         client = self.client(parameters, context)
-        objects, pictures = [], {}
+        objects, pictures, labels = [], {}, {}
         try:
             for cid in _sequences(client, self.parameterAsString(parameters, "UPLOAD_SET", context)):
                 items = client.collection_items(cid)
@@ -1233,6 +1234,8 @@ class ListObjectsAlgorithm(PanoramaxAlgorithm):
                     name = f.get("properties", {}).get("original_file:name")
                     if name:
                         pictures[name] = [cid, f.get("id", "")]
+                        labels[name] = [[t["key"], t["value"]] for t in f["properties"].get("semantics") or []
+                                        if not t["key"].startswith(("camera:", "position:"))]
         except ApiError as e:
             raise QgsProcessingException("Erreur API : %s" % e)
         features = []
@@ -1244,7 +1247,7 @@ class ListObjectsAlgorithm(PanoramaxAlgorithm):
         feedback.pushInfo("%d objet(s) repère(s)." % len(features))
         out = self.fill_sink(parameters, context, "OUTPUT", QgsWkbTypes.Type.Point,
                              rows_from_geojson({"features": features}))
-        out.update({"COUNT": len(features), "PICTURES": json.dumps(pictures)})
+        out.update({"COUNT": len(features), "PICTURES": json.dumps(pictures), "TAGS": json.dumps(labels)})
         return out
 
 
@@ -1307,6 +1310,71 @@ class EditObjectAlgorithm(PanoramaxAlgorithm):
         except ApiError as e:
             raise QgsProcessingException("Erreur API : %s" % e)
         return {"MESSAGE": "Cadre existant complété, sans doublon." if action == 0 else "Objet corrigé."}
+
+
+class EditTagsAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "edit_tags", "Compléter ou corriger les tags d'une campagne envoyée", ("gestion", "4. Suivi")
+    HELP = ("Met à jour les tags d'une campagne déjà envoyée, publiée ou non, même envoyée sans cette extension : "
+            "tags de la campagne (déplacement, météo...), et sur toutes les photos ou quelques-unes : tags libres, "
+            "modèle d'objectif et hauteur de caméra (photogrammétrie). Avec un dossier, reprend aussi le calage lu "
+            "dans les fichiers de même nom. Seules les différences sont envoyées : une clé donnée remplace sa valeur, "
+            "les clés absentes ne sont pas touchées. « Simuler » compte les changements sans rien écrire.")
+    NEEDS_TOKEN = True
+
+    def initAlgorithm(self, config=None):
+        self.add_instance_params()
+        self.addParameter(QgsProcessingParameterString("UPLOAD_SET", "Identifiant du lot (ou de la séquence)"))
+        for name, label in (("CAMPAIGN", "Tags de la campagne (clé=valeur ; ...)"),
+                            ("CAMPAIGN_REMOVE", "Clés à retirer de la campagne (séparées par ;)"),
+                            ("TAGS", "Tags des photos (clé=valeur ; ...)"),
+                            ("REMOVE", "Clés à retirer des photos (séparées par ;)"),
+                            ("PICTURES", "Photos concernées (noms séparés par ; vide : toutes)")):
+            self.addParameter(QgsProcessingParameterString(name, label, optional=True, multiLine=name != "PICTURES"))
+        self.addParameter(QgsProcessingParameterFile("LENS", "Modèle d'objectif (cameras.json)", optional=True,
+                                                     extension="json"))
+        self.addParameter(QgsProcessingParameterNumber("HEIGHT", "Hauteur de caméra en mètres (0 : ne pas changer)",
+                                                       QgsProcessingParameterNumber.Type.Double, 0.0, True, 0.0, 10.0))
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier des images (reprendre leur calage)",
+                                                     QgsProcessingParameterFile.Behavior.Folder, optional=True))
+        self.addParameter(QgsProcessingParameterBoolean("DRY_RUN", "Simuler (ne rien écrire)", False))
+        self.addOutput(QgsProcessingOutputNumber("PHOTOS", "Photos modifiées"))
+        self.addOutput(QgsProcessingOutputNumber("CHANGES", "Changements de campagne"))
+        self.addOutput(QgsProcessingOutputString("INFO", "Campagne : tags actuels et appareil (JSON)"))
+        self.addOutput(QgsProcessingOutputString("MESSAGE", "Résultat"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        text = {k: self.parameterAsString(parameters, k, context).strip() for k in
+                ("UPLOAD_SET", "CAMPAIGN", "CAMPAIGN_REMOVE", "TAGS", "REMOVE", "PICTURES", "LENS", "FOLDER")}
+        split = lambda value: [v.strip() for v in value.replace("\n", ";").split(";") if v.strip()]  # noqa: E731
+        dry = self.parameterAsBool(parameters, "DRY_RUN", context)
+        meters = self.parameterAsDouble(parameters, "HEIGHT", context)
+        client = self.client(parameters, context)
+        try:
+            campaign = retag.as_wanted(pano_tags.parse_tags(text["CAMPAIGN"]), split(text["CAMPAIGN_REMOVE"]))
+            common = retag.as_wanted(pano_tags.parse_tags(text["TAGS"]), split(text["REMOVE"]))
+            if meters:
+                common.update(retag.height_wanted(meters))
+            camera = next(iter(lens.load_cameras(text["LENS"]).values())) if text["LENS"] else None
+            if camera:
+                retag.lens_wanted(camera)  # refuse tout de suite un modele inutilisable
+            ident, ident_campaign = text["UPLOAD_SET"], campaign
+            found = retag.pictures(client, ident)
+            by_name = retag.from_folder(text["FOLDER"], [p["name"] for p in found]) if text["FOLDER"] else {}
+            todo = retag.plan(found, common, by_name, split(text["PICTURES"]), camera)
+            count = retag.campaign(client, ident, ident_campaign, dry_run=True)
+            info = {"campaign": retag.campaign_tags(client, ident), "device": retag.device(found), "total": len(found)}
+            done = len(todo)
+            if not dry:
+                retag.campaign(client, ident, ident_campaign)
+                done = retag.apply(client, todo, lambda i, n: feedback.setProgress(100.0 * i / n), feedback.isCanceled)
+        except ValueError as e:
+            raise QgsProcessingException(str(e))
+        except ApiError as e:
+            raise QgsProcessingException("Erreur API : %s" % e)
+        message = "%s%d photo(s) sur %d, %d changement(s) de campagne." % (
+            "À modifier : " if dry else "Modifié : ", done, len(found), count)
+        feedback.pushInfo(message)
+        return {"PHOTOS": done, "CHANGES": count, "INFO": json.dumps(info), "MESSAGE": message}
 
 
 # ------------------------------------------------------------ preparer une sortie --
@@ -1527,4 +1595,4 @@ ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, Extract
               CalibrationStatusAlgorithm, MeasureHeightAlgorithm, AddLandmarkAlgorithm, RemoveCalibrationAlgorithm,
               TagPicturesAlgorithm, LoadFolderAlgorithm, RemovePhotosAlgorithm, SyncTrackAlgorithm, CoverageAlgorithm,
               UploadAlgorithm, CheckUploadAlgorithm, OutingStatusAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
-              ListObjectsAlgorithm, EditObjectAlgorithm]
+              ListObjectsAlgorithm, EditObjectAlgorithm, EditTagsAlgorithm]

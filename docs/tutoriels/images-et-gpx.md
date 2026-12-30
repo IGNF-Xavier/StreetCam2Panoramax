@@ -33,6 +33,6 @@ Le message final indique le nombre d'images positionnées et le nombre d'images 
 | Images décalées vers l'avant ou l'arrière du trajet | **Recaler la trace** sous une photo, puis relancer le positionnement |
 | Quelques images hors trace au début ou à la fin | prises avant le démarrage ou après l'arrêt de la trace |
 
-Cliquez ensuite sur **Écarter les images floues**, puis passez à [l'envoi](../guide/assistant.md#envoi).
+Cliquez ensuite sur **Écarter les floues**, puis passez à [l'envoi](../guide/assistant.md#envoi).
 
 ![Après le tri des images floues](../images/images-floues.png)

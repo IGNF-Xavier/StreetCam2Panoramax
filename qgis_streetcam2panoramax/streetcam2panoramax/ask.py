@@ -5,6 +5,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
 
 
+from . import ui
 class AskBar(QFrame):
     """Une question a la fois, avec ses reponses en boutons. Une nouvelle question remplace la precedente."""
 
@@ -22,6 +23,7 @@ class AskBar(QFrame):
         lay.addLayout(self._answers)
         self.buttons = []
         self.hide()
+        ui.dress(self)
 
     def ask(self, text, choices, cancel="Annuler"):
         """`choices` : [(libelle, fonction), ...]. Le dernier bouton, `cancel`, ferme sans rien faire."""
@@ -29,6 +31,7 @@ class AskBar(QFrame):
         self.label.setText(text)
         for label, action in list(choices) + [(cancel, None)]:
             button = QPushButton(label)
+            ui.style(button)
             button.clicked.connect(lambda _=False, a=action: self._answer(a))
             self._answers.addWidget(button)
             self.buttons.append(button)

@@ -28,6 +28,6 @@ Une position « fixe » (une seule pour toute la vidéo, fréquente sur les cam�
 
 ## Photos déjà géolocalisées
 
-Onglet **2. Images** : choisissez le dossier, puis **Voir sur la carte**. La position et le cap sont lus dans les
+Onglet **2. Photos** : choisissez le dossier, puis **Placer sur la carte**. La position et le cap sont lus dans les
 images ; l'envoi se fait ensuite sans les modifier. Vérifié sur des photos 360 GoPro MAX et Fusion, Insta360 Titan,
 Ricoh Theta V et Z1, Labpano Pilot, Samsung Gear 360 et Garmin VIRB 360.

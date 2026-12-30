@@ -24,7 +24,7 @@ Choisir la vidéo, vérifier le GPS, extraire une image tous les N mètres. Voir
 
 ## 5. Contrôler les photos (onglet 2. Photos)
 
-Voir sur la carte, retirer les photos gênantes, écarter les floues, positionner avec un GPX. Voir
+Placer sur la carte, retirer les photos gênantes, écarter les floues, positionner avec un GPX. Voir
 [l'onglet Photos](guide/assistant.md#photos) et le [tutoriel photos + GPX](tutoriels/images-et-gpx.md).
 
 ## 6. Envoyer (onglet 3. Envoi)

@@ -17,6 +17,7 @@ try:  # Qt6 : QShortcut est dans QtGui
 except ImportError:
     from qgis.PyQt.QtWidgets import QShortcut
 
+from . import ui
 from .core import catalog, service, tags
 from .lists_dialog import ListsDialog
 
@@ -149,7 +150,7 @@ class ObjectForm(QGroupBox):
         stack.addWidget(box)
         self.preview = QLabel("")
         self.preview.setWordWrap(True)
-        self.preview.setStyleSheet("color: gray")
+        self.preview.setStyleSheet("color: #3f465a")
         stack.addWidget(self.preview)
         stack.addStretch(1)
         zone.setWidget(inner)
@@ -167,6 +168,7 @@ class ObjectForm(QGroupBox):
         self.object.currentTextChanged.connect(self._fill_fields)
         self.tag.textChanged.connect(self._preview)
         self.reload_lists()
+        ui.dress(self)
 
     def reload_lists(self):
         current = self.category.currentText()

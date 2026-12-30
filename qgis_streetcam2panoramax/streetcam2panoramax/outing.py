@@ -6,9 +6,11 @@ import os
 
 from qgis.gui import QgsCollapsibleGroupBox
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout
+from qgis.PyQt.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout
 
-DONE, NEXT, LATER = "✔", "●", "○"
+from . import ui
+
+DONE = "✔"
 
 
 class Outing(QgsCollapsibleGroupBox):
@@ -16,14 +18,24 @@ class Outing(QgsCollapsibleGroupBox):
         super().__init__("Sortie")
         self.on_action, self.on_folder, self.recent = on_action, on_folder, recent
         self.action = ""
-        lay = QVBoxLayout(self)
-        lay.setSpacing(2)
-        self.lines = QLabel("")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 4, 0, 0)
+        board = QFrame()  # le cadre distingue le suivi des etapes de travail situees dessous
+        board.setObjectName("board")
+        board.setStyleSheet("#board { background: %s; border: 2px solid %s; border-radius: 8px; }" % (ui.PALE, ui.NIGHT))
+        outer.addWidget(board)
+        lay = QVBoxLayout(board)
+        lay.setSpacing(4)
+        self.head = ui.Label("")
+        ui.heading(self.head)
+        lay.addWidget(self.head)
+        self.lines = ui.Label("")
         self.lines.setTextFormat(Qt.TextFormat.RichText)
         self.lines.setWordWrap(True)
         lay.addWidget(self.lines)
         row = QHBoxLayout()
         self.next = QPushButton("")
+        ui.main(self.next)  # la suite de la sortie : bouton plein des sa creation
         self.next.clicked.connect(lambda _=False: self.on_action(self.action))
         row.addWidget(self.next, 1)
         other = QPushButton("Autre sortie")
@@ -33,6 +45,7 @@ class Outing(QgsCollapsibleGroupBox):
         row.addWidget(other)
         lay.addLayout(row)
         self.hide()
+        ui.dress(self)
 
     def _fill(self, menu):
         menu.clear()
@@ -49,14 +62,21 @@ class Outing(QgsCollapsibleGroupBox):
     def show_status(self, status):
         steps = status["steps"]
         first = next((i for i, step in enumerate(steps) if not step[2]), None)
-        lines = []
+        cells = []
         for i, (name, detail, done) in enumerate(steps):
-            mark, color = (DONE, "#2e7d32") if done else (NEXT, "#1565c0") if i == first else (LATER, "#888888")
-            lines.append('<span style="color:%s">%s</span> %s : %s' % (
-                color, mark, "<b>%s</b>" % name if i == first else name, html.escape(detail)))
+            # faite : vert ; en cours : bleu plein ; a venir : blanc
+            back, ink, mark = ("#e3f4e4", "#1b5e20", DONE) if done else (ui.BLUE, ui.WHITE, str(i + 1)) \
+                if i == first else (ui.WHITE, "#6b6b6b", str(i + 1))
+            cells.append('<td width="%d%%" align="center" bgcolor="%s" style="color:%s">'
+                         '<span style="font-size:large;font-weight:bold;color:%s">%s</span><br>'
+                         '<span style="font-weight:bold;color:%s">%s</span><br>'
+                         '<span style="font-size:small;color:%s">%s</span></td>'
+                         % (100 // len(steps), back, ink, ink, mark, ink, name, ink, html.escape(detail)))
+        done_count = sum(1 for step in steps if step[2])
+        self.head.setText("Avancement : %d étape(s) sur %d" % (done_count, len(steps)))
         folder = os.path.normpath(status["folder"])
-        self.setTitle("Sortie : %s" % (os.path.basename(folder) or folder))
-        self.lines.setText("<br>".join(lines))
+        self.setTitle("Suivi de la sortie : %s" % (os.path.basename(folder) or folder))
+        self.lines.setText('<table width="100%%" cellspacing="3" cellpadding="2"><tr>%s</tr></table>' % "".join(cells))
         self.action = status["action"]
         self.next.setText(status["button"] + " →")
         self.show()

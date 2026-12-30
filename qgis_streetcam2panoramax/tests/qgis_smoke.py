@@ -231,7 +231,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
 ROUTE_MODEL = "streetcam2panoramax:itineraire_de_collecte"
-check("27 algorithmes et 4 modeles enregistres", len(ids) == 31 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
+check("28 algorithmes et 4 modeles enregistres", len(ids) == 32 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
 
 
 def run(alg, params, feedback=None):
@@ -696,6 +696,38 @@ check("relecture : ajout superpose = cadre complete", len(annots()) == 1
 rev.form.tag.setText("osm|natural=tree")
 rev.add_box([120, 20, 170, 90])
 check("relecture : objet oublie ajoute", len(annots()) == 2 and len(rev.items) == 2, annots())
+
+# tags d'une campagne deja envoyee : photo, puis campagne
+from qgis.PyQt.QtWidgets import QPushButton  # noqa: E402
+
+ph = lambda: fake.items[col][0]["properties"].get("semantics") or []  # noqa: E731
+rev.show_photo(0)
+rev.form.tag.setText("surface=asphalt")
+rev.add_to_photo()
+check("apres envoi : tag ajoute a la photo", {"key": "surface", "value": "asphalt"} in ph(), ph())
+rev.tag_choice.setCurrentIndex(rev.tag_choice.findData("surface"))
+rev.untag()
+rev.ask_bar.findChildren(QPushButton)[0].click()
+check("apres envoi : tag retire de la photo", not any(t["key"] == "surface" for t in ph()), ph())
+questions = []
+from qgis.PyQt.QtWidgets import QPushButton  # noqa: E402
+from streetcam2panoramax.tags_panel import TagsPanel  # noqa: E402
+
+panneau = TagsPanel(lambda p, cb: run_now("edit_tags", dict(p, INSTANCE=BASE), "Tags", lambda res, ctx: cb(res)),
+                    lambda question, choices: questions.append((question, choices)))
+fake.cols[col]["semantics"] = [{"key": "transport", "value": "car"}]
+panneau.open(us3, "lot3", "")
+check("tags de campagne : etat lu sur le serveur", panneau.transport.currentData() == "car", panneau.before)
+panneau.transport.setCurrentIndex(panneau.transport.findData("bike"))
+panneau.weather.setCurrentIndex(panneau.weather.findData("clouds"))
+panneau.height.setValue(1.2)
+panneau.check()
+check("tags de campagne : rien n'est ecrit avant confirmation",
+      fake.cols[col]["semantics"] == [{"key": "transport", "value": "car"}] and len(questions) == 1 and bool(questions[0][1]), questions)
+questions[0][1][0][1]()
+check("tags de campagne : envoyes avec la hauteur",
+      {(t["key"], t["value"]) for t in fake.cols[col]["semantics"]} == {("transport", "bike"), ("weather", "clouds")}
+      and any(t["key"] == "camera:height" for t in ph()), (fake.cols[col]["semantics"], ph()))
 rev._loaded_once = False  # comme a la reouverture du lot
 rev.state.setCurrentIndex(0)
 rev.reload()
@@ -1129,7 +1161,33 @@ dlg.folder.setFilePath(near)
 wait(lambda: not dlg._jobs, 30)
 check("sortie : avancement affiche, calcule en arriere-plan", not dlg.outing.isHidden() and "3 image(s)" in dlg.outing.lines.text()
       and dlg.outing.action in ("send", "uploads"), (dlg.outing.lines.text(), dlg.outing.action))
+# la campagne regardee : une ligne du suivi puis un dossier, et retour
+avant = dlg.folder.filePath()
+dlg._fill_table([{"id": "L9", "titre": "ancienne", "cree": "2026-01-01 10:00", "images": 12, "etat": "sequence",
+                  "visibilite": "anyone", "sequences": [], "dossier": "", "erreurs": ""}])
+dlg.table.cellClicked.emit(0, 0)
+check("suivi : la campagne cliquee s'affiche", "ancienne" in dlg.outing.title()
+      and dlg.outing.next.text().startswith("Voir les photos"), (dlg.outing.title(), dlg.outing.next.text()))
+dlg.folder.setFilePath(tempfile.mkdtemp())
+dlg.folder.setFilePath(avant)
+wait(lambda: os.path.basename(avant) in dlg.outing.title(), 20)
+check("suivi : un dossier choisi reprend la main", os.path.basename(avant) in dlg.outing.title(), dlg.outing.title())
+dlg.table.cellClicked.emit(0, 0)
+check("suivi : retour sur la campagne deja publiee", "ancienne" in dlg.outing.title(), dlg.outing.title())
+dlg.folder.setFilePath("")
+dlg.folder.setFilePath(avant)
+dlg._fill_table([])
+wait(lambda: os.path.basename(avant) in dlg.outing.title(), 20)
+from streetcam2panoramax.help import Notice
+QgsSettings().remove("streetcam2panoramax/bandeau/essai")
+banner = Notice("essai", "Titre", "Texte")
+replie = banner.body.isHidden()
+banner.toggle.click()
+again = Notice("essai", "Titre", "Texte")
+check("bandeau : replie au depart, le choix est retenu", replie and not banner.body.isHidden()
+      and not again.body.isHidden())
 dlg.outing.next.click()
+wait(lambda: not dlg._jobs, 30)  # « Voir les photos » charge le lot en arriere-plan
 check("sortie : le bouton mene a l'etape suivante", dlg.tabs.currentIndex() in (4, 5), dlg.tabs.currentIndex())
 
 
@@ -1239,6 +1297,17 @@ canvas.setExtent(QgsRectangle(calage._to_map(*mark["vrai"]).x() - 1e-3, calage._
 calage._map_clicked(calage._to_map(*mark["vrai"]))
 check("calage : depuis la carte, photo du repere et visee", calage.name() == mark["photo"] and calage.stop == row
       and calage.view.seen and canvas.mapTool() is calage.browse, (calage.name(), calage.stop, row))
+calage.go_to_stop((row + 1) % len(calage.status["jalons"]))
+from qgis.PyQt.QtCore import QPoint
+from qgis.PyQt.QtTest import QTest
+target = calage._to_map(*mark["vrai"])
+canvas.resize(600, 400)
+canvas.setExtent(QgsRectangle(target.x() - 2e-3, target.y() - 2e-3, target.x() + 1e-3, target.y() + 1e-3))  # hors centre
+spot = canvas.getCoordinateTransform().transform(target)
+QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                 QPoint(int(round(spot.x())), int(round(spot.y()))))
+check("calage : un vrai clic sur la carte mene au repere", calage.name() == mark["photo"] and calage.stop == row,
+      (calage.name(), calage.stop, row))
 check("calage : reperes et ecarts sur la carte",
       QgsProject.instance().mapLayersByName("Calage : repères")[0].featureCount() == 2
       and QgsProject.instance().mapLayersByName("Calage : écarts")[0].featureCount() == 1)
@@ -1279,6 +1348,18 @@ for tab in range(4):
     calage.dock.grab().save(os.path.join(os.environ.get("PANO_CAPTURES", tmp), "calage%d.png" % (tab + 1)))
 check("calage : tient dans un volet bas", calage.minimumSizeHint().height() <= 450
       and calage.minimumSizeHint().width() <= 1000, (calage.minimumSizeHint().width(), calage.minimumSizeHint().height()))
+dlg.goto(3)
+dlg.folder.setFilePath(src)
+wait(lambda: not dlg._jobs, 30)
+dlg.folder.setFilePath(rue)
+wait(lambda: not dlg._jobs and "1.50 m" in dlg.card_height.text(), 30)
+check("onglet Photos : cartes a jour au changement de dossier", "1.50 m" in dlg.card_height.text()
+      and "photos" in dlg.btn_next_send.text(), (dlg.card_height.text(), dlg.btn_next_send.text()))
+from qgis.PyQt.QtWidgets import QPushButton, QToolButton
+cut = [(b.text(), b.width(), b.sizeHint().width()) for root in (dlg, calage)
+       for kind in (QPushButton, QToolButton) for b in root.findChildren(kind)
+       if b.text() and b.isVisible() and b.width() < b.sizeHint().width()]
+check("boutons : aucun libelle rogne", not cut, cut)
 calage.shutdown()
 dlg.calibrator = None
 dlg.iface.removeDockWidget(calage.dock)

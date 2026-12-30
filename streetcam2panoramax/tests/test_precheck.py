@@ -79,6 +79,11 @@ class PrecheckTests(unittest.TestCase):
         self.history.forget_sent(URL, "lot-1")
         self.assertNotIn("a.jpg", precheck.refused(self.files, URL, (1.0, 60.0), self.history))
 
+    def test_close_pictures_stay_refused_once_their_neighbours_are_sent(self):
+        self.history.add_sent(URL, "lot-1", [file_digest(self.files[i]) for i in (0, 1, 4)])
+        found = precheck.refused(self.files, URL, (1.0, 60.0), self.history)
+        self.assertEqual(precheck.describe(found), "2 trop proches de la précédente, 3 déjà envoyées")
+
     def test_rules_come_from_the_instance(self):
         self.assertEqual(precheck.server_rules(Client({"defaults": {"duplicate_distance": 2, "duplicate_rotation": 30}})),
                          (2.0, 30.0))

@@ -15,6 +15,7 @@ from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                  QListWidget, QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
+from . import ui
 from .algorithms import ROUTE_PROPERTY, PlanRouteAlgorithm as algo
 from .core import geocodage, itineraire
 from .place_widget import PlaceEdit, map_centre
@@ -111,6 +112,7 @@ class RouteTab(QWidget):
         for button in self.pick_buttons.values():
             button.setEnabled(iface is not None)
         self.reload()
+        ui.dress(self)
 
     def _with_pick(self, key, edit):
         holder = QWidget()

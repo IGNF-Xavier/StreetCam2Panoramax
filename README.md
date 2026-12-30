@@ -36,7 +36,7 @@ Anciennement « Panoramax GoPro » (`gopro2panoramax`).
 Dans QGIS, tout est disponible de deux façons :
 
 - un **panneau guidé** à côté de la carte (icône dans la barre d'outils) ;
-- un **fournisseur Processing « StreetCam2Panoramax »** (27 algorithmes et 4 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
+- un **fournisseur Processing « StreetCam2Panoramax »** (28 algorithmes et 4 modèles prêts à l'emploi) utilisable dans la boîte à outils, le modeleur
   graphique, le traitement par lots et `qgis_process`.
 
 ## Ce qui est inscrit dans les tags

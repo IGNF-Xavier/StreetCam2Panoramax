@@ -106,8 +106,10 @@ def refused(files: List[str], api_url: str, rules: Optional[Tuple[float, float]]
     sent = history.sent(api_url, except_lot=current_lot)
     out = {os.path.basename(p): SENT for p in files if sent and file_digest(p) in sent}
     if rules:
-        rest = [p for p in files if os.path.basename(p) not in out]
-        out.update((name, CLOSE) for name in too_close(rest, *rules, keep=described(rest)))
+        # sur tout le dossier, envoyees comprises : sinon une photo ecartee au premier envoi repartirait seule
+        # au suivant, faute de voisine a qui la comparer
+        for name in too_close(files, *rules, keep=described(files)):
+            out.setdefault(name, CLOSE)
     return out
 
 

@@ -10,6 +10,7 @@ from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QTableWidget,
                                  QTableWidgetItem, QVBoxLayout)
 
+from . import ui
 from .core import catalog
 
 HEADERS = ["Famille", "Objet", "Tag OSM de l'objet", "Champ", "Clé OSM du champ", "Choix (libelle=valeur ; ...)"]
@@ -65,6 +66,7 @@ class ListsDialog(QDialog):
         lay.addLayout(row)
         self.fill(catalog.to_rows())
         self.table.resizeColumnsToContents()
+        ui.dress(self)
 
     def fill(self, rows):
         self.table.setRowCount(len(rows))

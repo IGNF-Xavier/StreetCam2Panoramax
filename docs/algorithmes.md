@@ -31,6 +31,7 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 | `list_uploads` | lister ses envois | | `OUTPUT` (table) |
 | `list_objects` | lister les objets d'un envoi sur le serveur | `UPLOAD_SET` | `OUTPUT` (points), `COUNT` |
 | `edit_object` | ajouter, corriger ou supprimer un objet | `ACTION`, `COLLECTION`, `PICTURE`, `ANNOTATION`, `SHAPE`, `TAGS`, `CONFIRM` | `MESSAGE` |
+| `edit_tags` | compléter ou corriger les tags d'une campagne envoyée | `UPLOAD_SET`, `CAMPAIGN`, `CAMPAIGN_REMOVE`, `TAGS`, `REMOVE`, `PICTURES`, `LENS`, `HEIGHT`, `FOLDER`, `DRY_RUN` | `PHOTOS`, `CHANGES`, `INFO`, `MESSAGE` |
 | `set_visibility` | changer la visibilité | `UPLOAD_SET`, `VISIBILITY` (0 moi seul, 1 connectés, 2 public), `CONFIRM` (exigé pour public) | `UPLOAD_SET` |
 | `publish_pictures` | publier ou retirer des photos | `UPLOAD_SET`, `PICTURES` (vide = tout), `PUBLIC`, `CONFIRM` | `RESULT`, `UPLOAD_SET` |
 | `delete_upload` | supprimer un envoi | `UPLOAD_SET`, `CONFIRM` (obligatoire) | |

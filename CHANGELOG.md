@@ -2,6 +2,22 @@
 
 ## 1.3.0 - en préparation
 
+- Présentation aux couleurs de Panoramax : en-tête, onglets, titres et boutons à icônes, bleu pour avancer, contour
+  rouge pour retirer
+- Aide « Comment faire ? » sur chaque écran, que l'on masque et rouvre à tout moment
+- Informations en plus grand et en texte foncé, jamais écrasées par les boutons
+- Corrigé : « publier » n'est plus proposé pour un lot ou des photos déjà publics
+- Corrigé : le suivi de la sortie reste affiché après un redémarrage et suit le lot choisi
+- Compléter ou corriger les tags d'une campagne déjà envoyée, même sans l'extension : déplacement, météo,
+  objectif, hauteur de caméra, calage, tags de photo ; traitement `edit_tags`, avec simulation avant écriture
+- Les campagnes envoyées autrement apparaissent dans le Suivi
+- Le tableau de bord et la vue Photos suivent la dernière campagne choisie, dossier ou ligne du Suivi ; pour une
+  campagne publiée, son bouton montre les photos
+- Onglet Objets : un bandeau replié dit ce que deviennent les descriptions, avec le renvoi vers Panoramax2Vector pour la saisie
+  géolocalisée
+- Suivi de la sortie en tableau de bord ; fond de carte chargé à l'ouverture du recalage
+- Corrigé : les photos trop proches, écartées à un premier envoi, n'étaient plus reconnues au suivant
+- Corrigé : clic sur un repère ou un jalon de la carte, compteurs de l'onglet Photos
 - Onglet Photos en trois blocs (vérifier, caler, décrire), avec l'état du calage et le nombre de photos à envoyer
 - Volet Calage : aller à une photo par son numéro, suivre celle choisie sur la carte, barre du parcours avec ses jalons
 - Jalons en vert (calé) ou orange (à faire), tableau par jalon, jalon acceptable sans repère

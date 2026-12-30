@@ -20,6 +20,8 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QHBoxLayo
                                  QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QFrame, QHeaderView)
 
 from . import layers
+from . import ui
+from .help import HelpBox
 from .core import calibration, service
 from .tag_dialog import PhotoView, _pos
 
@@ -50,18 +52,18 @@ CLICK_PIXELS = 14
 
 
 def _label(text="", muted=False, colour=""):
-    label = QLabel(text)
+    label = ui.Label(text)
     label.setWordWrap(True)
     if muted:
-        label.setStyleSheet("color: palette(placeholder-text);")
+        label.setStyleSheet("color: #3f465a;")
     if colour:
         label.setStyleSheet("color: %s;" % colour)
     return label
 
 
 def _title(text):
-    label = QLabel(text)
-    label.setStyleSheet("font-weight: bold;")
+    label = ui.Label(text)
+    ui.heading(label)
     return label
 
 
@@ -198,9 +200,11 @@ class BrowseTool(QgsMapToolPan):
     def canvasReleaseEvent(self, event):
         still = self._down is not None and (event.pos() - self._down).manhattanLength() < 5
         self._down = None
+        # le point se lit avant : un clic simple recentre la carte, et le meme pixel designe ensuite autre chose
+        point = self.toMapCoordinates(event.pos()) if still and event.button() == Qt.MouseButton.LeftButton else None
         super().canvasReleaseEvent(event)
-        if still and event.button() == Qt.MouseButton.LeftButton:
-            self.clicked(self.toMapCoordinates(event.pos()))
+        if point is not None:
+            self.clicked(point)
 
 
 class AimView(PhotoView):
@@ -294,9 +298,11 @@ class CalibratePanel(QWidget):
         self._build()
         if self._canvas() is not None:
             self._canvas().selectionChanged.connect(self._map_selection)
+        ui.dress(self)
+        ui.fit_tabs(self.tabs)
 
     # ------------------------------------------------------------ interface --
-    def _page(self, buttons):
+    def _page(self, buttons, key):
         """Onglet : contenu qui defile, boutons de navigation toujours visibles en bas."""
         page = QWidget()
         outer = QVBoxLayout(page)
@@ -305,6 +311,7 @@ class CalibratePanel(QWidget):
         area.setFrameShape(QFrame.Shape.NoFrame)
         body = QWidget()
         lay = QVBoxLayout(body)
+        lay.addWidget(HelpBox(key))
         area.setWidget(body)
         outer.addWidget(area, 1)
         row = QHBoxLayout()
@@ -331,14 +338,14 @@ class CalibratePanel(QWidget):
         column.addWidget(self.view, 1)
         row = QHBoxLayout()
         row.addWidget(_button("\u25c0", lambda: self.show_photo(self.index - 1), "Photo précédente"))
-        row.addWidget(QLabel("Photo"))
+        row.addWidget(ui.Label("Photo"))
         self.number = QSpinBox()
         self.number.setKeyboardTracking(False)
         self.number.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         self.number.setToolTip("Saisissez un numéro pour aller à cette photo")
         self.number.valueChanged.connect(lambda value: self.show_photo(value - 1))
         row.addWidget(self.number)
-        self.photo_count = QLabel("")
+        self.photo_count = ui.Label("")
         row.addWidget(self.photo_count)
         row.addWidget(_button("\u25b6", lambda: self.show_photo(self.index + 1), "Photo suivante"))
         row.addStretch(1)
@@ -360,7 +367,7 @@ class CalibratePanel(QWidget):
 
     def _camera_tab(self):
         page, lay = self._page([_button("Choisir un autre objectif", lambda: self.host.goto_send()),
-                                _button("Hauteur", lambda: self.tabs.setCurrentIndex(TAB_HEIGHT))])
+                                _button("Hauteur", lambda: self.tabs.setCurrentIndex(TAB_HEIGHT))], "camera")
         lay.addWidget(_title("Lu automatiquement"))
         self.camera_rows = QVBoxLayout()
         lay.addLayout(self.camera_rows)
@@ -368,8 +375,8 @@ class CalibratePanel(QWidget):
         self.tabs.addTab(page, "1 Caméra")
 
     def _height_tab(self):
-        page, lay = self._page([_button("Caméra", lambda: self.tabs.setCurrentIndex(TAB_CAMERA)),
-                                _button("Garder et recaler", lambda: self.tabs.setCurrentIndex(TAB_SHIFT))])
+        page, lay = self._page([_button("\u2190 Caméra", lambda: self.tabs.setCurrentIndex(TAB_CAMERA)),
+                                _button("Garder et recaler", lambda: self.tabs.setCurrentIndex(TAB_SHIFT))], "hauteur")
         lay.addWidget(_title("Comment obtenir la hauteur"))
         row = QHBoxLayout()
         self.methods = []
@@ -420,8 +427,8 @@ class CalibratePanel(QWidget):
         self.tabs.addTab(page, "2 Hauteur")
 
     def _shift_tab(self):
-        page, lay = self._page([_button("Hauteur", lambda: self.tabs.setCurrentIndex(TAB_HEIGHT)),
-                                _button("Vérifier et publier", lambda: self.tabs.setCurrentIndex(TAB_PUBLISH))])
+        page, lay = self._page([_button("\u2190 Hauteur", lambda: self.tabs.setCurrentIndex(TAB_HEIGHT)),
+                                _button("Vérifier et publier", lambda: self.tabs.setCurrentIndex(TAB_PUBLISH))], "recalage")
         lay.addWidget(_label("Vue de dessus (référence)", muted=True))
         row = QHBoxLayout()
         self.reference = QComboBox()
@@ -432,7 +439,7 @@ class CalibratePanel(QWidget):
         head = QHBoxLayout()
         head.addWidget(_title("Parcours recalé"))
         head.addStretch(1)
-        self.covered = QLabel("")
+        self.covered = ui.Label("")
         head.addWidget(self.covered)
         lay.addLayout(head)
         self.bar = TrackBar()
@@ -467,7 +474,7 @@ class CalibratePanel(QWidget):
 
     def _publish_tab(self):
         self.btn_publish = _button("Publier", lambda: self.host.publish_from_calibration())
-        page, lay = self._page([_button("Recalage", lambda: self.tabs.setCurrentIndex(TAB_SHIFT)), self.btn_publish])
+        page, lay = self._page([_button("\u2190 Recalage", lambda: self.tabs.setCurrentIndex(TAB_SHIFT)), self.btn_publish], "publier")
         lay.addWidget(_title("Ce qui partira avec les photos"))
         self.publish_rows = QVBoxLayout()
         lay.addLayout(self.publish_rows)
@@ -590,6 +597,8 @@ class CalibratePanel(QWidget):
         self.view.update()
         tab = self.tabs.currentIndex()
         if tab in (TAB_SHIFT, TAB_PUBLISH):
+            layers.ensure_basemap()  # projet neuf : on ne recale pas sur une carte vide
+            self._fill_reference()
             self._draw_map(zoom=True)
         if tab == TAB_SHIFT:
             self.go_to_stop(self.stop, self.mark)
@@ -638,6 +647,7 @@ class CalibratePanel(QWidget):
         height = bool(s and s["hauteur"][0])
         self.tabs.setTabText(TAB_CAMERA, "1 Caméra \u2713" if s and s["objectif"]["photos"] else "1 Caméra")
         self.tabs.setTabText(TAB_HEIGHT, "2 Hauteur \u2713" if height else "2 Hauteur")
+        ui.fit_tabs(self.tabs)
         if self.tabs.currentIndex() in (TAB_SHIFT, TAB_PUBLISH):
             self._draw_map()
 
@@ -687,13 +697,17 @@ class CalibratePanel(QWidget):
         if not self.mount.hasFocus():
             self.mount.setText(s.get("montage", "") if s else "")
 
-    def _fill_shift(self, s):
+    def _fill_reference(self):
+        """Liste des fonds de la carte, dont l'un sert de reference au recalage."""
         names = [l.name() for l in QgsProject.instance().mapLayers().values() if l.type() == Qgis.LayerType.Raster]
         current = self.reference.currentText()
         self.reference.clear()
         self.reference.addItems(names)
         if current:
             self.reference.setCurrentText(current)
+
+    def _fill_shift(self, s):
+        self._fill_reference()
         stops = s.get("jalons", [])
         self.stop = max(0, min(self.stop, len(stops) - 1))
         self.bar.set_track(s.get("trace", []))
@@ -777,7 +791,8 @@ class CalibratePanel(QWidget):
             return
         found = self.host.send_count(self.folder)
         count, refused = found if found else (self.status["photos"], "")
-        self.btn_publish.setText("Publier %d photos" % count)
+        self.btn_publish.setText("Publier %d photos" % count if count else "Rien à publier")
+        self.btn_publish.setEnabled(bool(count))
         self.publish_refused.setText("Écartées à l'envoi : %s." % refused if refused else "")
 
     # --------------------------------------------------------------- actions --

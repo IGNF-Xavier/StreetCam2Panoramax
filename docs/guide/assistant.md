@@ -46,8 +46,8 @@ trace et relancer** prend un GPX ou un FIT du même trajet. QGIS reste utilisabl
 
 ![Onglet Photos](../images/images.png)
 
-- **Voir sur la carte** : charge `track.geojson` et `images.geojson` du dossier.
-- **Écarter les images floues** : déplace les images floues dans `_flous` ; `sharpness.csv` donne le score de chacune.
+- **Placer sur la carte** : charge `track.geojson` et `images.geojson` du dossier.
+- **Écarter les floues** : déplace les images floues dans `_flous` ; `sharpness.csv` donne le score de chacune.
   Rien n'est supprimé. Un fichier qui ne peut pas être lu est signalé et reste en place (`illisible` dans le CSV).
 - **Décrire** (bloc « Décrire les objets ») : voir [Décrire les objets](#decrire-les-objets).
 - **Retirer des photos de l'envoi** : voir [ci-dessous](#retirer-des-photos).
@@ -80,8 +80,8 @@ journal de cet ordinateur ; ouvrir **Suivi** les actualise depuis le serveur.
 
 ## La vue « Photos » { #photos-vue }
 
-Après « Voir sur la carte », une extraction, un positionnement par GPX ou **Voir les photos et publier**, la vue
-« Photos » s'ouvre dans un volet sous la carte, qu'elle ne recouvre pas ; le bouton **Voir les photos** la rouvre. Comme
+Après « Placer sur la carte », une extraction, un positionnement par GPX ou **Voir les photos et publier**, la vue
+« Photos » s'ouvre dans un volet sous la carte, qu'elle ne recouvre pas ; le bouton **Feuilleter les photos** la rouvre. Comme
 les autres volets de QGIS, il se redimensionne par son bord, se ferme, se déplace ou se détache par sa barre de titre,
 par exemple sur un second écran. Elle sert à voir, trier, publier, décrire et relire.
 
@@ -176,7 +176,7 @@ La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte r
 - **À droite**, les actions et la description de l'objet.
 
 Pour saisir : choisissez une famille et un objet, renseignez ses champs, puis tracez un **cadre** sur la photo, ou
-**Ajouter à toute la photo**. Pour un tronçon, sélectionnez ses points sur la carte puis **Ajouter aux points
+**Cette photo** (sous « Décrire une photo entière »). Pour un tronçon, sélectionnez ses points sur la carte puis **Ajouter aux points
 sélectionnés**. **Autres tags** accepte toute saisie `clé=valeur` ([syntaxe](https://docs.panoramax.fr/tags/)) ; le champ se vide
 après chaque ajout, sauf si **Garder pour l'objet suivant** est coché. La saisie
 est gardée dans `panoramax_tags.json`, à côté des images, et part avec elles.
@@ -242,3 +242,28 @@ un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.
 ![Onglet Suivi](../images/mes-envois.png)
 
 Voir [Gérer ses envois](envois.md).
+
+## Compléter les tags d'une campagne envoyée
+
+Dans « 4. Suivi », choisissez une campagne puis **Compléter les tags de la campagne**. Cela vaut pour les campagnes
+publiées ou non, y compris celles envoyées avant l'extension ou par un autre outil.
+
+- **Campagne** : mode de déplacement, météo, autres tags `clé=valeur`.
+- **Toutes les photos** : objectif et hauteur de caméra, utiles à la photogrammétrie, et tags à ajouter. Les objectifs
+  proposés correspondent à la taille des photos, ceux de l'appareil indiqué par le serveur en premier.
+- **Calage d'un dossier** : hauteur, inclinaison, objectif et recalage sont repris des fichiers de même nom.
+
+**Vérifier les changements** annonce le nombre de photos touchées sans rien écrire ; l'envoi demande ensuite votre
+accord. Une clé renseignée remplace sa valeur, les autres tags ne sont pas touchés.
+
+Pour une seule photo ou une sélection, ouvrez **Voir les photos** : « Cette photo » et « Les photos sélectionnées sur
+la carte » ajoutent le tag choisi, « Retirer ce tag de la photo » l'enlève.
+
+## Ce que deviennent les descriptions d'objets
+
+Vos descriptions sont partagées avec Panoramax. Une fois la campagne publiée, elles sont visibles de tous : elles
+aident à retrouver des photos, et les cadres peuvent servir à entraîner la reconnaissance automatique.
+
+Un cadre désigne un objet **dans la photo**, pas sur la carte. Pour saisir des objets géolocalisés à partir de votre
+campagne publiée, utilisez [Panoramax2Vector](https://github.com/IGNF-Xavier/Panoramax2Vector).
+

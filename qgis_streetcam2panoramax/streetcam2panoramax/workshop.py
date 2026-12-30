@@ -22,6 +22,8 @@ except ImportError:
     from qgis.PyQt.QtWidgets import QShortcut
 
 from . import layers
+from . import ui
+from .help import HelpBox, Notice
 from .ask import AskBar
 from .core import catalog, objects, review, tags
 from .lists_dialog import ListsDialog, lists_path
@@ -42,6 +44,13 @@ STATES = (("À relire", objects.TODO), ("Tous les états", None), ("Confirmés",
           ("Saisies", objects.MINE))
 STATE_TEXT = {objects.TODO: "détecté par le serveur, à relire", objects.DONE: "confirmé", objects.MINE: "saisi"}
 
+
+# ce que deviennent les descriptions, dit la ou on les saisit
+SHARED = ("Une fois la campagne publi\u00e9e, vos descriptions sont "
+          "visibles de tous : elles aident \u00e0 retrouver des photos, et les cadres peuvent servir \u00e0 entra\u00eener la "
+          "reconnaissance automatique.<br>Un cadre d\u00e9signe un objet <b>dans la photo</b>, pas sur la carte. Pour saisir "
+          "des objets g\u00e9olocalis\u00e9s \u00e0 partir de votre campagne publi\u00e9e, utilisez "
+          "<a href='https://github.com/IGNF-Xavier/Panoramax2Vector'>Panoramax2Vector</a>.")
 
 class ObjectsView(PhotoView):
     """La photo avec les cadres du type choisi, les autres objets en simples points. Un clic choisit un objet."""
@@ -145,7 +154,7 @@ class Timeline(QWidget):
             p.fillRect(QRect(int(i * step), 0, max(1, int(step) - 1), self.height()), color)
         if self.count:
             x = int((self.index + 0.5) * self.width() / self.count)
-            p.fillRect(QRect(x - 1, 0, 3, self.height()), QColor("#1565c0"))
+            p.fillRect(QRect(x - 1, 0, 3, self.height()), QColor(ui.BLUE))
 
     def mousePressEvent(self, event):
         if self.count:
@@ -166,12 +175,14 @@ class Workshop(PhotoActions, QDialog):
         self._cache, self._wanted, self._context = {}, None, None
         self._queue, self._total, self._undo = [], 0, []
         self._families_off, self._ids, self._loaded_once = set(), {}, False
+        self._photo_tags = {}
         self.setWindowFlags(Qt.WindowType.Window)  # fenetre ordinaire : agrandissable, deplacable sur un autre ecran
         self.resize(1400, 820)
         self._build()
         self._shortcuts()
         QgsProject.instance().layersWillBeRemoved.connect(self._layers_removed)
         self.set_context(folder, upload_set, layer)
+        ui.dress(self)
 
     def set_context(self, folder="", upload_set="", layer=None):
         """Change de photos : un dossier, une couche de la carte, ou un lot envoye."""
@@ -220,8 +231,9 @@ class Workshop(PhotoActions, QDialog):
         self.state.blockSignals(False)
         for b in (self.btn_confirm, self.btn_undo, self.btn_checked, self.btn_reload):
             b.setVisible(server)
-        for b in (self.btn_photo, self.btn_points, self.btn_clear):
-            b.setVisible(not server)
+        self.btn_clear.setVisible(not server)
+        for b in (self.tag_choice, self.btn_untag):
+            b.setVisible(server)
         if self.form.hide_detected == server:
             self.form.hide_detected = not server
             self.form.reload_lists()
@@ -237,6 +249,7 @@ class Workshop(PhotoActions, QDialog):
             b.setEnabled(editable)
         self.status.setText("Tracez un cadre sur la photo pour ajouter un objet oublié." if server else
                             "Choisissez l'objet à droite, puis tracez son cadre sur la photo." if editable else "")
+        self._count_selection()
 
     # -- construction ---------------------------------------------------------
     def _build(self):
@@ -270,7 +283,7 @@ class Workshop(PhotoActions, QDialog):
         self.tree.itemClicked.connect(self._tree_clicked)
         self.tree.itemChanged.connect(self._family_toggled)
         col.addWidget(self.tree, 1)
-        hint = QLabel("Décochez les familles à laisser de côté.")
+        hint = ui.Label("Décochez les familles à laisser de côté.")
         hint.setWordWrap(True)
         col.addWidget(hint)
         col.addWidget(_button("Modifier les familles et types…", self.edit_lists))
@@ -287,12 +300,12 @@ class Workshop(PhotoActions, QDialog):
             b.setCheckable(True)
             views.addWidget(b)
         views.addStretch(1)
-        self.title = QLabel("")
+        self.title = ui.Label("")
         self.title.setWordWrap(True)  # sur une ligne, il elargissait la colonne et coupait le volet de droite
         views.addWidget(self.title, 1)
         col.addLayout(views)
         state_row = QHBoxLayout()
-        self.photo_state = QLabel("")
+        self.photo_state = ui.Label("")
         self.photo_state.setWordWrap(True)
         state_row.addWidget(self.photo_state, 1)
         self.btn_checked = _button("Photo vérifiée", self.mark_checked)
@@ -304,7 +317,7 @@ class Workshop(PhotoActions, QDialog):
         self.photo_filter.setToolTip("« Précédente » et « Suivante » ne passent que par ces photos.")
         state_row.addWidget(self.photo_filter)
         col.addLayout(state_row)
-        self.progress = QLabel("")
+        self.progress = ui.Label("")
         self.progress.setWordWrap(True)
         col.addWidget(self.progress)
         self.stack = QStackedWidget()
@@ -350,9 +363,12 @@ class Workshop(PhotoActions, QDialog):
 
         right = QWidget()
         col = QVBoxLayout(right)
-        self.info = QLabel("")
+        self.info = ui.Label()
         self.info.setWordWrap(True)
         self.info.linkActivated.connect(self.show_everything)
+        col.addWidget(HelpBox("objets"))
+        self.shared = Notice("objets", "Descriptions partag\u00e9es avec Panoramax", SHARED)
+        col.addWidget(self.shared)
         col.addWidget(self.info)
         self.btn_confirm = _button("Confirmer (Entrée)", self.confirm)
         self.btn_correct = _button("Corriger avec la description ci-dessous", self.correct)
@@ -367,11 +383,27 @@ class Workshop(PhotoActions, QDialog):
         self.form.on_lists = self._lists_changed
         self.form.lists_button.hide()  # le meme bouton est sous l'arbre
         col.addWidget(self.form)
-        self.btn_photo = _button("Ajouter à toute la photo", self.add_to_photo)
-        self.btn_points = _button("Ajouter aux points sélectionnés sur la carte", self.add_to_selection)
+        self.apply_title = ui.Label("Décrire une photo entière, sans cadre :")
+        self.apply_title.setWordWrap(True)
+        ui.heading(self.apply_title)
+        col.addWidget(self.apply_title)
+        self.btn_photo = _button("Cette photo", self.add_to_photo)
+        self.btn_points = _button("Les photos sélectionnées sur la carte", self.add_to_selection)
+        self.apply_hint = ui.Label("Pour en viser plusieurs, sélectionnez-les sur la carte avec l'outil de sélection "
+                                 "de QGIS.")
+        self.apply_hint.setWordWrap(True)
+        self.apply_hint.setStyleSheet("color: #3f465a;")
         self.btn_clear = _button("Retirer tout de cette photo", self.clear_photo)
         for b in (self.btn_photo, self.btn_points):
             col.addWidget(b)
+        col.addWidget(self.apply_hint)
+        self.tag_choice = QComboBox()  # photo deja envoyee : ses tags, pour en retirer un
+        self.btn_untag = _button("Retirer ce tag de la photo", self.untag)
+        col.addWidget(self.tag_choice)
+        col.addWidget(self.btn_untag)
+        canvas = getattr(getattr(self.host, "iface", None), "mapCanvas", lambda: None)()
+        if canvas is not None:
+            canvas.selectionChanged.connect(self._count_selection)
         col.addSpacing(self.fontMetrics().height() * 2)  # le retrait, a l'ecart des ajouts
         col.addWidget(self.btn_clear)
         self.btn_reload = _button("Relire le serveur", self.reload)
@@ -383,13 +415,14 @@ class Workshop(PhotoActions, QDialog):
             scroll.setWidgetResizable(True)
             scroll.setWidget(page)
             self.tabs.addTab(scroll, label)
+        ui.fit_tabs(self.tabs)
         split.addWidget(self.tabs)
         self.tabs.currentChanged.connect(lambda _: QTimer.singleShot(0, self._fit_panel))
         split.setStretchFactor(1, 1)
         split.setSizes([290, 760, 350])
         self.split = split
 
-        self.status = QLabel("")
+        self.status = ui.Label("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
         self._thumbs = QTimer(self)
@@ -453,6 +486,7 @@ class Workshop(PhotoActions, QDialog):
                           "semantics": [{"key": k, "value": v} for k, v in
                                         (tags._split(t) for t in wanted.split(" ; ") if t)]})
         self._ids = json.loads(res["PICTURES"])
+        self._photo_tags = json.loads(res["TAGS"])
         self._found = found
         if not self._loaded_once:
             items = self._read()
@@ -579,7 +613,7 @@ class Workshop(PhotoActions, QDialog):
                         % (count(0, objects.TO_CHECK), count(0, objects.CHECKED), count(0, objects.NO_DETECTION)))
         text.append("Saisie : %d saisie(s), %d rien à saisir, %d pas encore"
                     % (count(1, objects.ENTERED), count(1, objects.NOTHING), count(1, objects.NOT_ENTERED)))
-        self.progress.setText("<span style='color:gray'>%s · sur %d photo(s)</span>"
+        self.progress.setText("<span style='color:#3f465a'>%s · sur %d photo(s)</span>"
                               % (" — ".join(text), len(values)))
 
     def step(self, way):
@@ -752,6 +786,9 @@ class Workshop(PhotoActions, QDialog):
         self.mark_on_map()
         self.refresh_actions()
         self._describe()
+        if self.server:
+            self._fill_tags()
+            self._count_selection()
 
     def current(self):
         return next((o for o in self.items if o["uid"] == self.uid), None)
@@ -807,7 +844,7 @@ class Workshop(PhotoActions, QDialog):
                               % (hidden, " et ".join(why) or "la sélection"))
             return
         sure = " (%d %%)" % o["confidence"] if (o["confidence"] or -1) >= 0 else ""
-        self.info.setText("<b>%s / %s</b><br>%s%s<br><span style='color:gray'>%s</span>"
+        self.info.setText("<b>%s / %s</b><br>%s%s<br><span style='color:#3f465a'>%s</span>"
                           % (o["family"], o["kind"], STATE_TEXT[o["state"]], sure, tags.format_tags(o["semantics"])))
 
     def _hidden_here(self):
@@ -963,6 +1000,7 @@ class Workshop(PhotoActions, QDialog):
                 tags.add_annotation(self.folder, o["file"], o["box"], wanted)
         self.uid = ""
         self.refresh()
+        self._saved()
         self.status.setText("%d cadre(s) %s." % (len(found), "corrigé(s)" if wanted else "retiré(s)"))
 
     def add_box(self, shape):
@@ -976,14 +1014,62 @@ class Workshop(PhotoActions, QDialog):
         else:
             tags.add_annotation(self.folder, self.names[self.index], shape, wanted)
             self.refresh()
+            self._saved()
             self.status.setText("Cadre ajouté.")
         self.form.added()
 
+    def _count_selection(self, *_):
+        """Le bouton dit combien de photos il vise ; sans selection, il est grise et la ligne dit quoi faire."""
+        count = len(self._map_names())
+        self.btn_points.setText("Les %d photos sélectionnées sur la carte" % count if count > 1 else
+                                "La photo sélectionnée sur la carte" if count else
+                                "Les photos sélectionnées sur la carte")
+        self.btn_points.setEnabled(bool(count) and self.form.isEnabled())
+        self.apply_hint.setVisible(not count)
+
+    def _map_names(self):
+        """Photos selectionnees sur la carte : celles du dossier, ou de la sequence envoyee."""
+        if not self.server:
+            return map_selection(self.folder) if self.has_folder else []
+        if self.layer is None:
+            return []
+        chosen = set(self.layer.selectedFeatureIds())
+        return [name for name, fid in zip(self.names, self.ids) if fid in chosen]
+
+    def _send_tags(self, names, tags_text="", remove=""):
+        params = {"INSTANCE": self.instance, "UPLOAD_SET": self.upload_set, "PICTURES": " ; ".join(names),
+                  "TAGS": tags_text, "REMOVE": remove}
+        self.status.setText("Envoi à Panoramax…")
+
+        def done(res, ctx):
+            self.status.setText(res["MESSAGE"])
+            self.reload()
+
+        self.run_alg("edit_tags", params, "Tags des photos", done, load=False)
+
+    def _fill_tags(self):
+        self.tag_choice.clear()
+        for key, value in self._photo_tags.get(self.names[self.index], []) if self.names else []:
+            self.tag_choice.addItem("%s=%s" % (key, value), key)
+        if not self.tag_choice.count():
+            self.tag_choice.addItem("aucun tag sur cette photo", "")
+        self.btn_untag.setEnabled(bool(self.tag_choice.currentData()))
+
+    def untag(self):
+        key, name = self.tag_choice.currentData(), self.names[self.index]
+        if key:
+            self._ask("Retirer « %s » de cette photo sur le serveur ?" % self.tag_choice.currentText(), "Retirer",
+                      lambda: self._send_tags([name], remove=key))
+
     def add_to_photo(self):
         wanted = self.form_tags()
-        if wanted and self.names:
+        if wanted and self.names and self.server:
+            self._send_tags([self.names[self.index]], tags.format_tags(wanted))
+            self.form.added()
+        elif wanted and self.names:
             tags.add_tags(self.folder, [self.names[self.index]], wanted)
             self.show_photo(self.index)
+            self._saved()
             self.status.setText("Ajouté à la photo.")
             self.form.added()
 
@@ -991,12 +1077,20 @@ class Workshop(PhotoActions, QDialog):
         wanted = self.form_tags()
         if not wanted:
             return
+        if self.server:
+            names = self._map_names()
+            if names:
+                text = tags.format_tags(wanted)
+                self._ask("Ajouter à %d photo(s) sur le serveur ?\n\n%s" % (len(names), text), "Ajouter",
+                          lambda: self._send_tags(names, text))
+            return
         names = map_selection(self.folder)
         if not names:
             self.status.setText("Aucune photo de ce dossier n'est sélectionnée : affichez les points (« Voir sur la "
                                 "carte »), puis sélectionnez-les avec l'outil de sélection de QGIS.")
             return
         tags.add_tags(self.folder, names, wanted)
+        self._saved()
         self.status.setText("Ajouté à %d photo(s) sélectionnée(s)." % len(names))
         self.form.added()
 
@@ -1004,7 +1098,13 @@ class Workshop(PhotoActions, QDialog):
         if self.names:
             tags.clear(self.folder, [self.names[self.index]])
             self.refresh()
+            self._saved()
             self.status.setText("Tags et cadres de la photo retirés.")
+
+    def _saved(self):
+        """Le panneau principal suit les compteurs des que les tags du dossier changent."""
+        if hasattr(self.host, "refresh_cards"):
+            self.host.refresh_cards()
 
     # -- file d'envoi au serveur ----------------------------------------------
     def send(self, changes):
