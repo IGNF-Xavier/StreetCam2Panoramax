@@ -132,6 +132,20 @@ class LensTest(unittest.TestCase):
         lens.remember(self.folder, None, ["a.jpg"])
         self.assertFalse(os.path.exists(self.path(lens.FILE)))
 
+    def test_warp_without_settings_is_left_aside(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "warp.json")
+            good = {"projection_type": "brown", "width": 1920, "height": 1080, "focal_x": 0.8, "focal_y": 0.8}
+            for data, expected in (({"a": good, "b": {"field": "SuperView", "images": ["x.jpg"]}}, ["a"]),
+                                   ({"b": {"field": "SuperView"}}, None), ({"field": "HyperView"}, None)):
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+                if expected:
+                    self.assertEqual(list(lens.load_cameras(path)), expected)
+                else:
+                    with self.assertRaisesRegex(ValueError, "sans réglages"):
+                        lens.load_cameras(path)
+
     def test_imported_file_wins(self):
         picture = photo(self.folder, "a.jpg", size=(1600, 1200))
         value = json.loads(lens.tags([picture], self.write({"ma camera": self.brown()}))["a.jpg"][0]["value"])

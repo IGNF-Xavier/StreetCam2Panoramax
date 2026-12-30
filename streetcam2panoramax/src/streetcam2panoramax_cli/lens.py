@@ -273,6 +273,12 @@ def _check_warp(entry: dict) -> dict:
     return checked
 
 
+def _without_settings(entry) -> bool:
+    """Un etirement dont seul le champ est connu : rien a appliquer, les autres entrees du fichier restent lues."""
+    return isinstance(entry, dict) and not entry.get("camera") and (
+        set(entry) - {"images"} == {"field"} or entry.get("projection_type") == "warp")
+
+
 def load_cameras(path: str) -> Dict[str, dict]:
     """Les cameras d'un cameras.json (OpenSfM / OpenDroneMap). Leve ValueError s'il est inutilisable."""
     try:
@@ -280,9 +286,13 @@ def load_cameras(path: str) -> Dict[str, dict]:
             data = json.load(f)
         if not isinstance(data, dict) or not data:
             raise ValueError("le fichier ne contient pas de caméra")
-        if "projection_type" in data or "camera" in data:  # une seule camera, sans son identifiant
+        # une seule camera, sans son identifiant
+        if "projection_type" in data or "camera" in data or set(data) - {"images"} == {"field"}:
             data = {os.path.splitext(os.path.basename(path))[0]: data}
         cameras = {}
+        data = {key: camera for key, camera in data.items() if not _without_settings(camera)}
+        if not data:
+            raise ValueError("étirement sans réglages : importez la vidéo d'origine")
         for key, camera in data.items():
             try:
                 cameras[key] = check(camera)
