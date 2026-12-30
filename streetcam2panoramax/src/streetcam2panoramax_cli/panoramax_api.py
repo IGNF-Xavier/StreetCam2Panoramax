@@ -177,12 +177,13 @@ class PanoramaxClient:
         return self._call("POST", "/api/upload_sets", json_body=body).json()
 
     def add_file(self, upload_set_id: str, path: str, is_blurred: bool = False, retries: int = 3,
-                 semantics: Optional[List[dict]] = None, annotations: Optional[List[dict]] = None) -> Optional[dict]:
+                 semantics: Optional[List[dict]] = None, annotations: Optional[List[dict]] = None,
+                 fields: Optional[Dict[str, str]] = None) -> Optional[dict]:
         """Envoie un JPEG. Retourne None si le serveur le connait deja (409)."""
         with open(path, "rb") as f:
             content = f.read()
         ctype = mimetypes.guess_type(path)[0] or "image/jpeg"
-        body, header = build_multipart({"isBlurred": "true" if is_blurred else "false"}, "file",
+        body, header = build_multipart(dict(fields or {}, isBlurred="true" if is_blurred else "false"), "file",
                                        os.path.basename(path), content, ctype,
                                        {k: v for k, v in (("semantics", semantics), ("annotations", annotations)) if v})
         delay = 2.0

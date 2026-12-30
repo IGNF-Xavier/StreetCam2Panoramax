@@ -5,6 +5,7 @@ import argparse
 import glob
 import json
 import os
+import struct
 import sys
 import webbrowser
 from dataclasses import dataclass, field
@@ -12,7 +13,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from .curation import trim_ends
-from . import lens, precheck, tags
+from . import attitude, lens, precheck, tags
 from . import __version__
 from .auth import AuthError, FileTokenStore, login, login_with_token
 from .export import frames_geojson, quality_summary, track_geojson
@@ -134,6 +135,14 @@ def cmd_extract(args) -> int:
         names = [os.path.basename(path) for _plan, path in written]
         warp = lens.video_warp(video)
         lens.remember(args.output, model_of_lens or ({"field": warp} if warp else None), names)
+        try:
+            tilts, without = attitude.of_video(video, written)
+        except (OSError, ValueError, KeyError, IndexError, TelemetryError, struct.error) as e:
+            tilts, without = {}, len(written)
+            _out("  - inclinaison illisible : %s" % e)
+        attitude.remember(args.output, tilts, names)
+        if tilts:
+            _out("  - inclinaison : %d photo(s), %d sans valeur" % (len(tilts), without))
         if warp:
             _out("  Objectif : %s étire l'image, %s" % (warp, "le tag camera:warp sera joint à ces photos."
                  if model_of_lens else "réglages incomplets : aucun modèle ne sera joint à ces photos."))

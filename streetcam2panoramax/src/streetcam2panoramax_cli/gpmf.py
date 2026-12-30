@@ -6,6 +6,7 @@ Gere GPS9 (HERO11 et suivantes) et GPS5 (HERO5 a HERO10).
 from __future__ import annotations
 
 import struct
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import BinaryIO, Dict, Iterator, List, Optional, Tuple
@@ -262,3 +263,38 @@ def read_telemetry(path: str) -> Telemetry:
         tel.duration = t0
     tel.streams = sorted(names)
     return tel
+
+
+def read_orientation(path: str) -> List[tuple]:
+    """[(temps video, GRAV, IORI)] : gravite et rotation de l'image. Vide si la camera ne les ecrit pas."""
+    out: List[tuple] = []
+    with open(path, "rb") as f:
+        stbl, timescale = _gpmd_track(f)
+        offsets, sizes, durations = _sample_layout(f, stbl)
+        t0 = 0.0
+        for off, size, dur in zip(offsets, sizes, durations):
+            f.seek(off)
+            streams: List[dict] = []
+            _parse_klv(f.read(size), streams)
+            span = dur / timescale
+            found = {}
+            for strm in streams:
+                for key, count in (("GRAV", 3), ("IORI", 4)):
+                    if key in strm:
+                        _, sz, rep, data = strm[key][0]
+                        found[key] = [[v / 32767 for v in struct.unpack(">%dh" % count, data[i * sz:(i + 1) * sz])]
+                                      for i in range(rep)]
+            grav, iori = found.get("GRAV"), found.get("IORI")
+            if grav and iori:
+                for i, g in enumerate(grav):
+                    out.append((t0 + span * i / len(grav), g, iori[i * len(iori) // len(grav)]))
+            t0 += span
+    return out
+
+
+def nearest(times: List[float], t: float) -> int:
+    """Indice de l'instant le plus proche de `t` dans une liste croissante."""
+    i = bisect_left(times, t)
+    if i and (i == len(times) or t - times[i - 1] <= times[i] - t):
+        return i - 1
+    return i

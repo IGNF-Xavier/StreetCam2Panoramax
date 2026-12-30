@@ -5,7 +5,7 @@ import json
 import os
 from typing import Dict, Callable, List, Optional
 
-from . import lens, precheck, tags
+from . import attitude, lens, precheck, tags
 from .history import UploadHistory, file_digest
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -174,6 +174,9 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
     todo = [p for p in files if os.path.basename(p) not in done]
     log("%d déjà envoyées, %d à envoyer" % (len(done), len(todo)))
     lens_tags = lens.tags(todo, lens_file)
+    tilts = attitude.upload_fields(todo)
+    if tilts:
+        log("Inclinaison jointe à %d photo(s)." % len(tilts))
     sent: List[str] = []
     for i, path in enumerate(todo, 1):
         if should_cancel():
@@ -184,7 +187,8 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         # le modele de l'objectif, sauf si l'utilisateur a deja saisi ce tag
         keys = {tag["key"] for tag in semantics + list(sequence_tags)}
         semantics += [tag for tag in lens_tags.get(os.path.basename(path), []) if tag["key"] not in keys]
-        client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"))
+        client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"),
+                        fields=tilts.get(os.path.basename(path)))
         sent.append(file_digest(path))
         progress(i, len(todo))
     history.add_sent(client.base_url, us_id, sent)

@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 1.2.0 - 2026-12-30
+
+- L'inclinaison de la caméra (tangage et roulis), lue dans les capteurs d'une HERO11 Black, est notée à l'extraction
+  dans `attitude.json` et jointe à l'envoi de chaque photo (`pers:pitch`, `pers:roll`)
+
 ## 1.1.2 - 2026-12-30
 
 - Envoi, publication, suppression et objectif non reconnu : la confirmation s'affiche dans le panneau ou la vue

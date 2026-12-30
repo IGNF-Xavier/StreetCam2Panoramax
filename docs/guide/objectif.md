@@ -165,6 +165,19 @@ Le serveur conserve ce texte et le restitue avec la photo (`properties.semantics
 devient public en même temps que la photo. Si vous saisissez vous-même un tag `camera:distortion`, c'est le vôtre qui
 est envoyé. Les autres tags sont décrits dans [Ce qui est inscrit dans les tags](tags.md).
 
+## Inclinaison de la caméra
+
+Une caméra fixée sur un vélo n'est jamais tout à fait horizontale. À l'extraction d'une vidéo de HERO11 Black, le
+tangage et le roulis de chaque photo sont lus dans les capteurs de la caméra et notés dans le fichier `attitude.json`
+du dossier d'images. À l'envoi, ils sont joints à chaque photo : le serveur les inscrit dans sa copie
+(`Xmp.GPano.PosePitchDegrees` et `PoseRollDegrees`) et les publie sous `pers:pitch` et `pers:roll`. Vos fichiers ne
+sont pas modifiés.
+
+Le tangage est positif quand la caméra vise vers le haut, le roulis quand son côté droit descend.
+
+Aucune valeur n'est notée pour une photo prise de nuit, avec la caméra retournée, ou dont le tangage s'écarte de plus
+de 8° de celui du reste de la vidéo. Pour envoyer des photos sans inclinaison, supprimez `attitude.json`.
+
 ## Saisie photogrammétrique avec d'autres outils
 
 Avec le modèle de l'objectif, chaque pixel donne une direction. En visant un même objet depuis deux photos dont la
@@ -188,7 +201,7 @@ La précision sur le terrain dépend :
 - du modèle lui-même, fourni par le constructeur et non issu d'un étalonnage de votre appareil (le centre optique est
   supposé au milieu de l'image) ;
 - de la position des photos, issue du GPS de la caméra ou d'une trace, précise à quelques mètres ;
-- du cap, déduit du déplacement, et de l'inclinaison de la caméra, inconnue du modèle.
+- du cap, déduit du déplacement, et de l'[inclinaison de la caméra](#inclinaison-de-la-camera), mesurée à quelques degrés près.
 
 Pour des mesures métriques, il faut un étalonnage et un positionnement adaptés.
 
