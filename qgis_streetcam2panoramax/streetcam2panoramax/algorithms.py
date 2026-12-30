@@ -332,7 +332,7 @@ class ExtractVideoAlgorithm(PanoramaxAlgorithm):
         diag = external.diagnose(self.parameterAsString(parameters, "PYTHON", context))
         if not diag["ready"]:
             raise QgsProcessingException(
-                "L'outil d'extraction n'est pas installe (streetcam2panoramax[extract] dans un Python 3.10+). "
+                "L'outil d'extraction n'est pas installé (streetcam2panoramax[extract] dans un Python 3.10+). "
                 "Voir l'onglet Configuration de l'assistant StreetCam2Panoramax.")
         args = ["extract"] + list(videos) + ["-o", out, "--every", "%g" % self.parameterAsDouble(parameters, "EVERY", context)]
         gpx = self.parameterAsString(parameters, "GPX", context)
@@ -414,7 +414,9 @@ class FilterBlurAlgorithm(PanoramaxAlgorithm):
         except ImportError:
             raise QgsProcessingException("Ni numpy ni Pillow ne sont disponibles dans cette installation de QGIS.")
         bad = res["rejected"]
-        feedback.pushInfo("%d images mesurées, %d jugées floues (détail : sharpness.csv)." % (res["total"], len(bad)))
+        feedback.pushInfo("%d images mesurées, floues : %d (détail : sharpness.csv)." % (res["total"], len(bad)))
+        if res["unreadable"]:
+            feedback.pushWarning("Fichiers illisibles, laissés en place : %s" % ", ".join(res["unreadable"][:10]))
         return {"REJECTED": len(bad), "TOTAL": res["total"], "OUTPUT_FOLDER": folder}
 
 
@@ -552,6 +554,9 @@ class RemovePhotosAlgorithm(PanoramaxAlgorithm):
                 names = [n.strip() for n in text.split(";") if n.strip()]
                 start = self.parameterAsDouble(parameters, "START_M", context)
                 end = self.parameterAsDouble(parameters, "END_M", context)
+                unknown = [n for n in names if not os.path.isfile(os.path.join(folder, n))]
+                if unknown:  # sans cela, une faute de frappe passe pour un succes
+                    feedback.pushWarning("Photos introuvables dans le dossier : %s" % ", ".join(unknown[:10]))
                 if start > 0 or end > 0:
                     names += curation.near_ends(folder, start, end)
                 moved = curation.remove_photos(folder, names)
@@ -683,7 +688,10 @@ class UploadAlgorithm(PanoramaxAlgorithm):
         folder = _folder(self, parameters, context)
         files = service.jpeg_files(folder)
         if not files:
-            raise QgsProcessingException("Aucun JPEG dans %s." % folder)
+            aside = os.path.join(folder, service.REJECT_DIR)
+            flou = os.path.isdir(aside) and len(service.jpeg_files(aside))
+            raise QgsProcessingException("Aucun JPEG dans %s.%s" % (folder, " Les %d photos ont été jugées floues : elles "
+                                                                    "sont dans %s." % (flou, service.REJECT_DIR) if flou else ""))
         client = self.client(parameters, context)
         if self.parameterAsBool(parameters, "SKIP_REFUSED", context):
             found = precheck.refused(files, client.base_url, precheck.server_rules(client), self.history(),
@@ -735,7 +743,7 @@ class UploadAlgorithm(PanoramaxAlgorithm):
         except ApiError as e:
             raise QgsProcessingException("Erreur API : %s (relancez pour reprendre)." % e)
         self.history().update(client.base_url, us_id, visibility=vis or "")
-        feedback.pushInfo("Envoi termine : lot %s. Suivez le traitement avec « Lister mes envois »." % us_id)
+        feedback.pushInfo("Envoi terminé : lot %s. Suivez le traitement avec « Lister mes envois »." % us_id)
         return {"UPLOAD_SET": us_id}
 
 
@@ -860,11 +868,18 @@ class ListUploadsAlgorithm(PanoramaxAlgorithm):
     def initAlgorithm(self, config=None):
         self.add_instance_params()
         self.add_sink("OUTPUT", "Envois", QgsProcessing.TypeVector, optional=False)
+        self.addOutput(QgsProcessingOutputString("SERVER_ERROR", "Serveur indisponible (message)"))
 
     def processAlgorithm(self, parameters, context, feedback):
         client = self.client(parameters, context)
+        trouble = []
+
+        def warn(message):
+            trouble.append(message)
+            feedback.pushWarning(message)
+
         try:
-            rows = service.list_rows(client, self.history(), log=feedback.pushInfo)
+            rows = service.list_rows(client, self.history(), log=warn)
         except ApiError as e:
             raise QgsProcessingException("Erreur API : %s" % e)
         history = self.history()
@@ -875,7 +890,9 @@ class ListUploadsAlgorithm(PanoramaxAlgorithm):
                    "erreurs": r["erreurs"]}, None)
                  for r in rows]
         feedback.pushInfo("%d envoi(s)." % len(table))
-        return self.fill_sink(parameters, context, "OUTPUT", QgsWkbTypes.Type.NoGeometry, table)
+        res = self.fill_sink(parameters, context, "OUTPUT", QgsWkbTypes.Type.NoGeometry, table)
+        res["SERVER_ERROR"] = " ".join(trouble)
+        return res
 
 
 class SetVisibilityAlgorithm(PanoramaxAlgorithm):
@@ -960,7 +977,7 @@ class DeleteUploadAlgorithm(PanoramaxAlgorithm):
             state = os.path.join(entry["folder"], service.STATE_FILE)
             if os.path.exists(state):
                 os.remove(state)
-        feedback.pushInfo("Lot %s supprime." % us_id)
+        feedback.pushInfo("Lot %s supprimé." % us_id)
         return {}
 
 

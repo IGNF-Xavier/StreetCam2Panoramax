@@ -203,7 +203,9 @@ def _filter_folder(folder: str, ratio: float, min_score: float, window: int, app
     res = service.filter_folder(folder, ratio, min_score, window, apply,
                                 progress=lambda i, n: _out("  netteté mesurée : %d / %d" % (i, n)) if i % 100 == 0 else None)
     n, bad = res["total"], res["rejected"]
-    _out("Netteté : %d images, %d jugées floues (%.0f %%). Détail : %s" % (n, len(bad), 100.0 * len(bad) / n, SHARPNESS_CSV))
+    if res["unreadable"]:
+        _out("Fichiers illisibles, laissés en place : %s" % ", ".join(res["unreadable"][:10]))
+    _out("Netteté : %d images, floues : %d (%.0f %%). Détail : %s" % (n, len(bad), 100.0 * len(bad) / n, SHARPNESS_CSV))
     if not apply:
         _out("Simulation : rien n'a été déplacé (relancez sans --dry-run).")
     elif bad:
@@ -302,7 +304,7 @@ def cmd_upload(args) -> int:
             client, folder, files, title, visibility=args.visibility, semantics=semantics, history=UploadHistory(),
             lens_file=args.lens,
             log=_out, progress=lambda i, n: _out("  %d / %d" % (i, n)) if i % 10 == 0 or i == n else None)
-        _out("Envoi termine. Traitement par le serveur...")
+        _out("Envoi terminé. Traitement par le serveur...")
         if args.wait:
             st = client.wait_ready(us_id, on_status=lambda s: _out("  prêt : %s, %s" % (s.get("ready"), s.get("items_status"))))
             _out("Termine." if st.get("ready") else "Traitement encore en cours : suivez avec `status %s`." % us_id)
@@ -318,7 +320,7 @@ def cmd_status(args) -> int:
         st = client.get_upload_set(args.upload_set_id)
     except ApiError as e:
         raise SystemExit("Erreur API : %s" % e)
-    _out("Lot %s : pret=%s, images=%s" % (st.get("id"), st.get("ready"), st.get("nb_items")))
+    _out("Lot %s : prêt=%s, images=%s" % (st.get("id"), st.get("ready"), st.get("nb_items")))
     _out("États : %s" % json.dumps(st.get("items_status"), ensure_ascii=False))
     for c in st.get("associated_collections", []):
         _out("Séquence : %s/api/collections/%s (%s images)" % (client.base_url, c.get("id"), c.get("nb_items")))
@@ -450,7 +452,7 @@ def cmd_delete(args) -> int:
     except ApiError as e:
         raise SystemExit("Suppression refusée : %s" % e)
     _forget_local_state(UploadHistory(), client.base_url, us["id"])
-    _out("Lot supprime. Les images disparaissent de la carte ; l'effacement définitif des fichiers est asynchrone.")
+    _out("Lot supprimé. Les images disparaissent de la carte ; l'effacement définitif des fichiers est asynchrone.")
     return 0
 
 
@@ -571,7 +573,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("list", help="lister vos envois (serveur + journal local)")
     api_opts(s)
     s.add_argument("--limit", type=int, default=100, help="nombre maximum de lots (1-100)")
-    s.add_argument("--history", action="store_true", help="inclure aussi les lots supprimes du journal local")
+    s.add_argument("--history", action="store_true", help="inclure aussi les lots supprimés du journal local")
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_list)
 

@@ -11,6 +11,10 @@ messages*.
 ??? question "La télémétrie existe mais sans GPS"
     Le GPS était désactivé dans la caméra, ou la vidéo a été retraitée après la prise de vue.
 
+??? question "La liste des envois indique que le serveur est indisponible"
+    Le tableau **Suivi** ne montre alors que les envois connus de cet ordinateur. Avec une erreur 401, le jeton est
+    refusé : reconnectez-vous dans l'onglet *Configuration*.
+
 ??? question "La trace GPX ne recouvre pas la vidéo"
     Vérifiez la date de la trace et l'horloge de la caméra.
 
@@ -22,6 +26,10 @@ messages*.
 ??? question "L'outil n'est pas détecté"
     Indiquez le chemin complet de Python dans *Configuration*, par exemple `C:\Python312\python.exe`, puis
     « Vérifier l'installation ».
+
+??? question "« Mise à jour conseillée » de l'outil d'extraction"
+    L'outil du Python système n'a pas la version de l'extension. Dans *Configuration*, « Copier la commande », puis
+    collez-la dans un terminal. L'extraction reste possible en attendant.
 
 ??? question "PyAV ou Pillow manquants"
     Relancez la commande d'[installation](installation.md#loutil-dextraction-vidéo) : le bouton « Copier la commande »

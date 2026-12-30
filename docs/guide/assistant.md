@@ -39,13 +39,16 @@ reste à photographier.
 | Vérifier le GPS | trace et compte rendu, sans l'outil externe | |
 | Extraire les images | lance l'outil en arrière-plan | |
 
+Si la vidéo n'a pas de position GPS exploitable, une demande apparaît dans l'onglet, sous les options : **Choisir une
+trace et relancer** prend un GPX ou un FIT du même trajet. QGIS reste utilisable pendant ce temps.
+
 ## Photos
 
 ![Onglet Photos](../images/images.png)
 
 - **Voir sur la carte** : charge `track.geojson` et `images.geojson` du dossier.
 - **Écarter les images floues** : déplace les images floues dans `_flous` ; `sharpness.csv` donne le score de chacune.
-  Rien n'est supprimé.
+  Rien n'est supprimé. Un fichier qui ne peut pas être lu est signalé et reste en place (`illisible` dans le CSV).
 - **Décrire les objets des photos...** : voir [Décrire les objets](#decrire-les-objets).
 - **Retirer des photos de l'envoi** : voir [ci-dessous](#retirer-des-photos).
 - **Photos sans position** : voir le [tutoriel photos + GPX](../tutoriels/images-et-gpx.md).
@@ -62,7 +65,7 @@ Les photos retirées sont déplacées dans le sous-dossier `_retirees` et dispar
 ## Caler une trace GPX
 
 Quand les positions viennent d'une trace (GPX du téléphone, FIT), un écart d'horloge les décale le long du trajet.
-Affichez une photo dont vous reconnaissez le lieu, cliquez sur **Recaler la trace**, puis sur la carte à l'endroit où
+Affichez une photo dont vous reconnaissez le lieu, cliquez sur **Recaler la trace sur cette photo**, puis sur la carte à l'endroit où
 elle a été prise. Le décalage est calculé et reporté dans l'onglet ; pour une vidéo, l'extraction peut être refaite
 aussitôt.
 
@@ -102,7 +105,9 @@ L'onglet **Tri et publication**, à droite :
 ![Onglet Envoi](../images/envoi.png)
 
 Le résumé rappelle le nombre d'images, le dossier, l'instance et sa licence. La visibilité est réglée sur
-**Moi seul** par défaut. Une confirmation est demandée avant l'envoi.
+**Moi seul** par défaut. Une confirmation est demandée avant l'envoi, en haut du panneau : rien ne part tant que vous
+n'avez pas cliqué sur **Envoyer**, et QGIS reste utilisable. La publication et la suppression se confirment de même.
+Changer d'onglet ou de réglage retire la question.
 
 **Écarter les doublons** (coché) : les photos que le serveur refuserait ne sont pas envoyées, et le résumé indique
 combien. Il s'agit des photos déjà envoyées depuis cet ordinateur, et de celles prises trop près de la précédente dans

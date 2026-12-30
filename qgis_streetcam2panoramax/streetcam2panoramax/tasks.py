@@ -1,6 +1,7 @@
 """Taches d'arriere-plan (QgsTask) : le reseau et les images ne bloquent jamais l'interface."""
 from __future__ import annotations
 
+import sys
 from typing import Callable
 
 from qgis.core import QgsApplication, QgsTask
@@ -50,6 +51,12 @@ class FuncTask(QgsTask):
 
 
 _alive = set()  # references : sans elles, Python peut detruire la tache en cours
+
+
+def keep_until_exit(*objects) -> None:
+    """Au dechargement, une tache annulee tourne encore un moment et se sert de son contexte : le liberer ferait
+    planter QGIS. Ces quelques objets sont gardes hors du plugin (dont les modules sont, eux, decharges)."""
+    sys.__dict__.setdefault("_streetcam2panoramax_orphans", []).append(objects)
 
 
 def start(task: FuncTask) -> FuncTask:

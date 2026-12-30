@@ -13,7 +13,7 @@ from qgis.core import QgsProcessingUtils, QgsProject
 from qgis.PyQt.QtCore import QEvent, QPoint, QRect, QSize, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QIcon, QImage, QImageReader, QKeySequence, QPainter, QPen, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
-                                 QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox, QScrollArea,
+                                 QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QScrollArea,
                                  QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 try:  # QGIS 4 : QShortcut a change de module
@@ -22,6 +22,7 @@ except ImportError:
     from qgis.PyQt.QtWidgets import QShortcut
 
 from . import layers
+from .ask import AskBar
 from .core import catalog, objects, review, tags
 from .lists_dialog import ListsDialog, lists_path
 from .photos import ROLE, THUMB, PhotoActions, _value, layer_property, notes_folder
@@ -240,6 +241,8 @@ class Workshop(PhotoActions, QDialog):
     # -- construction ---------------------------------------------------------
     def _build(self):
         lay = QVBoxLayout(self)
+        self.ask_bar = AskBar()
+        lay.addWidget(self.ask_bar)
         split = QSplitter()
         lay.addWidget(split, 1)
 
@@ -267,7 +270,9 @@ class Workshop(PhotoActions, QDialog):
         self.tree.itemClicked.connect(self._tree_clicked)
         self.tree.itemChanged.connect(self._family_toggled)
         col.addWidget(self.tree, 1)
-        col.addWidget(QLabel("Décochez les familles à laisser de côté."))
+        hint = QLabel("Décochez les familles à laisser de côté.")
+        hint.setWordWrap(True)
+        col.addWidget(hint)
         col.addWidget(_button("Modifier les familles et types…", self.edit_lists))
         split.addWidget(left)
 
@@ -283,17 +288,18 @@ class Workshop(PhotoActions, QDialog):
             views.addWidget(b)
         views.addStretch(1)
         self.title = QLabel("")
-        views.addWidget(self.title)
+        self.title.setWordWrap(True)  # sur une ligne, il elargissait la colonne et coupait le volet de droite
+        views.addWidget(self.title, 1)
         col.addLayout(views)
         state_row = QHBoxLayout()
         self.photo_state = QLabel("")
-        state_row.addWidget(self.photo_state)
+        self.photo_state.setWordWrap(True)
+        state_row.addWidget(self.photo_state, 1)
         self.btn_checked = _button("Photo vérifiée", self.mark_checked)
         self.btn_nothing = _button("Rien à saisir ici", self.mark_nothing)
         for b in (self.btn_checked, self.btn_nothing):
             b.setCheckable(True)
             state_row.addWidget(b)
-        state_row.addStretch(1)
         self.photo_filter = QComboBox()
         self.photo_filter.setToolTip("« Précédente » et « Suivante » ne passent que par ces photos.")
         state_row.addWidget(self.photo_filter)
@@ -376,8 +382,10 @@ class Workshop(PhotoActions, QDialog):
             scroll.setWidget(page)
             self.tabs.addTab(scroll, label)
         split.addWidget(self.tabs)
+        self.tabs.currentChanged.connect(lambda _: QTimer.singleShot(0, self._fit_panel))
         split.setStretchFactor(1, 1)
         split.setSizes([290, 760, 350])
+        self.split = split
 
         self.status = QLabel("")
         self.status.setWordWrap(True)
@@ -387,6 +395,26 @@ class Workshop(PhotoActions, QDialog):
         self._thumbs.setInterval(30)
         self._thumbs.timeout.connect(lambda: (self.load_thumbnails(), self.load_album_thumbnails()
                                               if self.stack.currentIndex() == 2 else None))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        QTimer.singleShot(0, self._fit_panel)
+
+    def _fit_panel(self):
+        """Ancree en bas, la vue est etroite : le volet de droite garde sa largeur, pris sur la photo.
+
+        Pas de largeur minimale : sur un petit ecran, la vue doit pouvoir rester etroite.
+        """
+        page = self.tabs.currentWidget()
+        need = page.widget().minimumSizeHint().width() + page.verticalScrollBar().sizeHint().width() + 8
+        sizes = self.split.sizes()
+        for index in (1, 0):  # d'abord la photo, puis l'arbre : chacun jusqu'a sa largeur minimale
+            give = min(need - sizes[2], sizes[index] - self.split.widget(index).minimumSizeHint().width())
+            if give > 0:
+                sizes[index] -= give
+                sizes[2] += give
+        if sizes != self.split.sizes():
+            self.split.setSizes(sizes)
 
     def _shortcuts(self):
         # actifs seulement quand on travaille dans la vue : ancree, elle partage la fenetre de QGIS
@@ -431,6 +459,7 @@ class Workshop(PhotoActions, QDialog):
                 self.state.setCurrentIndex(1)  # « Tous les états »
         self._loaded_once = True
         self.refresh()
+        QTimer.singleShot(0, self._fit_panel)  # la relecture ajoute des commandes : la largeur change
         if not found:
             self.status.setText("Aucun objet pour l'instant : la détection du serveur peut prendre plusieurs jours.")
 
@@ -691,7 +720,9 @@ class Workshop(PhotoActions, QDialog):
             self.view.update()
             self.refresh_actions()
             return
-        self.index = max(0, min(index, len(self.names) - 1))
+        previous, self.index = self.index, max(0, min(index, len(self.names) - 1))
+        if previous != self.index:
+            self.ask_bar.dismiss()  # la question portait sur les objets de la photo quittee
         name = self.names[self.index]
         here = self._on_photo()
         current = next((o for o in here if o["uid"] == self.uid), None)
@@ -895,8 +926,8 @@ class Workshop(PhotoActions, QDialog):
             return None
         return found
 
-    def _ask(self, question):
-        return QMessageBox.question(self, "Confirmer", question) == QMessageBox.StandardButton.Yes
+    def _ask(self, question, label, action):
+        self.ask_bar.ask(question, [(label, action)])
 
     def correct(self):
         found = self.chosen()
@@ -905,9 +936,11 @@ class Workshop(PhotoActions, QDialog):
             return
         if not self.server:
             self._rewrite(found, wanted)
-        elif len(found) == 1 or self._ask("Corriger %d objets sur le serveur ?\n\n%s"
-                                          % (len(found), tags.format_tags(wanted, "\n"))):
+        elif len(found) == 1:
             self.send([(CORRECT, o, wanted, None) for o in found])
+        else:
+            self._ask("Corriger %d objets sur le serveur ?\n\n%s" % (len(found), tags.format_tags(wanted, "\n")),
+                      "Corriger", lambda: self.send([(CORRECT, o, wanted, None) for o in found]))
 
     def remove(self):
         found = self.chosen()
@@ -915,9 +948,9 @@ class Workshop(PhotoActions, QDialog):
             return
         if not self.server:
             self._rewrite(found, None)
-        elif self._ask("Supprimer %d objet(s) du serveur ?\n\nUne nouvelle détection pourrait les recréer."
-                       % len(found)):
-            self.send([(DELETE, o, [], None) for o in found])
+        else:
+            self._ask("Supprimer %d objet(s) du serveur ?\n\nUne nouvelle détection pourrait les recréer." % len(found),
+                      "Supprimer", lambda: self.send([(DELETE, o, [], None) for o in found]))
 
     def _rewrite(self, found, wanted):
         """Avant envoi : retire les cadres choisis et, s'il y a une nouvelle description, les repose avec elle."""

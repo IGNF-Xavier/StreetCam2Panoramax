@@ -273,18 +273,25 @@ def filter_folder(folder: str, ratio: float = 0.5, min_score: float = 80.0, wind
 
     scorer = scorer or sharpness_of_file
     files = jpeg_files(folder)
-    scores = []
+    scores, readable, unreadable = [], [], []
     for i, p in enumerate(files, 1):
         if should_cancel():
             raise Cancelled("Mesure interrompue.")
-        scores.append(scorer(p))
+        try:
+            scores.append(scorer(p))
+            readable.append(p)
+        except (OSError, ValueError, SyntaxError):  # un fichier abime ne doit pas arreter le controle des autres
+            unreadable.append(os.path.basename(p))
         progress(i, len(files))
+    files = readable
     reasons = classify(scores, min_score=min_score, ratio=ratio, window=window)
     rejected = [(os.path.basename(p), s, r) for p, s, r in zip(files, scores, reasons) if r]
     with open(os.path.join(folder, SHARPNESS_CSV), "w", encoding="utf-8") as f:
         f.write("file;score;verdict\n")
         for p, s, r in zip(files, scores, reasons):
             f.write("%s;%.0f;%s\n" % (os.path.basename(p), s, r or "ok"))
+        for name in unreadable:
+            f.write("%s;;illisible\n" % name)
     if apply and rejected:
         rdir = os.path.join(folder, REJECT_DIR)
         os.makedirs(rdir, exist_ok=True)
@@ -298,7 +305,7 @@ def filter_folder(folder: str, ratio: float = 0.5, min_score: float = 80.0, wind
             data["features"] = [x for x in data["features"] if x["properties"].get("file") not in names]
             with open(gj, "w", encoding="utf-8") as f:
                 json.dump(data, f)
-    return {"total": len(files), "rejected": rejected}
+    return {"total": len(files), "rejected": rejected, "unreadable": unreadable}
 
 
 # -- trace ------------------------------------------------------------------

@@ -111,12 +111,17 @@ class PanoramaxGoproPlugin:
             self.dialog = None
 
     def _make_room(self, dock):
-        """Dans une colonne deja chargee, le panneau n'aurait que quelques lignes : on l'agrandit a l'ouverture."""
+        """A l'ouverture : les six onglets visibles sans defiler, et assez de hauteur dans une colonne deja chargee."""
         window = self.iface.mainWindow()
-        if window is None or dock.isFloating() or dock.height() >= 700:
+        if window is None or dock.isFloating():
             return
-        window.resizeDocks([dock], [int(window.height() * 0.75)], Qt.Orientation.Vertical)
-        window.resizeDocks([dock], [480], Qt.Orientation.Horizontal)
+        if dock.height() < 700:
+            window.resizeDocks([dock], [int(window.height() * 0.75)], Qt.Orientation.Vertical)
+        tabs = self.dialog.tabs
+        missing = tabs.tabBar().sizeHint().width() - tabs.width()
+        if missing > 0 or dock.height() < 700:
+            width = max(dock.width() + missing + 4, 480 if dock.height() < 700 else 0)
+            window.resizeDocks([dock], [min(width, window.width() // 2)], Qt.Orientation.Horizontal)
 
     def show(self):
         from .dialog import PanoramaxDialog  # import tardif : le plugin se charge meme si un module manque

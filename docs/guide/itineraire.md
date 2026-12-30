@@ -50,6 +50,9 @@ Pour l'automatiser, le [modèle `itineraire_de_collecte`](modeles.md#itineraire)
 
 ![Suggestions pendant la frappe](../images/itineraire-suggestions.png)
 
+Un nom tapé sans choisir de suggestion est cherché d'abord près de la carte affichée : placez la carte sur votre
+secteur.
+
 La recherche utilise le géocodage de la **Géoplateforme** (adresses, lieux, communes). Choisissez une suggestion pour
 être sûr du lieu retenu ; sinon le meilleur résultat est pris et son nom s'affiche dans le journal. Quand la
 Géoplateforme ne trouve pas (hors de France par exemple), **Nominatim** (© OpenStreetMap contributors) est interrogé.

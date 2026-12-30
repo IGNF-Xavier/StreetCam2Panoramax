@@ -95,8 +95,9 @@ def diagnose_gps(raw: List[GpsPoint], kept: List[GpsPoint], max_dop: float = 5.0
     parts = ["La caméra a enregistré le GPS mais n'a jamais obtenu de position valide :"]
     parts.append("  - %.0f %% des points sans fix (fix = 0)" % (100 * no_fix / len(raw)))
     parts.append("  - %.0f %% des points avec une précision insuffisante (DOP > %g)" % (100 * bad_dop / len(raw), max_dop))
-    parts.append("  - seulement %.0f %% des points portent des coordonnées, et elles ne sont pas fiables" % (100 * with_coords / len(raw)))
-    parts.append("Cause probable : enregistrement lance avant l'acquisition GPS (sans position au départ, la caméra")
+    share = 100 * with_coords / len(raw)
+    parts.append("  - %s%.0f %% des points portent des coordonnées, et elles ne sont pas fiables" % ("seulement " if share < 99.5 else "", share))
+    parts.append("Cause probable : enregistrement lancé avant l'acquisition GPS (sans position au départ, la caméra")
     parts.append("peut n'en enregistrer aucune, ou seulement plus tard). A faire : allumer la caméra dehors avec le bouton latéral")
     parts.append("(pas QuikCapture), attendre l'icône GPS allumée (30 s à 2 min, à l'arrêt), antenne dessus dégagée.")
     return "\n".join(parts)

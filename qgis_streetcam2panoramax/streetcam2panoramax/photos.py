@@ -133,7 +133,7 @@ class PhotoActions:
         loc.addWidget(self.remove_button)
         self.restore_button = _button("Remettre les photos retirées", self.restore_photos)
         loc.addWidget(self.restore_button)
-        self.sync_button = _button("Recaler la trace : montrer où cette photo a été prise", self._sync)
+        self.sync_button = _button("Recaler la trace sur cette photo", self._sync)
         loc.addWidget(self.sync_button)
         lay.addWidget(self.local_actions)
 

@@ -526,5 +526,23 @@ class ApiTests(unittest.TestCase):
             srv.shutdown()
 
 
+class UnreadableImageTests(unittest.TestCase):
+    def test_one_broken_file_does_not_stop_the_check(self):
+        from streetcam2panoramax_cli import service
+
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("a.jpg", "b.jpg", "casse.jpg"):
+                open(os.path.join(folder, name), "wb").close()
+
+            def scorer(path):
+                if path.endswith("casse.jpg"):
+                    raise OSError("image illisible")
+                return 500.0
+
+            res = service.filter_folder(folder, scorer=scorer)
+            self.assertEqual((res["total"], res["unreadable"], res["rejected"]), (2, ["casse.jpg"], []))
+            self.assertTrue(os.path.exists(os.path.join(folder, "casse.jpg")))
+
+
 if __name__ == "__main__":
     unittest.main()

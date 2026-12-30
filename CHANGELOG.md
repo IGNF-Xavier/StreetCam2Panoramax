@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 1.1.2 - 2026-12-30
+
+- Envoi, publication, suppression et objectif non reconnu : la confirmation s'affiche dans le panneau ou la vue
+  « Photos » au lieu d'une fenêtre bloquante ; changer un réglage retire la question
+- L'extension signale quand l'outil d'extraction n'a pas sa version et donne la commande de mise à jour
+- Vidéo sans position GPS : la demande d'une trace s'affiche dans l'onglet au lieu d'ouvrir une fenêtre bloquante
+- Panneau et vue « Photos » : l'onglet Envoi et le volet de saisie ne sont plus coupés, les six onglets restent visibles
+- Itinéraire : un nom de lieu ambigu est cherché d'abord près de la carte affichée ; le bouton est bloqué pendant la
+  recherche
+- Messages : ils nomment les champs du panneau et non les options de la ligne de commande, et n'affichent plus de trace
+  Python ; un serveur indisponible ou un jeton refusé est signalé dans Suivi
+- Netteté : un fichier illisible est signalé au lieu d'arrêter le contrôle
+- Après un envoi, la couche précédente du même lot est retirée
+- Corrections : plantage occasionnel pendant les échanges avec le serveur, et plantage possible à la désactivation de
+  l'extension pendant un calcul
 ## 1.1.1 - 2026-12-29
 
 - Envoi : une photo sur laquelle des objets ont été saisis n'est plus écartée comme « trop proche » ; c'est sa voisine

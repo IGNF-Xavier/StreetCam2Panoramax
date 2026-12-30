@@ -40,6 +40,9 @@ Extension, avec le Python de QGIS, contre un faux serveur local, après `python 
 "C:\Program Files\QGIS 3.44\bin\python-qgis-ltr.bat" qgis_streetcam2panoramax\tests\qgis_smoke.py
 ```
 
+Lancez ce test avec le rendu Windows normal : avec `QT_QPA_PLATFORM=offscreen`, les polices de remplacement faussent
+les contrôles de mise en page.
+
 Variables facultatives pour les essais sur des données réelles : `PANO_TEST_VIDEO`, `PANO_TEST_GPX`,
 `PANO_TEST_IMAGES`. L'extraction réelle demande l'outil installé dans le Python du système.
 

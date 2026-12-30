@@ -63,12 +63,18 @@ class QgisTransport(Transport):
 
         def read():
             # tout est lu ici : en tache de fond, QGIS peut detruire la reponse des la fin du signal
-            status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
-            got["status"], got["error"] = status, reply.errorString()
-            got["headers"] = {bytes(k).decode("utf-8", "replace").lower(): bytes(v).decode("utf-8", "replace")
-                              for k, v in reply.rawHeaderPairs()}
-            got["body"] = bytes(reply.readAll()) if status is not None else b""
-            loop.quit()
+            if got:  # deja lue : le signal peut arriver apres la lecture directe
+                return
+            try:
+                status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+                got.update(status=status, error=reply.errorString(),
+                           headers={bytes(k).decode("utf-8", "replace").lower(): bytes(v).decode("utf-8", "replace")
+                                    for k, v in reply.rawHeaderPairs()},
+                           body=bytes(reply.readAll()) if status is not None else b"")
+            except RuntimeError:  # reponse detruite : une exception dans un signal Qt ferait tomber le processus
+                pass
+            finally:
+                loop.quit()
 
         reply.finished.connect(read)
         timer.timeout.connect(loop.quit)
@@ -79,9 +85,16 @@ class QgisTransport(Transport):
             _exec(loop)
         timer.stop()
         try:
+            reply.finished.disconnect(read)  # sinon rappele plus tard sur une reponse detruite
+        except (TypeError, RuntimeError):
+            pass
+        try:
             if not got:
-                reply.abort()
-                raise OSError("delai dépasse (%d s) : %s %s" % (timeout, method, url))
+                try:
+                    reply.abort()
+                except RuntimeError:
+                    pass
+                raise OSError("délai dépassé (%d s) : %s %s" % (timeout, method, url))
             if got["status"] is None:
                 raise OSError("réseau : %s" % got["error"])
             return Response(int(got["status"]), got["headers"], got["body"])

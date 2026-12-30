@@ -416,7 +416,7 @@ algs.QgisTokenStore.load = real_load
 
 # 8 ter) video sans GPS : l'assistant propose de choisir une trace puis relance
 from test_sources import mp4  # noqa: E402
-from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox as _Box  # noqa: E402
+from qgis.PyQt.QtWidgets import QFileDialog  # noqa: E402
 from streetcam2panoramax.dialog import PanoramaxDialog as _Dialog  # noqa: E402
 
 novid = os.path.join(tmp, "sans_gps.mp4")
@@ -428,12 +428,26 @@ try:
 except Exception as e:
     check("video sans GPS : trace demandee", "--gpx" in str(e), e)
 asker, retried = _Dialog(None), []
-saved = _Box.question, QFileDialog.getOpenFileName
-_Box.question = staticmethod(lambda *a, **k: _Box.StandardButton.Yes)
+saved = QFileDialog.getOpenFileName
 QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (gpx, ""))
 asker.ask_track("x.mp4 : aucune position GPS.\nFournissez la trace : --gpx <fichier>.", lambda: retried.append(1))
-check("assistant : choix d'une trace puis relance", retried == [1] and asker.gpx.filePath() == gpx)
-_Box.question, QFileDialog.getOpenFileName = saved
+check("assistant : trace demandee dans l'onglet, sans fenetre", not asker.ask_box.isHidden() and not retried)
+asker.ask_button.click()
+check("assistant : choix d'une trace puis relance", retried == [1] and asker.gpx.filePath() == gpx
+      and asker.ask_box.isHidden())
+asker.ask_track("x.mp4 : pas d'heure, ajoutez --start.", lambda: retried.append(2))
+asker.ask_start.setText("2026-12-03T08:00:00Z")
+asker.ask_button.click()
+check("assistant : heure de debut demandee puis relance", retried == [1, 2] and asker.start_utc.startswith("2026-12-03"))
+asker.warn("Aucune trace.\nVous pouvez fournir une trace de secours : --gpx <fichier.gpx>.")
+from streetcam2panoramax.dialog import _brief  # noqa: E402
+
+trace = 'Traceback (most recent call last):\n  File "a.py", line 1, in f\n    g()\n    ^^^\nOSError: image illisible : x.jpg'
+check("assistant : une erreur imprevue sans pile Python", _brief(trace) == "image illisible : x.jpg (détail dans le journal)",
+      _brief(trace))
+check("assistant : pas d'option de ligne de commande dans les messages",
+      "--gpx" not in asker.notice.text() and "Trace GPX de secours" in asker.notice.text(), asker.notice.text())
+QFileDialog.getOpenFileName = saved
 asker.close()
 r = run("inspect_video", {"VIDEO": novid, "GPX": gpx, "OFFSET_MS": 0, "TRACK": "TEMPORARY_OUTPUT"})
 check("video sans GPS + GPX : trace produite", r["DISTANCE_M"] > 50 and "GPX" in r["REPORT"], r)
@@ -581,8 +595,6 @@ check("envoi : modele d'objectif importe", b"-0.123" in b"".join(bodies))
 
 from streetcam2panoramax.dialog import PanoramaxDialog as _LensDialog  # noqa: E402
 
-asked_lens = []
-_LensDialog.ask_lens = lambda self, missing, total: asked_lens.append((missing, total)) or "send"  # pas de boite modale
 lens_dlg = _LensDialog(None)
 chooser = lens_dlg.lens_choice
 check("objectif : la reserve est proposee, en 4:3 et en 16:9", chooser.count() == 13
@@ -646,9 +658,6 @@ def run_now(name, params, title, on_done=None, load=True, on_error=None):
         on_done(res, ctx)
 
 
-from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
-
-QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 rev = Workshop(lot3, None, BASE, us3, run_now)
 check("avancement : detection a verifier", rev.status_of_photos()["p.jpg"][0] == "a verifier")
 rev.show_photo(0)
@@ -705,6 +714,10 @@ rev.show_view(1)
 rev.open_object(tree_obj["uid"], view=1)
 rev.grid.selectAll()
 rev.remove()
+if not rev.ask_bar.isHidden():
+    check("relecture : suppression demandee dans la vue, rien avant la reponse", len(annots()) == 2
+          and "Supprimer" in rev.ask_bar.label.text(), rev.ask_bar.label.text())
+    rev.ask_bar.buttons[0].click()
 check("relecture : suppression depuis la grille", len(annots()) == 1 and len(rev.items) == 1, annots())
 rev.grab()
 
@@ -827,9 +840,15 @@ viewer.refresh_actions()
 check("visualiseur : publication proposee", not viewer.publication.isHidden() and "privée" in viewer.publish_state.text(),
       viewer.publish_state.text())
 photos.setCustomProperty(layers.VISIBILITY_PROPERTY, "owner-only")
-asked_text = []
-QMessageBox.question = staticmethod(lambda *a, **k: asked_text.append(a[2]) or QMessageBox.StandardButton.No)
+def asking():
+    """La barre qui pose une question (vue Photos si elle est affichee, sinon panneau)."""
+    return next((b for b in (viewer.ask_bar, dlg.ask_bar) + ((dlg.viewer.ask_bar,) if dlg.viewer else ())
+                 if not b.isHidden()), None)
+
+
 viewer.public_button.click()
+asked_text = [asking().label.text()]
+asking().buttons[-1].click()  # Annuler
 check("publication refusee a la confirmation", fake.sets[us3]["visibility"] == "owner-only"
       and "1 photo(s)" in asked_text[0] and "masquées" in asked_text[0], asked_text)
 viewer.scope.setCurrentIndex(1)
@@ -837,14 +856,15 @@ check("aucune selection : boutons grises", not viewer.public_button.isEnabled())
 viewer.selected.setChecked(True)
 check("photo selectionnee depuis le visualiseur", photos.selectedFeatureCount() == 1
       and viewer.public_button.isEnabled() and "(1)" in viewer.scope.currentText(), viewer.scope.currentText())
-QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 dlg.instance.setCurrentText(BASE)
 viewer.public_button.click()
+asking().buttons[0].click()
 wait(lambda: "job" not in dlg._jobs and "PUBLIQUE" in viewer.publish_state.text(), 30)
 check("publication de la selection", fake.sets[us3]["visibility"] == "anyone" and "PUBLIQUE" in viewer.publish_state.text(),
       (fake.sets[us3]["visibility"], viewer.publish_state.text()))
 viewer.scope.setCurrentIndex(0)
 viewer.withdraw_button.click()
+asking().buttons[0].click()
 wait(lambda: "job" not in dlg._jobs and "masquée" in viewer.publish_state.text(), 30)
 check("retrait d'une photo", fake.items[col][0]["properties"]["geovisio:visibility"] == "owner-only",
       viewer.publish_state.text())
@@ -903,11 +923,17 @@ for n in ("x.jpg", "y.jpg"):
         f.write(b"\xff\xd8x")
 if os.path.exists(os.path.join(folder2, service.STATE_FILE)):
     os.remove(os.path.join(folder2, service.STATE_FILE))
-from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
-
-QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 beats[:] = [time.time()]
 dlg.do_upload()
+wait(lambda: not dlg.ask_bar.isHidden(), 30)
+check("envoi : confirmation dans le panneau, rien ne part avant la reponse", "job" not in dlg._jobs
+      and "Envoyer" in dlg.ask_bar.label.text(), dlg.ask_bar.label.text())
+dlg.title.setText("autre titre")
+check("envoi : changer un reglage retire la question", dlg.ask_bar.isHidden())
+beats[:] = [time.time()]
+dlg.do_upload()
+wait(lambda: not dlg.ask_bar.isHidden(), 30)
+dlg.ask_bar.buttons[0].click()
 wait(lambda: dlg._jobs.get("job", [None] * 4)[3] == "Envoi des images", 30)
 check("envoi lance", "job" in dlg._jobs, list(dlg._jobs))
 check("fenetre non verrouillee pendant l'envoi", dlg.tabs.isEnabled() and not dlg.btn_upload.isEnabled())
@@ -929,6 +955,29 @@ wait(lambda: not dlg._poll_timer.isActive(), 20)
 check("suivi automatique jusqu'a « pret »", dlg.rows[0]["id"] == target and dlg.rows[0]["etat"] == "pret"
       and dlg.table.cellWidget(0, 4).value() == dlg.table.cellWidget(0, 4).maximum(), dlg.rows[0])
 heart.stop()
+
+from qgis.PyQt.QtWidgets import QInputDialog  # noqa: E402
+
+wait(lambda: not dlg._jobs, 30)
+dlg.goto(5)
+wait(lambda: not dlg._jobs, 30)
+dlg.table.selectRow(0)
+lot = dlg.rows[0]["id"]
+saved_item = QInputDialog.getItem
+QInputDialog.getItem = staticmethod(lambda *a, **k: ("Tout le monde", True))
+dlg.do_visibility()
+check("visibilite publique : confirmee dans le panneau", "tout le monde" in dlg.ask_bar.label.text()
+      and not dlg.ask_bar.isHidden() and fake.sets[lot]["visibility"] != "anyone", dlg.ask_bar.label.text())
+dlg.do_delete()
+check("suppression : la nouvelle question remplace la precedente", "Irréversible" in dlg.ask_bar.label.text()
+      and len(dlg.ask_bar.buttons) == 2, dlg.ask_bar.label.text())
+dlg.ask_bar.buttons[-1].click()
+check("suppression annulee", lot in fake.sets and dlg.ask_bar.isHidden())
+dlg.do_delete()
+dlg.ask_bar.buttons[0].click()
+wait(lambda: not dlg._jobs, 30)
+check("suppression confirmee depuis le panneau", lot not in fake.sets)
+QInputDialog.getItem = saved_item
 
 # 12) couper le trajet, retirer des photos, caler la trace, couverture, panneau ancre
 QgsProject.instance().clear()
@@ -986,9 +1035,11 @@ check("calage de la trace par un point", r["NEW_OFFSET_MS"] == 10000, r)
 dlg.gpx.setFilePath(track_file)
 viewer.show_photo(0)
 check("visualiseur : calage propose avec une trace", not viewer.sync_button.isHidden())
-QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.No)
 dlg.apply_sync((track_file, True), "2026-12-03T08:00:25+00:00", 2.0, 48.0018)
 wait(lambda: not dlg._jobs, 20)
+check("calage : la reprise de l'extraction est proposee dans le panneau", not dlg.ask_bar.isHidden()
+      and "Refaire" in dlg.ask_bar.label.text(), dlg.ask_bar.label.text())
+dlg.ask_bar.buttons[-1].click()
 check("decalage reporte dans l'onglet Video", dlg.offset_ms.value() == 5000 and dlg.tabs.currentIndex() == 2,
       (dlg.offset_ms.value(), dlg.tabs.currentIndex()))
 dlg.instance.setCurrentText(BASE)

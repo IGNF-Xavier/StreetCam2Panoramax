@@ -18,13 +18,14 @@ from qgis.gui import QgsCollapsibleGroupBox, QgsFileWidget, QgsMapToolEmitPoint,
 from qgis.PyQt.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QImageReader
 from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
-                                 QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox,
+                                 QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                                  QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTableWidget,
                                  QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QFrame, QScrollArea, QSplitter, QDockWidget)
 
 from . import external, layers, qt_sharpness
 from .outing import Outing
-from .core import lens, outing, precheck, service, tags
+from .ask import AskBar
+from .core import __version__, lens, outing, precheck, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -32,7 +33,7 @@ from .core.panoramax_api import KNOWN_INSTANCES, PanoramaxClient, licence_for, n
 from .qgis_io import QgisTokenStore, QgisTransport, history_path
 from .workshop import Workshop
 from .lists_dialog import load_lists
-from .tasks import FuncTask, start
+from .tasks import FuncTask, start, keep_until_exit
 from .photos import layer_property, photo_layers
 
 VISIBILITIES = [("Par défaut (compte / instance)", None), ("Moi seul", "owner-only"),
@@ -47,6 +48,27 @@ POLL_MS = 4000
 COL_STATE, COL_PROGRESS = 3, 4
 CAMERA = (("Vers l'avant", 0.0), ("Vers la droite", 90.0), ("Vers l'arrière", 180.0), ("Vers la gauche", -90.0))
 TRANSPORTS = ("Non renseigné", "À pied", "À vélo", "En voiture")  # meme ordre que tags.TRANSPORTS
+
+
+_OPTIONS = ((r"--gpx <fichier(\.gpx)?>", "le champ « Trace GPX de secours »"), (r"--start", "l'heure de début"),
+            (r"--offset-ms", "le décalage (Options avancées)"), (r"--max-dop", "« Précision GPS exigée » (Options avancées)"))
+
+
+def _plain(text: str) -> str:
+    """Les messages du coeur nomment les options de la ligne de commande : ici, ce sont des champs."""
+    for option, field in _OPTIONS:
+        text = re.sub(option, field, text)
+    return text
+
+
+def _brief(error: str) -> str:
+    """Une erreur imprevue arrive avec toute sa pile Python : le panneau n'en montre que la derniere ligne utile."""
+    if "Traceback (most recent call last)" not in error:
+        return error
+    lines = error.rstrip().splitlines()
+    last = max((i for i, line in enumerate(lines) if line.lstrip().startswith('File "')), default=0)
+    message = "\n".join(line for line in lines[last + 1:] if not line.startswith("    "))
+    return (re.sub(r"^[\w.]*(Error|Exception): ", "", message.strip()) or lines[-1]) + " (détail dans le journal)"
 
 
 def _state_text(state) -> str:
@@ -185,6 +207,7 @@ class PanoramaxDialog(QWidget):
         lay = QVBoxLayout(self)
         self.bar = QgsMessageBar()
         self.bar.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        self.bar.setMinimumHeight(52)  # deux lignes : dans un panneau etroit, une seule coupait le message
         lay.addWidget(self.bar)
         self.notice = QLabel("")  # les messages longs, en entier (la barre les coupe)
         self.notice.setWordWrap(True)
@@ -193,6 +216,8 @@ class PanoramaxDialog(QWidget):
         self.notice.linkActivated.connect(lambda _: self.notice.hide())
         self.notice.hide()
         lay.addWidget(self.notice)
+        self.ask_bar = AskBar()  # confirmations : dans le panneau, jamais dans une fenetre
+        lay.addWidget(self.ask_bar)
         top = QHBoxLayout()
         top.addWidget(QLabel("Instance :"))
         self.instance = QComboBox()
@@ -250,6 +275,12 @@ class PanoramaxDialog(QWidget):
         lay.addWidget(box)
         self._refresh_who()
         self.refresh_tool_status()
+        # une question posee ne vaut que pour les reglages affiches : on la retire si l'un d'eux change
+        for signal in (self.folder.fileChanged, self.instance.currentTextChanged, self.title.textChanged,
+                       self.visibility.currentIndexChanged, self.transport_mode.currentIndexChanged,
+                       self.seq_tags.textChanged, self.weather.toggled, self.skip_refused.toggled,
+                       self.lens_choice.currentIndexChanged, self.tabs.currentChanged):
+            signal.connect(lambda *_: self.ask_bar.dismiss())
         if lists_problem:
             self.warn(lists_problem)
         if not self.store.load(normalize_url(self.instance.currentText())):
@@ -263,7 +294,7 @@ class PanoramaxDialog(QWidget):
 
     def info(self, text, level=Qgis.MessageLevel.Info, seconds=8):
         self.log(text)
-        self.bar.pushMessage("Panoramax", text, level, seconds)
+        self.bar.pushMessage("", text, level, seconds)
         if self.iface and not self.isVisible():  # fenetre fermee : le message passe par la carte
             self.iface.messageBar().pushMessage("Panoramax", text, level, seconds)
 
@@ -273,6 +304,7 @@ class PanoramaxDialog(QWidget):
             self.info(text, Qgis.MessageLevel.Warning, 0)
             return
         self.log(text)
+        text = _plain(text)
         self.bar.clearWidgets()
         self.notice.setText("%s<br><a href='close'>Fermer</a>" % html.escape(text).replace("\n", "<br>"))
         self.notice.show()
@@ -330,7 +362,7 @@ class PanoramaxDialog(QWidget):
 
     def run_task(self, title, func, on_done, on_claim=None):
         if "task" in self._jobs:
-            self.bar.pushMessage("Panoramax", "Une opération est déjà en cours.", Qgis.MessageLevel.Info, 4)
+            self.bar.pushMessage("", "Une opération est déjà en cours.", Qgis.MessageLevel.Info, 4)
             return None
 
         def done(result, error):
@@ -357,6 +389,7 @@ class PanoramaxDialog(QWidget):
     def shutdown(self):
         """Dechargement du plugin : tout arreter."""
         self._poll_timer.stop()
+        self.route_tab.shutdown()
         if self.viewer is not None:
             dock = self.viewer.dock
             self.viewer.shutdown()
@@ -365,7 +398,8 @@ class PanoramaxDialog(QWidget):
             if dock is not None:
                 self.iface.removeDockWidget(dock)
                 dock.deleteLater()
-        for task, feedback, _, _ in list(self._jobs.values()):
+        for task, feedback, context, _ in list(self._jobs.values()):
+            keep_until_exit(task, feedback, context)
             if feedback is not None:
                 feedback.canceled_by_user = True
                 feedback.cancel()
@@ -379,26 +413,34 @@ class PanoramaxDialog(QWidget):
         return d
 
     def ask_track(self, error, retry):
-        """La video n'a pas de GPS exploitable : propose de choisir une trace puis relance."""
+        """La video n'a pas de GPS exploitable : demande, sous les champs, une trace ou l'heure de debut."""
         if "--start" in error:  # la video ne dit pas quand elle a commence
-            text, ok = QInputDialog.getText(self, "Heure de début de la vidéo",
-                                            "Début de l'enregistrement en UTC (ex. 2026-12-03T08:00:00Z) :")
-            if ok and text.strip():
-                self.start_utc = text.strip()
-                retry()
+            self.ask_text.setText("La vidéo ne dit pas quand elle a commencé. Heure de début en UTC :")
+            self.ask_start.show()
+            self.ask_button.setText("Relancer avec cette heure")
+        elif "--gpx" in error and not self.gpx.filePath().strip():
+            self.ask_text.setText("Il manque une position GPS. Une trace du même trajet suffit (GPX du téléphone "
+                                  "ou d'une montre, FIT d'une caméra Garmin).")
+            self.ask_start.hide()
+            self.ask_button.setText("Choisir une trace et relancer…")
+        else:
             return
-        if "--gpx" not in error or self.gpx.filePath().strip():
-            return
-        answer = QMessageBox.question(
-            self, "Trace GPS manquante",
-            "%s\n\nChoisir maintenant une trace (GPX du téléphone ou d'une montre, FIT d'une caméra Garmin) ?"
-            % error.split("--gpx")[0].rstrip(" :"))
-        if answer != QMessageBox.StandardButton.Yes:
-            return
-        path = QFileDialog.getOpenFileName(self, "Trace du trajet", "", "Traces (*.gpx *.GPX *.fit *.FIT)")[0]
-        if path:
+        self._ask_retry = retry
+        self.notice.hide()  # la demande dit quoi faire ; le detail reste dans le compte rendu et le journal
+        self.ask_box.show()
+
+    def _answer_ask(self):
+        if not self.ask_start.isHidden():
+            if not self.ask_start.text().strip():
+                return
+            self.start_utc = self.ask_start.text().strip()
+        else:
+            path = QFileDialog.getOpenFileName(self, "Trace du trajet", "", "Traces (*.gpx *.GPX *.fit *.FIT)")[0]
+            if not path:
+                return
             self.gpx.setFilePath(path)
-            retry()
+        self.ask_box.hide()
+        self._ask_retry()
 
     def _background(self, key, name, params, title, on_done):
         """Calcul silencieux ; s'il tourne deja, seule la derniere demande est relancee ensuite."""
@@ -441,7 +483,7 @@ class PanoramaxDialog(QWidget):
         """Lance `streetcam2panoramax:<name>` en arriere-plan (QgsProcessingAlgRunnerTask), sans bloquer la fenetre."""
         key = key or ("job" if name in HEAVY else name)
         if key in self._jobs:
-            self.bar.pushMessage("Panoramax", "%s : déjà en cours, patientez." % self._jobs[key][3], Qgis.MessageLevel.Info, 4)
+            self.bar.pushMessage("", "%s : déjà en cours, patientez." % self._jobs[key][3], Qgis.MessageLevel.Info, 4)
             return None
         alg = QgsApplication.processingRegistry().algorithmById("streetcam2panoramax:" + name)
         if alg is None:
@@ -464,10 +506,10 @@ class PanoramaxDialog(QWidget):
                 self.job_row.setVisible(False)
                 self._busy_hook(False)
             if feedback.canceled_by_user and not ok:
-                self.info("%s : annule." % title, Qgis.MessageLevel.Info, 5)
+                self.info("%s : annulé." % title, Qgis.MessageLevel.Info, 5)
                 return
             if not ok:
-                self.warn("%s : %s" % (title, feedback.last_error or "échec (voir le journal)."))
+                self.warn("%s : %s" % (title, _brief(feedback.last_error) or "échec (voir le journal)."))
                 if on_error:
                     on_error(feedback.last_error or "")
                 return
@@ -482,6 +524,7 @@ class PanoramaxDialog(QWidget):
         task.executed.connect(finished)
         self._jobs[key] = (task, feedback, context, title)  # references : sans elles Python detruit la tache
         if key == "job":
+            self.notice.hide()  # l'erreur d'un essai precedent ne doit pas rester au-dessus du suivant
             self.progress.setValue(0)
             self.progress.setFormat("%s : %%p %%" % title)
             feedback.progressChanged.connect(lambda v: self.progress.setValue(int(v)))
@@ -552,7 +595,7 @@ class PanoramaxDialog(QWidget):
         form.addRow("Python à utiliser :", self.python)
         self.source = _file_widget(QgsFileWidget.StorageMode.GetDirectory, "Dossier de l'outil streetcam2panoramax")
         self.source.setFilePath(QgsSettings().value(SETTINGS + "tool_source", ""))
-        self.source.setToolTip("Dossier contenant pyproject.toml. Vide : l'outil est installe depuis la release GitHub du projet.")
+        self.source.setToolTip("Dossier contenant pyproject.toml. Vide : l'outil est installé depuis la release GitHub du projet.")
         form.addRow("Dossier source de l'outil :", self.source)
         tl.addLayout(form)
         rb = QHBoxLayout()
@@ -570,7 +613,7 @@ class PanoramaxDialog(QWidget):
 
     def _copy(self, text):
         QGuiApplication.clipboard().setText(text)
-        self.bar.pushMessage("Panoramax", "Commande copiée : collez-la dans un terminal (PowerShell).", Qgis.MessageLevel.Info, 5)
+        self.bar.pushMessage("", "Commande copiée : collez-la dans un terminal (PowerShell).", Qgis.MessageLevel.Info, 5)
 
     def refresh_tool_status(self, save=False, notify=False):
         """Diagnostic en arriere-plan de l'outil externe, affiche etape par etape avec l'action a faire."""
@@ -600,7 +643,7 @@ class PanoramaxDialog(QWidget):
         pip = "%s -m pip install --upgrade %s" % (cmd, target)
         steps = []
         if not info:
-            steps.append((KO, "<b>Python non trouve.</b> Installez Python 3.10 ou plus (cochez « Add python.exe to PATH »), "
+            steps.append((KO, "<b>Python non trouvé.</b> Installez Python 3.10 ou plus (cochez « Add python.exe to PATH »), "
                               "ou indiquez son chemin ci-dessus.", "Ouvrir python.org",
                           lambda: QDesktopServices.openUrl(QUrl(external.PYTHON_URL))))
             steps += [(TODO, "Outil streetcam2panoramax", None, None), (TODO, "Décodeur vidéo (PyAV) et Pillow", None, None)]
@@ -611,10 +654,15 @@ class PanoramaxDialog(QWidget):
             else:
                 steps.append((KO, "Python %s trop ancien : il faut 3.10 ou plus." % v, "Ouvrir python.org",
                               lambda: QDesktopServices.openUrl(QUrl(external.PYTHON_URL))))
-            if info.get("streetcam2panoramax_cli"):
-                steps.append((OK, "Outil streetcam2panoramax %s" % info["streetcam2panoramax_cli"], None, None))
+            found = info.get("streetcam2panoramax_cli")
+            if found and found != __version__:
+                # la commande est trop longue pour le panneau : elle n'est que copiee
+                steps.append((KO, "<b>Outil %s</b>, extension %s : mettez l'outil à jour (commande à coller dans un "
+                                  "terminal)." % (found, __version__), "Copier la commande", lambda p=pip: self._copy(p)))
+            elif found:
+                steps.append((OK, "Outil streetcam2panoramax %s" % found, None, None))
             else:
-                steps.append((KO, "<b>Outil streetcam2panoramax non installe.</b> Dans un terminal :<br><code>%s</code>" % pip,
+                steps.append((KO, "<b>Outil streetcam2panoramax non installé.</b> Dans un terminal :<br><code>%s</code>" % pip,
                               "Copier la commande", lambda p=pip: self._copy(p)))
             if info.get("av") and info.get("PIL"):
                 steps.append((OK, "Décodeur vidéo (PyAV %s) et Pillow %s" % (info["av"], info["PIL"]), None, None))
@@ -645,9 +693,14 @@ class PanoramaxDialog(QWidget):
             "#2e7d32" if ready else "#c62828", "Prêt : l'extraction vidéo est disponible." if ready
             else "Non prêt : l'extraction vidéo est indisponible (le reste du plugin fonctionne)."))
         self.btn_extract.setEnabled(ready and "job" not in self._jobs)
-        self.video_state.setText("" if ready else "<span style='color:#c62828'>%s Outil d'extraction non configure</span> "
-                                 "\u2014 voir l'onglet Configuration." % KO)
-        self.btn_setup.setVisible(not ready)
+        found = (info or {}).get("streetcam2panoramax_cli")
+        outdated = ready and found != __version__  # l'extraction reste possible
+        self.video_state.setText(
+            "<span style='color:#c62828'>%s Outil d'extraction non configuré</span> \u2014 voir l'onglet "
+            "Configuration." % KO if not ready else
+            "<span style='color:#8a6100'>Outil d'extraction %s, extension %s : mise à jour conseillée (onglet "
+            "Configuration).</span>" % (found, __version__) if outdated else "")
+        self.btn_setup.setVisible(not ready or outdated)
         if notify:
             self.info("Outil d'extraction : %s" % ("pret." if ready else "installation incomplete (voir Configuration)."),
                       Qgis.MessageLevel.Success if ready else Qgis.MessageLevel.Warning, 5)
@@ -760,6 +813,23 @@ class PanoramaxDialog(QWidget):
         af.addRow("Modèle :", self.model)
         lay.addLayout(form)
         lay.addWidget(adv)
+        self.ask_box = QFrame()
+        self.ask_box.setObjectName("demande")
+        self.ask_box.setStyleSheet("#demande{background:#fff3cd;border:1px solid #e0c060;border-radius:4px}"
+                                   "#demande QLabel{color:#5f4300}")
+        al = QVBoxLayout(self.ask_box)
+        self.ask_text = QLabel("")
+        self.ask_text.setWordWrap(True)
+        al.addWidget(self.ask_text)
+        self.ask_start = QLineEdit()
+        self.ask_start.setPlaceholderText("2026-12-03T08:00:00Z")
+        al.addWidget(self.ask_start)
+        self.ask_button = QPushButton("")
+        self.ask_button.clicked.connect(lambda _: self._answer_ask())
+        al.addWidget(self.ask_button)
+        self.ask_box.hide()
+        self.video.fileChanged.connect(lambda _: self.ask_box.hide())
+        lay.addWidget(self.ask_box)
         rb = QHBoxLayout()
         b = QPushButton("Vérifier le GPS")
         b.setToolTip("Lit le GPS de la vidéo et affiche la trace dans QGIS, sans l'outil externe.")
@@ -823,8 +893,9 @@ class PanoramaxDialog(QWidget):
                         on_error=lambda e: self.ask_track(e, self.do_extract)) is None:
             return
         self.video_report.clear()
-        self.bar.pushMessage("Panoramax", "Extraction en cours en arrière-plan : QGIS reste utilisable.", Qgis.MessageLevel.Info, 5)
-        self._jobs["job"][1].info.connect(self.video_report.appendPlainText)
+        self.ask_box.hide()
+        self.bar.pushMessage("", "Extraction lancée, QGIS reste utilisable.", Qgis.MessageLevel.Info, 5)
+        self._jobs["job"][1].info.connect(lambda line: self.video_report.appendPlainText(_plain(line)))
 
     def do_inspect(self):
         videos = self._videos()
@@ -833,10 +904,11 @@ class PanoramaxDialog(QWidget):
             return
         gpx = self.gpx.filePath().strip() or None
         self.video_report.clear()
+        self.ask_box.hide()
 
         def done(res, ctx):
-            self.video_report.setPlainText(res.get("REPORT", ""))
-            self.bar.pushMessage("Panoramax", "GPS vérifie : trace ajoutée à la carte.", Qgis.MessageLevel.Success, 5)
+            self.video_report.setPlainText(_plain(res.get("REPORT", "")))
+            self.bar.pushMessage("", "GPS vérifie : trace ajoutée à la carte.", Qgis.MessageLevel.Success, 5)
             if self.iface:
                 self.iface.mapCanvas().refreshAllLayers()
 
@@ -1112,10 +1184,10 @@ class PanoramaxDialog(QWidget):
                 text = "Avance de l'horloge réglée sur %.0f s." % self.tag_clock.value()
                 again, tab = None, TAB_IMAGES
             self.goto(tab)
-            if again and QMessageBox.question(self, "Recaler", text + "\n\nRefaire l'extraction maintenant ?") \
-                    == QMessageBox.StandardButton.Yes:
-                again()
-            elif not again:
+            if again:
+                self.ask_bar.ask(text + "\n\nRefaire l'extraction maintenant ?", [("Refaire l'extraction", again)],
+                                 cancel="Plus tard")
+            else:
                 self.info(text + " Relancez « Positionner les images ».", Qgis.MessageLevel.Info, 0)
 
         self.run_alg("sync_offset", {"GPX": trace, "TIME": when, "POINT": "%f,%f [EPSG:4326]" % (lon, lat),
@@ -1207,13 +1279,14 @@ class PanoramaxDialog(QWidget):
                                      "ordinateur, ou trop proches de la précédente (à l'arrêt).")
         self.skip_refused.toggled.connect(lambda _: self.refresh_send_summary())
         form.addRow("Envoi :", self.skip_refused)
-        row = QHBoxLayout()
+        lens = QVBoxLayout()  # liste puis boutons : sur une ligne, l'onglet debordait d'un panneau etroit
         self.lens_choice = QComboBox()
         self.lens_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.lens_choice.setMinimumContentsLength(20)
         self.lens_choice.setToolTip("Automatique : réglages écrits par la GoPro, sinon objectif importé pour cet "
                                     "appareil, sinon Lensfun. Ou choisissez un objectif en réserve.")
-        row.addWidget(self.lens_choice, 1)
+        lens.addWidget(self.lens_choice)
+        row = QHBoxLayout()
         self.btn_lens_import = QPushButton("Importer vidéo ou fichier…")
         self.btn_lens_import.setToolTip("Un cameras.json (OpenSfM / OpenDroneMap), ou une vidéo de la même caméra "
                                         "avec les mêmes réglages. L'objectif est conservé pour les fois suivantes.")
@@ -1223,7 +1296,9 @@ class PanoramaxDialog(QWidget):
         self.btn_lens_forget.setToolTip("Retirer de la réserve l'objectif importé sélectionné.")
         self.btn_lens_forget.clicked.connect(lambda _: self.forget_lens())
         row.addWidget(self.btn_lens_forget)
-        form.addRow("Objectif :", row)
+        row.addStretch(1)
+        lens.addLayout(row)
+        form.addRow("Objectif :", lens)
         self._lens_stock, self._picture_size = [], None
         self.fill_lenses()
         self.lens_choice.currentIndexChanged.connect(lambda _: self.refresh_send_summary())
@@ -1314,26 +1389,18 @@ class PanoramaxDialog(QWidget):
         entry = self._lens_entry()
         if not entry or entry["origin"] != lens.LIBRARY:
             return
-        if QMessageBox.question(self, "Retirer l'objectif ?", "Retirer « %s » des objectifs en réserve ?"
-                                % lens.label(entry["camera"])) != QMessageBox.StandardButton.Yes:
-            return
-        lens.forget(entry["file"])
+        self.ask_bar.ask("Retirer « %s » des objectifs en réserve ?" % lens.label(entry["camera"]),
+                         [("Retirer l'objectif", lambda: self._forget_lens(entry["file"]))])
+
+    def _forget_lens(self, path):
+        lens.forget(path)
         self._checked = None
         self.fill_lenses()
         self.refresh_send_summary()
 
-    def ask_lens(self, missing, total):
-        """Des photos sans objectif connu : « import », « send » ou « cancel »."""
-        box = QMessageBox(self)
-        box.setWindowTitle("Objectif non reconnu")
-        box.setText("L'objectif de %d photo(s) sur %d n'est pas connu." % (missing, total))
-        box.setInformativeText("Importez-le (cameras.json, ou une vidéo de la même caméra), choisissez-en un à la "
-                               "ligne « Objectif », ou envoyez ces photos sans modèle.")
-        load = box.addButton("Importer un objectif…", QMessageBox.ButtonRole.ActionRole)
-        send = box.addButton("Envoyer sans modèle", QMessageBox.ButtonRole.AcceptRole)
-        box.addButton("Annuler", QMessageBox.ButtonRole.RejectRole)
-        box.exec()
-        return "import" if box.clickedButton() is load else "send" if box.clickedButton() is send else "cancel"
+    def _import_then_upload(self):
+        if self.import_lens():
+            self.do_upload()  # relire les photos avec le nouvel objectif
 
     def refresh_send_summary(self):
         d = self.folder.filePath().strip() if hasattr(self, "folder") else ""
@@ -1487,12 +1554,6 @@ class PanoramaxDialog(QWidget):
             self.warn("L'objectif choisi ne convient pas à ces photos (proportions ou modèle d'appareil).")
             return
         missing = len(files) - report["known"] - report["warped"]
-        if missing:
-            answer = self.ask_lens(missing, len(files))
-            if answer == "import" and self.import_lens():
-                self.do_upload()  # relire les photos avec le nouvel objectif
-            if answer != "send":
-                return
         note += "\nObjectif : %s" % (report["lens"] or "aucun modèle joint")
         if report["warped"]:
             note += "\n%s : aucun modèle pour %d photo(s) étirée(s)" % (" / ".join(report["warped_reasons"]),
@@ -1505,25 +1566,33 @@ class PanoramaxDialog(QWidget):
             note += "\nMétéo : %s" % report.get("weather", "aucune donnée")
             if any(t["key"] == "weather" for t in semantics):
                 note += " (remplacée par votre tag weather)"
-        ok = QMessageBox.question(
-            self, "Envoyer ?",
-            "Envoyer %d images vers %s ?\n\nLicence appliquée par l'instance : %s\nVisibilité : %s%s"
-            % (len(files), url, licence, VISIBILITY_TEXT.get(vis, "celle du compte ou de l'instance"), note))
-        if ok != QMessageBox.StandardButton.Yes:
-            return
+        question = "Envoyer %d images vers %s ?\n\nLicence appliquée par l'instance : %s\nVisibilité : %s%s" % (
+            len(files), url, licence, VISIBILITY_TEXT.get(vis, "celle du compte ou de l'instance"), note)
         title = self.title.text().strip() or os.path.basename(os.path.abspath(d))
 
         def done(res, ctx):
-            self.info("Envoi terminé (lot %s). Le serveur traite maintenant les images : suivez l'état dans « Suivi »."
+            self.info("Envoi terminé (lot %s) : traitement à suivre dans « Suivi »."
                       % res.get("UPLOAD_SET"), Qgis.MessageLevel.Success, 0)
             if self.tabs.currentIndex() == TAB_SEND:
                 self.goto(TAB_UPLOADS)
             self.refresh_uploads()
 
-        self.run_alg("upload", {"FOLDER": d, "INSTANCE": inst, "TITLE": title,
-                                "VISIBILITY": self.visibility.currentIndex(), "TRANSPORT": mode,
-                                "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked(), "LENS": lens_file,
-                                "SKIP_REFUSED": self.skip_refused.isChecked()}, "Envoi des images", done, load=False)
+        # tout est releve maintenant : ce qui part est exactement ce que la question annonce
+        params = {"FOLDER": d, "INSTANCE": inst, "TITLE": title, "VISIBILITY": self.visibility.currentIndex(),
+                  "TRANSPORT": mode, "TAGS": self.seq_tags.toPlainText(), "WEATHER": self.weather.isChecked(),
+                  "LENS": lens_file, "SKIP_REFUSED": self.skip_refused.isChecked()}
+
+        def send():
+            self.run_alg("upload", params, "Envoi des images", done, load=False)
+
+        if missing:
+            question += ("\n\nL'objectif de %d photo(s) sur %d n'est pas connu. Importez-le (cameras.json, ou une vidéo "
+                         "de la même caméra), choisissez-en un à la ligne « Objectif », ou envoyez ces photos sans "
+                         "modèle." % (missing, len(files)))
+            choices = [("Envoyer sans modèle", send), ("Importer un objectif…", self._import_then_upload)]
+        else:
+            choices = [("Envoyer", send)]
+        self.ask_bar.ask(question, choices)
 
     # ------------------------------------------------------------------ envois --
     def _tab_uploads(self):
@@ -1590,12 +1659,15 @@ class PanoramaxDialog(QWidget):
                              "dossier": f["dossier"], "erreurs": str(f["erreurs"] or "")})
             self._fill_table(rows)
             self.log("%d envoi(s)." % len(rows))
+            if res.get("SERVER_ERROR"):
+                hint = " Reconnectez-vous (onglet Configuration)." if "401" in res["SERVER_ERROR"] else ""
+                self.warn(res["SERVER_ERROR"] + hint)
             self._poll_errors = 0
             if self._pending():
                 self._poll_timer.start()
 
-        self.run_alg("list_uploads", {"INSTANCE": inst, "OUTPUT": "TEMPORARY_OUTPUT"}, "Liste des envois", done,
-                     load=False)
+        self._background("list_uploads", "list_uploads", {"INSTANCE": inst, "OUTPUT": "TEMPORARY_OUTPUT"},
+                         "Liste des envois", done)
 
     def _fill_table(self, rows):
         row = self.table.currentRow()
@@ -1705,7 +1777,7 @@ class PanoramaxDialog(QWidget):
     def _selected(self):
         r = self.table.currentRow()
         if r < 0 or r >= len(self.rows):
-            self.bar.pushMessage("Panoramax", "Sélectionnez d'abord un envoi dans la liste.", Qgis.MessageLevel.Info, 4)
+            self.bar.pushMessage("", "Sélectionnez d'abord un envoi dans la liste.", Qgis.MessageLevel.Info, 4)
             return None
         return self.rows[r]
 
@@ -1720,11 +1792,15 @@ class PanoramaxDialog(QWidget):
         folder = row["dossier"] if row["dossier"] and os.path.isdir(row["dossier"]) else ""
 
         def done(res, ctx):
-            for layer in QgsProject.instance().mapLayersByName(name)[-1:]:
+            project = QgsProject.instance()
+            for layer in project.mapLayersByName(name)[-1:]:
                 layer.setCustomProperty(layers.UPLOAD_PROPERTY, row["id"])
                 layer.setCustomProperty(layers.TITLE_PROPERTY, row["titre"] or row["id"])
                 layer.setCustomProperty(layers.VISIBILITY_PROPERTY, row["visibilite"])
                 self._show_layer(layer, folder)
+                # une seule couche par lot : la relire remplace la precedente
+                project.removeMapLayers([other.id() for other in project.mapLayers().values() if other.id() != layer.id()
+                                         and other.customProperty(layers.UPLOAD_PROPERTY) == row["id"]])
             self.info("Séquence chargée sur la carte.", Qgis.MessageLevel.Success, 4)
 
         self.run_alg("load_sequence", {"INSTANCE": self.instance.currentText().strip(), "UPLOAD_SET": row["id"],
@@ -1756,9 +1832,10 @@ class PanoramaxDialog(QWidget):
             return
         idx = labels.index(label)
         public = VISIBILITIES[1 + idx][1] == "anyone"
-        if public and QMessageBox.question(
-                self, "Publier ?", "Rendre ce lot (%s images) visible par tout le monde ?\n"
-                "Les photos que vous avez masquées restent masquées." % row["images"]) != QMessageBox.StandardButton.Yes:
+        if public:
+            self.ask_bar.ask("Rendre le lot « %s » (%s images) visible par tout le monde ?\nLes photos que vous avez "
+                             "masquées restent masquées." % (row["titre"], row["images"]),
+                             [("Publier le lot", lambda: self._set_visibility(row["id"], idx))])
             return
         self._set_visibility(row["id"], idx)
 
@@ -1777,12 +1854,18 @@ class PanoramaxDialog(QWidget):
                 text += "\n\n%d photo(s) que vous aviez masquée(s) seront publiées aussi." % masked
         else:
             text = "Retirer %s de « %s » du public ? Elles resteront visibles de vous." % (what, title)
-        if QMessageBox.question(self.viewer or self, "Publier ?" if public else "Retirer ?",
-                                text) != QMessageBox.StandardButton.Yes:
-            return
+        bar = self.viewer.ask_bar if self.viewer is not None and self.viewer.isVisible() else self.ask_bar
+        layer_id = layer.id()
+        bar.ask(text, [("Publier" if public else "Retirer du public",
+                        lambda: self._publish(layer_id, upload, list(pictures), public))])
 
+    def _publish(self, layer_id, upload, pictures, public):
         def done(res, ctx):
             state = json.loads(res["RESULT"])
+            layer = QgsProject.instance().mapLayer(layer_id)
+            if layer is None:  # retiree de la carte entre-temps
+                self.refresh_uploads()
+                return
             column = layer.fields().indexOf("visibility")
             layer.dataProvider().changeAttributeValues(
                 {f.id(): {column: state["pictures"].get(str(f["picture"]), str(f["visibility"]))}
@@ -1817,14 +1900,15 @@ class PanoramaxDialog(QWidget):
         row = self._selected()
         if not row:
             return
-        if QMessageBox.question(
-                self, "Supprimer ?", "Supprimer « %s » (%s images) ?\n\nLe lot, ses images et ses séquences seront supprimes "
-                "du serveur. Irréversible." % (row["titre"], row["images"])) != QMessageBox.StandardButton.Yes:
-            return
-        self.run_alg("delete_upload", {"INSTANCE": self.instance.currentText().strip(), "UPLOAD_SET": row["id"],
-                                       "CONFIRM": True}, "Suppression",
-                     lambda res, ctx: (self.info("Lot %s supprime." % row["id"], Qgis.MessageLevel.Success, 4), self.refresh_uploads()),
-                     load=False)
+        params = {"INSTANCE": self.instance.currentText().strip(), "UPLOAD_SET": row["id"], "CONFIRM": True}
+
+        def delete():
+            self.run_alg("delete_upload", params, "Suppression",
+                         lambda res, ctx: (self.info("Lot %s supprimé." % row["id"], Qgis.MessageLevel.Success, 4),
+                                           self.refresh_uploads()), load=False)
+
+        self.ask_bar.ask("Supprimer « %s » (%s images) ?\n\nLe lot, ses images et ses séquences seront supprimés du "
+                         "serveur. Irréversible." % (row["titre"], row["images"]), [("Supprimer définitivement", delete)])
 
 class _MemoryStore:
     """Garde le jeton en memoire le temps du thread de connexion ; l'enregistrement se fait ensuite dans QGIS."""

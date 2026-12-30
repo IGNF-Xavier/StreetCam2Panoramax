@@ -17,8 +17,9 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDial
 
 from .algorithms import ROUTE_PROPERTY, PlanRouteAlgorithm as algo
 from .core import geocodage, itineraire
-from .place_widget import PlaceEdit
+from .place_widget import PlaceEdit, map_centre
 from .qgis_io import QgisTransport
+from .tasks import keep_until_exit
 
 STEPS_PROPERTY = "panoramax/steps"
 WGS84 = "EPSG:4326"
@@ -250,7 +251,7 @@ class RouteTab(QWidget):
 
     def add_typed_step(self):
         try:
-            point = self._resolve(self.step_edit)
+            point = self._resolve(self.step_edit, map_centre())
         except (OSError, ValueError) as e:
             self.info.setText(str(e))
             return
@@ -265,16 +266,19 @@ class RouteTab(QWidget):
             self.show_steps()
 
     def calculate(self):
-        if self.running:
+        if self.running or not self.run_button.isEnabled():
             return
         self.pick(None)
+        self.run_button.setEnabled(False)  # la recherche d'adresse laisse l'interface reagir : pas de second calcul
         try:
-            start = self._resolve(self.edits["start"])
+            start = self._resolve(self.edits["start"], map_centre())
             end = self._resolve(self.edits["end"], start)
         except (OSError, ValueError) as e:
+            self.run_button.setEnabled(True)
             self.info.setText(str(e))
             return
         if not start or not end:
+            self.run_button.setEnabled(True)
             self.info.setText("Indiquez le départ et l'arrivée : texte ou bouton « Carte ».")
             return
         encoded = {"start": geocodage.encode(self.edits["start"].text(), *start),
@@ -292,7 +296,6 @@ class RouteTab(QWidget):
         task.executed.connect(self.finished)
         feedback.progressChanged.connect(lambda value: self.progress.setValue(int(value)))
         self.running = (task, context, feedback)
-        self.run_button.setEnabled(False)
         self.progress.setValue(0)
         self.progress.setVisible(True)
         self.info.setText("Calcul en cours...")
@@ -322,6 +325,18 @@ class RouteTab(QWidget):
             extent.scale(1.15)
             canvas.setExtent(extent)
         self.reload()
+
+    def shutdown(self):
+        """Dechargement du plugin : le calcul en cours ne doit pas revenir sur un panneau detruit."""
+        self.pick(None)
+        if self.running:
+            keep_until_exit(self.running)
+            task, _, feedback = self.running
+            task.executed.disconnect()
+            feedback.progressChanged.disconnect()
+            feedback.cancel()
+            task.cancel()
+            self.running = None
 
     def save_gpx(self, path=None):
         layer = route_layer()

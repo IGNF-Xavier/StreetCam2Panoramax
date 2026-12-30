@@ -100,7 +100,7 @@ def login(
                 raise
         elapsed = time.time() - t0
         if elapsed > timeout:
-            raise AuthError("Connexion non validée dans le navigateur (delai de %d s dépasse)." % timeout)
+            raise AuthError("Connexion non validée dans le navigateur (délai de %d s dépassé)." % timeout)
         if on_wait:
             on_wait(elapsed)
         sleep(poll)
