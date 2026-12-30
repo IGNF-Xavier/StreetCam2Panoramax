@@ -2,7 +2,7 @@
 
 ## L'extension QGIS
 
-Prérequis : QGIS 3.28 ou plus, y compris QGIS 4.
+Prérequis : QGIS 3.44 ou plus, y compris QGIS 4.
 
 1. Télécharger `streetcam2panoramax.zip` depuis la
    [dernière release](https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/latest).

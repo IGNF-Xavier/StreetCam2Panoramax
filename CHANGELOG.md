@@ -5,6 +5,11 @@
 - Licence GNU GPL version 3 ou ultérieure
 - Lecture des modèles d'objectif, inclinaison et tags : mêmes calculs que Panoramax2Vector, partagés dans
   `geometry/`, vérifiés sur les mêmes cas de référence (`contrat/`)
+- Volet « Calage » sous la carte, en quatre onglets : caméra, hauteur, recalage, publication
+- Hauteur mesurée sur une photo, d'après une bande de passage piéton ou un objet de taille connue
+- Recalage des positions d'après des repères pointés sur une vue de dessus, joint aux photos dans les tags
+  `position:shift` et `position:landmark`
+- QGIS 3.44 au moins
 - Hauteur de la caméra, mesurée au mètre : saisie dans l'onglet Envoi ou par l'algorithme « Noter la hauteur de la
   caméra », jointe aux photos dans le tag `camera:height`
 - L'inclinaison est aussi inscrite dans le tag `camera:attitude`, avec sa provenance ; pour les photos d'autres

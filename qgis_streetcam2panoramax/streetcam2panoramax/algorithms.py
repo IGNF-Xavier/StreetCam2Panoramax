@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import __version__, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
+from .core import __version__, attitude, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, review, service, services_velo, tags as pano_tags
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -411,6 +411,147 @@ class CameraHeightAlgorithm(PanoramaxAlgorithm):
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Hauteur %s : %d photo(s)." % ("%.2f m notée" % meters if meters else "retirée", count))
         return {"COUNT": count}
+
+
+def _photo(self, parameters, context):
+    """(toutes les photos du dossier, celle demandee)."""
+    folder = _folder(self, parameters, context)
+    files = service.jpeg_files(folder)
+    path = os.path.join(folder, os.path.basename(self.parameterAsString(parameters, "PHOTO", context)))
+    if path not in files:
+        raise QgsProcessingException("Photo absente du dossier : %s" % path)
+    return files, path
+
+
+def _lens_parameter():
+    return QgsProcessingParameterFile("LENS", "Objectif (cameras.json) ; vide : automatique", extension="json",
+                                      optional=True)
+
+
+class CalibrationStatusAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "calibration_status", "État du calage d'une sortie", ("images", "2. Photos")
+    HELP = ("Ce que les photos d'un dossier porteront à l'envoi : objectif, hauteur de la caméra, repères et "
+            "recalage, inclinaison. Le résultat est un texte JSON. Rien n'est modifié.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(_lens_parameter())
+        self.addOutput(QgsProcessingOutputString("RESULT", "État (JSON)"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        files = service.jpeg_files(_folder(self, parameters, context))
+        chosen = self.parameterAsString(parameters, "LENS", context) or None
+        try:
+            status = calibration.status(files)
+            refused = {}
+            found = lens.detect(files, chosen, refused)
+            tilts = attitude.tags(files)
+        except (OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        sources = sorted({json.loads(t[0]["value"])["source"] for t in tilts.values()})
+        status["objectif"] = {"photos": len(found), "texte": lens.describe(found, len(files)) if found else "",
+                              "refus": lens.describe_refused(refused) if refused else ""}
+        status["inclinaison"] = {"photos": len(tilts), "sources": sources}
+        status["dossier"] = os.path.dirname(files[0]) if files else ""
+        return {"RESULT": json.dumps(status, ensure_ascii=False)}
+
+
+class MeasureHeightAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "measure_height", "Mesurer la hauteur de la caméra sur une photo", ("images", "2. Photos")
+    METHODS = (calibration.BANDE, calibration.OBJET)
+    HELP = ("Points visés dans la photo, en pixels depuis le coin haut gauche, « u,v » séparés par des "
+            "points-virgules. Bande de passage piéton : deux points d'un même bord puis un point de l'autre bord. "
+            "Objet connu : son pied puis son sommet. La hauteur retenue est la médiane des mesures du dossier ; elle "
+            "part avec les photos (tag <i>camera:height</i>).")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(QgsProcessingParameterString("PHOTO", "Nom de la photo"))
+        self.addParameter(QgsProcessingParameterEnum("METHOD", "Ce qui est visé", ["Bande piétonne", "Objet connu"],
+                                                     defaultValue=0))
+        self.addParameter(QgsProcessingParameterString("POINTS", "Points visés (u,v;u,v)"))
+        self.addParameter(QgsProcessingParameterNumber("SIZE", "Largeur de la bande ou hauteur de l'objet (m)",
+                                                       QgsProcessingParameterNumber.Type.Double, 0.5, minValue=0.01))
+        self.addParameter(_lens_parameter())
+        self.addOutput(QgsProcessingOutputNumber("MEASURE", "Hauteur de cette mesure (m)"))
+        self.addOutput(QgsProcessingOutputNumber("HEIGHT", "Hauteur retenue (m)"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        files, path = _photo(self, parameters, context)
+        method = self.METHODS[self.parameterAsEnum(parameters, "METHOD", context)]
+        try:
+            points = [tuple(float(x) for x in point.split(",")) for point in
+                      self.parameterAsString(parameters, "POINTS", context).split(";") if point.strip()]
+            if any(len(point) != 2 for point in points):
+                raise ValueError("Points à écrire « u,v;u,v ».")
+            meters = calibration.measure_height(path, method, points,
+                                                self.parameterAsDouble(parameters, "SIZE", context),
+                                                self.parameterAsString(parameters, "LENS", context) or None)
+            kept = calibration.add_measure(files, os.path.basename(path), method, meters)
+        except (OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        feedback.pushInfo("Mesure : %.2f m. Hauteur retenue : %.2f m." % (meters, kept))
+        return {"MEASURE": meters, "HEIGHT": kept}
+
+
+class AddLandmarkAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "add_landmark", "Ajouter un repère de recalage", ("images", "2. Photos")
+    HELP = ("Un élément au sol visé dans une photo (pixels) et le même élément pointé sur une vue de dessus de "
+            "référence. L'écart donne le décalage des positions, qui part avec les photos (tags <i>position:shift</i> "
+            "et <i>position:landmark</i>). Les photos et leurs coordonnées ne changent pas. La hauteur de la caméra "
+            "doit être renseignée.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(QgsProcessingParameterString("PHOTO", "Nom de la photo"))
+        self.addParameter(QgsProcessingParameterNumber("U", "Élément dans la photo : colonne (pixels)",
+                                                       QgsProcessingParameterNumber.Type.Double, 0.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterNumber("V", "Élément dans la photo : ligne (pixels)",
+                                                       QgsProcessingParameterNumber.Type.Double, 0.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterPoint("TRUE", "Même élément sur la vue de dessus"))
+        self.addParameter(QgsProcessingParameterString("REFERENCE", "Nom de la référence", "", optional=True))
+        self.addParameter(_lens_parameter())
+        self.addOutput(QgsProcessingOutputString("ID", "Repère"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        files, path = _photo(self, parameters, context)
+        true = self.parameterAsPoint(parameters, "TRUE", context, QgsCoordinateReferenceSystem("EPSG:4326"))
+        try:
+            entry = calibration.add_landmark(
+                files, path, self.parameterAsDouble(parameters, "U", context),
+                self.parameterAsDouble(parameters, "V", context), (true.x(), true.y()),
+                self.parameterAsString(parameters, "REFERENCE", context),
+                self.parameterAsString(parameters, "LENS", context) or None)
+        except (OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        feedback.pushInfo("Repère %s : décalage de %.2f m vers l'est, %.2f m vers le nord."
+                          % (entry["id"], entry["e"], entry["n"]))
+        return {"ID": entry["id"]}
+
+
+class RemoveCalibrationAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "remove_calibration", "Retirer une mesure ou un repère", ("images", "2. Photos")
+    HELP = "Retire une mesure de hauteur ou un repère de recalage, puis recalcule ce qui en dépend."
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(QgsProcessingParameterEnum("KIND", "Quoi", ["Mesure de hauteur", "Repère"], defaultValue=0))
+        self.addParameter(QgsProcessingParameterNumber("NUMBER", "Numéro (mesure : rang à partir de 1 ; repère : r3 = 3)",
+                                                       QgsProcessingParameterNumber.Type.Integer, 1, minValue=1))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        files = service.jpeg_files(_folder(self, parameters, context))
+        number = self.parameterAsInt(parameters, "NUMBER", context)
+        if not files:
+            raise QgsProcessingException("Aucune image dans ce dossier.")
+        try:
+            if self.parameterAsEnum(parameters, "KIND", context) == 0:
+                calibration.remove_measure(files, number - 1)
+            else:
+                calibration.remove_landmark(files, "r%d" % number)
+        except (OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        return {}
 
 
 class FilterBlurAlgorithm(PanoramaxAlgorithm):
@@ -1383,6 +1524,7 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
 
 
 ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, CameraHeightAlgorithm, GeotagAlgorithm,
+              CalibrationStatusAlgorithm, MeasureHeightAlgorithm, AddLandmarkAlgorithm, RemoveCalibrationAlgorithm,
               TagPicturesAlgorithm, LoadFolderAlgorithm, RemovePhotosAlgorithm, SyncTrackAlgorithm, CoverageAlgorithm,
               UploadAlgorithm, CheckUploadAlgorithm, OutingStatusAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
               ListObjectsAlgorithm, EditObjectAlgorithm]

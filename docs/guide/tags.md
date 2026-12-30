@@ -13,11 +13,13 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 | `camera:distortion` | [modèle de l'objectif](objectif.md), JSON au format des caméras d'OpenSfM | chaque photo | dès que l'objectif est connu |
 | `camera:warp` | [étirement et modèle de l'objectif](objectif.md#images-étirées--le-tag-camerawarp), JSON | chaque photo | à la place de `camera:distortion`, pour une image étirée (SuperView, HyperView) |
 | `camera:attitude` | [inclinaison de la caméra](objectif.md#inclinaison-de-la-caméra), JSON | chaque photo | dès que l'inclinaison est connue |
-| `camera:height` | hauteur de la caméra en mètres, JSON (`{"v":1,"m":1.2,"methode":"ruban","statut":"saisie"}`) | chaque photo | si vous l'avez saisie |
+| `camera:height` | hauteur de la caméra en mètres, JSON (`{"v":1,"m":1.2,"methode":"ruban","statut":"saisie"}`) | chaque photo | si vous l'avez saisie ou [mesurée](calage.md) |
+| `position:shift` | décalage à appliquer à la position, en mètres vers l'est et le nord, JSON | chaque photo recalée | après un [recalage](calage.md) |
+| `position:landmark` | repère dont vient le décalage (position calculée, position vraie, référence), JSON | chaque photo recalée, un tag par repère | après un [recalage](calage.md) |
 | `osm\|clé` | valeur OpenStreetMap, par exemple `osm\|amenity=bench` | une photo ou un cadre dans la photo | pour les objets que vous saisissez |
 | vos tags | toute saisie `clé=valeur` | la séquence, une photo ou un cadre | quand vous les saisissez |
 
-`weather=snow`, `temperature`, `precipitation`, `camera:distortion`, `camera:warp`, `camera:attitude` et `camera:height` ne figurent pas parmi les valeurs habituelles
+`weather=snow`, `temperature`, `precipitation`, `camera:distortion`, `camera:warp`, `camera:attitude`, `camera:height`, `position:shift` et `position:landmark` ne figurent pas parmi les valeurs habituelles
 de Panoramax : ils sont propres à cet outil.
 
 ## Ce que vous saisissez l'emporte

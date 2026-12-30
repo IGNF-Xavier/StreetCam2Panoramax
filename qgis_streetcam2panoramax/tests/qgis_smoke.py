@@ -231,7 +231,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
 ROUTE_MODEL = "streetcam2panoramax:itineraire_de_collecte"
-check("23 algorithmes et 4 modeles enregistres", len(ids) == 27 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
+check("27 algorithmes et 4 modeles enregistres", len(ids) == 31 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
 
 
 def run(alg, params, feedback=None):
@@ -1162,6 +1162,77 @@ docked.dock.grab().save(os.path.join(os.environ.get("PANO_CAPTURES", tmp), "vole
 docked.shutdown()
 dlg.iface.removeDockWidget(docked.dock)
 dlg.viewer, dlg.iface = old_viewer, Iface()
+
+# volet « Calage » : camera 360 a 1,5 m, cap au nord, sol plat ; la hauteur puis un repere, au clic
+import math  # noqa: E402
+
+from qgis.core import QgsPointXY as _XY  # noqa: E402
+
+rue = os.path.join(tmp, "calage")
+os.makedirs(rue)
+for i in range(9):  # une photo tous les 50 m
+    moment = _dt(2026, 12, 7, 9, i // 6, 10 * i % 60, tzinfo=_tz.utc)
+    Image.new("RGB", (720, 360), (110, 115, 120)).save(
+        os.path.join(rue, "img_%d.jpg" % i), exif=_exif(_Point(float(i), moment, 48.0 + 50 * i / 111195.0, 2.0), 0.0))
+
+
+def pixel(east, north, up=-1.5):
+    azimuth = math.degrees(math.atan2(east, north))
+    elevation = math.degrees(math.atan2(up, math.hypot(east, north)))
+    return (azimuth / 360 + 0.5) * 720, (0.5 - elevation / 180) * 360
+
+
+dlg.iface = DockIface()
+dlg.folder.setFilePath(rue)
+wait(lambda: not dlg._jobs, 30)
+calage = dlg.open_calibration()
+wait(lambda: not dlg._jobs and calage.status, 30)
+check("calage : volet sous la carte, quatre etapes", calage.dock is not None and calage.tabs.count() == 4
+      and dlg.iface.area == Qt.DockWidgetArea.BottomDockWidgetArea and calage.status["photos"] == 9)
+calage.tabs.setCurrentIndex(1)
+for point in (pixel(-1, 4), pixel(1, 4), pixel(0, 4.5)):
+    calage.aim(*point)
+wait(lambda: not dlg._jobs and calage.status.get("mesures"), 30)
+check("calage : hauteur mesuree sur une bande", calage.status["hauteur"] == [1.5, 9]
+      and "1.50 m" in calage.height_value.text() and calage.measure_list.count() == 1,
+      (calage.status.get("hauteur"), calage.height_value.text()))
+calage.tabs.setCurrentIndex(2)
+wait(lambda: not dlg._jobs, 30)
+calage.stop_list.setCurrentRow(1)
+check("calage : jalons proposes, la photo suit", calage.stop_list.count() >= 3 and calage.name() == "img_3.jpg",
+      (calage.stop_list.count(), calage.name()))
+lon, lat = 2.0, 48.0 + 150 / 111195.0
+calage.aim(*pixel(0, 5))
+check("calage : element vise, la carte attend le clic", calage.aimed is not None and canvas.mapTool() is calage.tool
+      and calage.marker is not None, calage.prompt.text())
+calage._picked(calage._to_map(lon + 1.4 / 74500.0, lat + (5.0 - 0.8) / 111195.0), Qt.MouseButton.LeftButton)
+wait(lambda: not dlg._jobs and calage.status.get("reperes"), 30)
+mark = (calage.status.get("reperes") or [{}])[0]
+check("calage : repere pointe sur la carte", abs(mark.get("e", 0) - 1.4) < 0.1 and abs(mark.get("n", 0) + 0.8) < 0.1
+      and canvas.mapTool() is not calage.tool and calage.mark_list.count() == 1, mark)
+check("calage : parcours et jalons sur la carte", len(QgsProject.instance().mapLayersByName("Calage : parcours")) == 1
+      and QgsProject.instance().mapLayersByName("Calage : parcours")[0].featureCount() == 8
+      and calage.status["decalees"] > 0, calage.coverage.text())
+calage.tabs.setCurrentIndex(3)
+wait(lambda: not dlg._jobs, 30)
+check("calage : recapitulatif avant publication", calage.btn_publish.text() == "Publier 9 photos"
+      and calage.publish_rows.count() == 5, (calage.btn_publish.text(), calage.publish_rows.count()))
+dlg.iface.window.resize(1280, 560)
+dlg.iface.window.show()
+for tab in range(4):
+    calage.tabs.setCurrentIndex(tab)
+    if tab == 1:
+        calage.aim(*pixel(-1, 4))
+        calage.aim(*pixel(1, 4))
+    wait(lambda: False, 0.5)
+    calage.dock.grab().save(os.path.join(os.environ.get("PANO_CAPTURES", tmp), "calage%d.png" % (tab + 1)))
+check("calage : tient dans un volet bas", calage.minimumSizeHint().height() <= 450
+      and calage.minimumSizeHint().width() <= 1000, (calage.minimumSizeHint().width(), calage.minimumSizeHint().height()))
+calage.shutdown()
+dlg.calibrator = None
+dlg.iface.removeDockWidget(calage.dock)
+calage.dock.hide()
+dlg.iface = Iface()
 
 from streetcam2panoramax.plugin import PanoramaxGoproPlugin  # noqa: E402
 

@@ -25,6 +25,7 @@ from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog, QAbstra
 from . import external, layers, qt_sharpness
 from .outing import Outing
 from .ask import AskBar
+from .calibrate import CalibratePanel
 from .core import __version__, calibration, lens, outing, precheck, service, tags
 from .core.auth import login, login_with_token
 from .core.export import frames_geojson, quality_summary, track_geojson
@@ -197,6 +198,7 @@ class PanoramaxDialog(QWidget):
         self._jobs = {}  # operations en cours : cle -> (tache, retour, contexte, titre)
         self._polling = False
         self.viewer = None
+        self.calibrator = None
         lists_problem = load_lists()
         self._poll_errors = 0
         self._poll_timer = QTimer(self)
@@ -390,6 +392,14 @@ class PanoramaxDialog(QWidget):
         """Dechargement du plugin : tout arreter."""
         self._poll_timer.stop()
         self.route_tab.shutdown()
+        if self.calibrator is not None:
+            self.calibrator.shutdown()
+            dock = self.calibrator.dock
+            self.calibrator.deleteLater()
+            self.calibrator = None
+            if dock is not None:
+                self.iface.removeDockWidget(dock)
+                dock.deleteLater()
         if self.viewer is not None:
             dock = self.viewer.dock
             self.viewer.shutdown()
@@ -500,7 +510,7 @@ class PanoramaxDialog(QWidget):
             again = self._again.pop(key, None)
             if again:
                 self._background(key, *again)
-            if name not in ("outing_status", "check_upload"):
+            if name not in ("outing_status", "check_upload", "calibration_status"):
                 self.refresh_outing()
             if key == "job":
                 self.job_row.setVisible(False)
@@ -929,6 +939,11 @@ class PanoramaxDialog(QWidget):
         form.addRow("Dossier d'images :", self.folder)
         lay.addLayout(form)
         row = QVBoxLayout()
+        self.btn_calibrate = QPushButton("Caler les photos : hauteur et recalage\u2026")
+        self.btn_calibrate.setToolTip("Facultatif : mesurer la hauteur de la caméra sur une photo et recaler les "
+                                      "positions sur une vue de dessus.")
+        self.btn_calibrate.clicked.connect(lambda _: self.open_calibration())
+        row.addWidget(self.btn_calibrate)
         b = QPushButton("Voir sur la carte")
         b.setToolTip("Charge track.geojson et images.geojson du dossier (flèches orientées selon le cap).")
         b.clicked.connect(self.do_load_folder)
@@ -1053,6 +1068,58 @@ class PanoramaxDialog(QWidget):
         self.iface.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
         QTimer.singleShot(0, lambda: window.resizeDocks([dock], [int(window.height() * 0.45)], Qt.Orientation.Vertical))
 
+    # -- volet « Calage » --------------------------------------------------------
+    def open_calibration(self):
+        """La photo et les quatre etapes, dans un volet sous la carte, qui sert de vue de dessus."""
+        folder = self._folder()
+        if not folder:
+            self.goto(TAB_IMAGES)
+            return None
+        if self.calibrator is None:
+            self.calibrator = CalibratePanel(self)
+            window = self.iface.mainWindow() if self.iface else None
+            if isinstance(window, QMainWindow) and hasattr(self.iface, "addDockWidget"):
+                dock = QDockWidget("StreetCam2Panoramax : calage", window)
+                dock.setObjectName("StreetCam2PanoramaxCalage")
+                dock.setWidget(self.calibrator)
+                self.iface.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
+                if self.viewer is not None and self.viewer.dock is not None:
+                    window.tabifyDockWidget(self.viewer.dock, dock)
+                self.calibrator.dock = dock
+                dock.visibilityChanged.connect(
+                    lambda shown, panel=self.calibrator: panel.refresh() if shown else panel._stop_picking())
+                QTimer.singleShot(0, lambda: window.resizeDocks([dock], [int(window.height() * 0.5)],
+                                                                Qt.Orientation.Vertical))
+            else:
+                self.calibrator.dock = None
+                self.calibrator.setWindowFlags(Qt.WindowType.Window)
+                self.calibrator.resize(1100, 600)
+        self.calibrator.set_folder(folder)
+        shown = self.calibrator.dock or self.calibrator
+        shown.show()
+        shown.raise_()
+        return self.calibrator
+
+    def background(self, key, name, params, title, on_done):
+        self._background(key, name, params, title, on_done)
+
+    def lens_file(self):
+        return self._lens_file()
+
+    def goto_send(self):
+        self._show_panel()
+        self.goto(TAB_SEND)
+
+    def publish_from_calibration(self):
+        """Le bouton « Publier » du volet : l'envoi habituel, avec sa verification et sa confirmation."""
+        self.goto_send()
+        self.do_upload()
+
+    def _show_panel(self):
+        if getattr(self, "dock", None) is not None:
+            self.dock.show()
+            self.dock.raise_()
+
     def open_viewer(self, layer=None):
         """Photos d'une couche de la carte, qu'on peut ensuite parcourir en cliquant sur les points."""
         if not self.iface:
@@ -1088,6 +1155,8 @@ class PanoramaxDialog(QWidget):
             self.lens_choice.setCurrentIndex(0)  # autres photos : retour a l'automatique
         if hasattr(self, "outing"):
             self.refresh_outing()
+        if getattr(self, "calibrator", None) is not None and os.path.isdir(d):
+            self.calibrator.set_folder(d)
 
     def _folder(self):
         d = self.folder.filePath().strip()
