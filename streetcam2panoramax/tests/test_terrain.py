@@ -61,10 +61,11 @@ class AimTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.files = []
         for i in range(2):
-            moment = datetime(2026, 12, 7, 9, 0, i, tzinfo=timezone.utc)
+            moment = datetime(2026, 12, 7, 9, 0, i, 250000 * i, tzinfo=timezone.utc)
             exif = Image.Exif()
             add_gps(exif, GpsPoint(t=float(i), utc=moment, lat=48.0 + i * 8 / 111195.0, lon=2.0), 0.0)
             exif.get_ifd(0x8769)[0x9003] = "2026:12:07 09:00:0%d" % i
+            exif.get_ifd(0x8769)[0x9291] = "%03d" % (250 * i)
             path = os.path.join(tmp.name, "img_%d.jpg" % i)
             Image.new("RGB", (720, 360)).save(path, "JPEG", exif=exif.tobytes())
             self.files.append(path)
@@ -74,6 +75,11 @@ class AimTest(unittest.TestCase):
         azimuth = math.degrees(math.atan2(east, north))
         elevation = math.degrees(math.atan2(up, math.hypot(east, north)))
         return (azimuth / 360 + 0.5) * 720, (0.5 - elevation / 180) * 360
+
+    def test_times_keep_the_fraction_of_a_second(self):
+        first, second = (calibration.positions(self.files)[n] for n in ("img_0.jpg", "img_1.jpg"))
+        self.assertAlmostEqual(second["t"] - first["t"], 1.25, delta=0.001)
+        self.assertTrue(second["heure"].endswith(":01Z"), second["heure"])
 
     def north_of(self, where):
         return shift_math.offset((2.0, 48.0), tuple(where))[1]

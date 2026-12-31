@@ -402,7 +402,9 @@ def positions(files: List[str]) -> Dict[str, dict]:
         try:
             info = read_image_info(path)
             with Image.open(path) as im:
-                gps = dict(im.getexif().get_ifd(0x8825))
+                exif = im.getexif()
+                gps = dict(exif.get_ifd(0x8825))
+                fraction = str(exif.get_ifd(0x8769).get(0x9291, "")).strip("\0 ")  # SubSecTimeOriginal
             lat = sum(float(x) / 60 ** i for i, x in enumerate(gps[2])) * (-1 if str(gps.get(1)) == "S" else 1)
             lon = sum(float(x) / 60 ** i for i, x in enumerate(gps[4])) * (-1 if str(gps.get(3)) == "W" else 1)
             heading = float(gps[17]) if 17 in gps else None
@@ -410,8 +412,11 @@ def positions(files: List[str]) -> Dict[str, dict]:
             continue
         taken = info.taken and info.taken - timedelta(minutes=info.offset_min or 0)
         heure = taken.strftime("%Y-%m-%dT%H:%M:%SZ") if taken else ""
+        t = shift_math.parse_time(heure)
+        if t is not None and fraction.isdigit():  # les tags disent la seconde, les calculs prennent l'heure de la photo
+            t += float("0." + fraction)
         out[os.path.basename(path)] = {"lon": lon, "lat": lat, "cap": heading, "heure": heure,
-                                       "t": shift_math.parse_time(heure)}
+                                       "t": t}
     return out
 
 

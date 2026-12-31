@@ -111,7 +111,8 @@ camera:heading     {"v":1,"source":"cori"}
 **La photo pointée.** StreetCam2Panoramax choisit l'identifiant Panoramax de chaque photo à l'envoi
 (`picture_id`) et l'écrit dans `picture` (UUID). Il l'emporte sur le nom et l'heure : le repère se rattache à la
 photo de la campagne qui a cet identifiant ; si aucune ne l'a (envoi refait, identifiant illisible ou absent), à
-celle prise à l'heure `heure`, à moins d'une seconde. `photo` reste le nom lisible. Dans `position:skipped`,
+celle prise à l'heure `heure`, à moins d'une seconde. `heure` n'est donnée qu'à la seconde : les calculs
+prennent l'heure de la photo retrouvée. `photo` reste le nom lisible. Dans `position:skipped`,
 `picture` désigne de même la photo du jalon, quand elle est envoyée ; sinon la photo porteuse dit l'endroit.
 
 `pixel` dit où la marque est vue dans cette photo, en fractions de sa largeur et de sa hauteur depuis le coin
