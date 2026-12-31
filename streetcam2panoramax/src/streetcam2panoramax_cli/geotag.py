@@ -125,7 +125,8 @@ def geotag_folder(
     from PIL import Image
 
     from . import attitude, calibration, lens
-    from .exif import add_gps, drop_serial, splice_exif
+    from .exif import add_gps, splice_exif
+    from .serial import scrub_file
     from .service import Cancelled, jpeg_files
 
     if os.path.abspath(src) == os.path.abspath(dst):
@@ -144,11 +145,7 @@ def geotag_folder(
         progress(n, len(files))
         if info.has_gps and not overwrite_gps:
             shutil.copy2(path, out)
-            with Image.open(path) as im:
-                ex = im.getexif()
-                exif_bytes = ex.tobytes() if drop_serial(ex) else None
-            if exif_bytes:
-                splice_exif(path, out, exif_bytes)
+            scrub_file(out)
             res.already_gps.append(name)
             continue
         utc = image_utc(info, tz_hours, clock_offset_s)
@@ -169,9 +166,9 @@ def geotag_folder(
             if make and not ex.get(0x010F):
                 ex[0x010F] = make
             add_gps(ex, pt, heading)
-            drop_serial(ex)
             exif_bytes = ex.tobytes()
         splice_exif(path, out, exif_bytes)
+        scrub_file(out)
         if first_t0 is None:
             first_t0 = t
         res.tagged.append((FramePlan(t=t - first_t0, point=pt, heading=heading), out))

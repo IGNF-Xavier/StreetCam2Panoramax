@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
+from . import serial
 from . import __version__
 
 USER_AGENT = "streetcam2panoramax/%s" % __version__
@@ -187,7 +188,7 @@ class PanoramaxClient:
                  fields: Optional[Dict[str, str]] = None) -> Optional[dict]:
         """Envoie un JPEG. Retourne None si le serveur le connait deja (409)."""
         with open(path, "rb") as f:
-            content = f.read()
+            content = serial.scrub(f.read())  # le numero du boitier ne quitte pas ce poste
         ctype = mimetypes.guess_type(path)[0] or "image/jpeg"
         body, header = build_multipart(dict(fields or {}, isBlurred="true" if is_blurred else "false"), "file",
                                        os.path.basename(path), content, ctype,
