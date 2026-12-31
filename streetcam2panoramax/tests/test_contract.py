@@ -87,6 +87,36 @@ class ContractTest(unittest.TestCase):
                 self.same(shift_math.fixed_accuracy(marks), expected and (expected["h_m"], expected["residu_m"]),
                           reference["tolerance_m"])
 
+    def test_point_on_the_ground(self):
+        reference = content("sol/cas.json")
+        self.assertEqual((reference["pas_m"], reference["portee_m"]),
+                         (ground_math.PROFILE_STEP_M, ground_math.MAX_GROUND_DISTANCE_M))
+        for case in reference["distances"]:
+            with self.subTest(case["nom"]):
+                shape, ground = case["terrain"], []
+                if shape is not None:
+                    for d in ground_math.profile_distances():
+                        step = shape.get("marche")
+                        ground.append(50.0 + shape["pente"] * d + (step[1] if step and d >= step[0] else 0.0))
+                if "erreur" in case:
+                    with self.assertRaises(ground_math.GroundError) as raised:
+                        ground_math.ground_distance(case["hauteur_m"], case["site"], ground)
+                    self.assertEqual(raised.exception.reason, case["erreur"])
+                else:
+                    self.assertAlmostEqual(ground_math.ground_distance(case["hauteur_m"], case["site"], ground),
+                                           case["distance_m"], delta=reference["tolerance_distance_m"])
+        for case in reference["croisements"]:
+            with self.subTest(case["nom"]):
+                aims = (tuple(case["premiere"]), case["azimuts"][0], tuple(case["seconde"]), case["azimuts"][1])
+                if "erreur" in case:
+                    with self.assertRaises(ground_math.GroundError) as raised:
+                        ground_math.cross(*aims)
+                    self.assertEqual(raised.exception.reason, case["erreur"])
+                else:
+                    found = ground_math.cross(*aims)
+                    east, north = shift_math.offset(found, tuple(case["attendu"]))
+                    self.assertLess(math.hypot(east, north), reference["tolerance_position_m"])
+
     def test_accepted_milestones(self):
         for case in content("route/cas.json")["jalons_passes"]:
             with self.subTest(case["nom"]):

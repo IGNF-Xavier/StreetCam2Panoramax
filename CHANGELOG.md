@@ -11,6 +11,12 @@
 - Les repères et les mesures de hauteur sont encadrés sur les photos (annotations, jamais comptées comme objets)
 - Les jalons acceptés sans repère partent avec les photos (`position:skipped`), et les repères avec leur pixel
 - Modifier une campagne accepte les tags corrigés depuis Panoramax2Vector
+- Le point visé pour un repère suit le terrain (raster choisi dans l'algorithme, sinon altimétrie de l'IGN) au lieu
+  d'un sol plat ; visée refusée à moins de 2° sous l'horizon
+- Une même marque visée depuis deux photos se place au croisement, sans terrain ni hauteur
+- Pendant la visée la carte se cadre à 12 m, le pointage s'accroche aux sommets d'une référence vecteur (PCRS), les
+  repères douteux sont signalés « à vérifier » ; la hauteur d'après un objet tient compte du dénivelé
+- Nouvel algorithme « Situer un point du sol visé dans une photo »
 - Les images extraites d'une vidéo GoPro portent la précision GPS du moment (`GPSDOP`, absente sans fixe), le temps de
   pose et la sensibilité (`ExposureTime`, `ISOSpeedRatings`)
 - Le numéro de série du boîtier n'est jamais écrit ; le géotaguage et l'envoi le retirent des photos qui le portaient (EXIF, bloc GoPro, XMP), sans toucher aux originaux

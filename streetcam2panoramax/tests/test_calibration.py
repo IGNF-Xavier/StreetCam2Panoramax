@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from streetcam2panoramax_cli import calibration, service
+from streetcam2panoramax_cli import calibration, service, terrain
 from streetcam2panoramax_cli.geometry import calibration_tags, shift_math
 from streetcam2panoramax_cli.history import UploadHistory
 from streetcam2panoramax_cli.panoramax_api import PanoramaxClient
@@ -15,6 +15,8 @@ from test_manage import FakeServer
 
 class CalibrationTest(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(setattr, terrain, "altitudes", terrain.altitudes)
+        terrain.altitudes = lambda points, transport=None: [50.0] * len(points)  # sol plat, sans reseau
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = tmp.name
@@ -82,6 +84,8 @@ class MeasureTest(unittest.TestCase):
     """Scene calculee : camera 360 a 1,5 m, cap au nord, sol plat."""
 
     def setUp(self):
+        self.addCleanup(setattr, terrain, "altitudes", terrain.altitudes)
+        terrain.altitudes = lambda points, transport=None: [50.0] * len(points)  # sol plat, sans reseau
         from PIL import Image
 
         from streetcam2panoramax_cli.exif import build_exif

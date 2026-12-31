@@ -132,7 +132,8 @@ Qui écrit le recalage d'une campagne met à jour `position:accuracy` des photos
 
 | Arrêts de repère (`shift_math.stops`) | `position:accuracy` |
 |---|---|
-| 3 ou plus | `origine` `recalage` ; `residu_m` : la médiane des écarts de `shift_math.check` ; `h_m` : la plus grande de `residu_m` et 0,5 |
+| 3 ou plus | `origine` `recalage` ; `residu_m` : la médiane des écarts de `shift_math.check` ; `h_m` : la plus grande de `residu_m` et 0,5 ; les deux au centimètre |
+| 3 ou plus, médiane au-delà de 30 m | un tel écart ne dit rien d'une position : la précision du GPS est gardée (`origine` `gps`) |
 | moins de 3, ou aucun écart mesurable | l'écart ne se mesure pas : la précision du GPS est gardée (`origine` `gps`) |
 
 `shift_math.fixed_accuracy` fait ce calcul (cas de référence `recalage/precision.json`).

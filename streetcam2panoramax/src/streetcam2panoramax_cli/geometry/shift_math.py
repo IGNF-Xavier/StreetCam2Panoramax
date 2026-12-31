@@ -161,6 +161,8 @@ class Landmark:
 
 #: best accuracy claimed for a position after a fix, in meters
 MIN_FIXED_ACCURACY_M = 0.5
+#: a larger gap says nothing of a position: the largest shift a tag may carry
+MAX_RESIDUAL_M = 30.0
 
 
 def parse_time(text) -> float | None:
@@ -362,16 +364,20 @@ def check(landmarks: list) -> tuple[list, int]:
 
 
 def fixed_accuracy(landmarks: list) -> tuple[float, float] | None:
-    """(``h_m``, ``residu_m``) of the positions a fix gives, in meters.
+    """(``h_m``, ``residu_m``) of the positions a fix gives, in meters, to the
+    centimeter.
 
     The gap is the median of those :func:`check` measures. None when it cannot
-    be measured: the accuracy of the GPS then stands.
+    be measured, or is beyond ``MAX_RESIDUAL_M``: the accuracy of the GPS then
+    stands.
     """
     gaps = [gap for gap, _stop in check(landmarks)[0]]
     if not gaps:
         return None
     residual = median(gaps)
-    return max(residual, MIN_FIXED_ACCURACY_M), residual
+    if residual > MAX_RESIDUAL_M:
+        return None
+    return round(max(residual, MIN_FIXED_ACCURACY_M), 2), round(residual, 2)
 
 
 def summary(landmarks: list) -> tuple[float, float, float]:

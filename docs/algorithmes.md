@@ -20,7 +20,8 @@ Paramètres communs aux algorithmes qui parlent au serveur : `INSTANCE` (`ign`, 
 | `camera_height` | noter la hauteur de la caméra | `FOLDER`, `HEIGHT` (m ; 0 : retirer) | `COUNT` |
 | `calibration_status` | état du calage d'une sortie | `FOLDER`, `LENS` | `RESULT` |
 | `measure_height` | mesurer la hauteur de la caméra sur une photo | `FOLDER`, `PHOTO`, `METHOD` (0 bande, 1 objet), `POINTS` (`u,v;u,v`), `SIZE` (m), `LENS` | `MEASURE`, `HEIGHT` |
-| `add_landmark` | ajouter un repère de recalage | `FOLDER`, `PHOTO`, `U`, `V`, `TRUE` (point), `REFERENCE`, `LENS` | `ID` |
+| `locate_point` | situer au sol un pixel visé | `FOLDER`, `PHOTO`, `U`, `V`, `FIRST` (`nom,u,v` d'une visée à croiser), `LENS`, `TERRAIN` (raster) | `RESULT` (JSON) |
+| `add_landmark` | ajouter un repère de recalage | `FOLDER`, `PHOTO`, `U`, `V`, `TRUE` (point), `REFERENCE`, `FIRST`, `LENS`, `TERRAIN` | `ID` |
 | `remove_calibration` | retirer une mesure ou un repère | `FOLDER`, `KIND` (0 mesure, 1 repère), `NUMBER` | |
 | `load_folder` | charger les photos géolocalisées d'un dossier | `FOLDER` | `IMAGES` (points), `TRACK` (ligne), `COUNT` |
 | `geotag` | positionner des images avec un GPX | `FOLDER`, `GPX`, `TZ`, `CLOCK_OFFSET`, `OVERWRITE`, `OUTPUT_FOLDER` | dossier, `IMAGES` (points), `TAGGED`, `OUTSIDE` |

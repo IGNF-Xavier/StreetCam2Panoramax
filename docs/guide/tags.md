@@ -16,10 +16,15 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 | `camera:height` | hauteur de la caméra en mètres, JSON (`{"v":1,"m":1.2,"methode":"ruban","statut":"saisie"}`) | chaque photo | si vous l'avez saisie ou [mesurée](calage.md) |
 | `position:shift` | décalage à appliquer à la position, en mètres vers l'est et le nord, JSON | chaque photo recalée | après un [recalage](calage.md) |
 | `position:landmark` | repère dont vient le décalage (position calculée, position vraie, référence), JSON | chaque photo recalée, un tag par repère | après un [recalage](calage.md) |
+| `position:skipped` | jalon accepté sans repère, JSON | la photo du jalon, ou la plus proche envoyée | si vous avez « passé » un jalon |
+| `position:accuracy` | précision de la position en mètres : celle du GPS, ou l'écart mesuré entre repères, JSON | chaque photo | photos tirées d'une vidéo, ou recalées |
+| `camera:video` | réglages de la vidéo : définition, images par seconde, champ, stabilisation, JSON | chaque photo | photos tirées d'une vidéo |
+| `capture:frame` | vidéo et instant dont la photo est tirée, JSON | chaque photo | photos tirées d'une vidéo |
+| `camera:motion` | rotation de la caméra et flou estimé pendant la pose, JSON | chaque photo | vidéo d'une HERO11 Black, objectif reconnu |
 | `osm\|clé` | valeur OpenStreetMap, par exemple `osm\|amenity=bench` | une photo ou un cadre dans la photo | pour les objets que vous saisissez |
 | vos tags | toute saisie `clé=valeur` | la séquence, une photo ou un cadre | quand vous les saisissez |
 
-`weather=snow`, `temperature`, `precipitation`, `camera:distortion`, `camera:warp`, `camera:attitude`, `camera:height`, `position:shift` et `position:landmark` ne figurent pas parmi les valeurs habituelles
+`weather=snow`, `temperature`, `precipitation`, `camera:distortion`, `camera:warp`, `camera:attitude`, `camera:height`, `position:shift`, `position:landmark`, `position:skipped`, `position:accuracy`, `camera:video`, `capture:frame` et `camera:motion` ne figurent pas parmi les valeurs habituelles
 de Panoramax : ils sont propres à cet outil.
 
 ## Ce que vous saisissez l'emporte

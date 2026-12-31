@@ -12,7 +12,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
-from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureSink, QgsField, QgsFields,
+from qgis.core import (QgsProcessingParameterRasterLayer, Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureSink, QgsField, QgsFields,
                        QgsGeometry, QgsPointXY, QgsProcessing, QgsProcessingAlgorithm, QgsProcessingException,
                        QgsCoordinateTransform, QgsProcessingParameterFeatureSource,
                        QgsProcessingParameterBoolean, QgsProcessingParameterDefinition, QgsProcessingParameterEnum, QgsProcessingParameterFeatureSink,
@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import QMetaType, Qt, QVariant
 from qgis.PyQt.QtGui import QColor
 
 from . import external, qt_sharpness
-from .core import __version__, attitude, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, retag, review, service, services_velo, tags as pano_tags
+from .core import __version__, attitude, calibration, catalog, curation, geocodage, itineraire, lens, meteo, outing, precheck, retag, review, service, services_velo, tags as pano_tags, terrain
 from .core.auth import login
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
@@ -423,6 +423,37 @@ def _photo(self, parameters, context):
     return files, path
 
 
+def _terrain_parameter():
+    return QgsProcessingParameterRasterLayer("TERRAIN", "Terrain (altitudes) ; vide : altimétrie de l'IGN", optional=True)
+
+
+def _ground(self, parameters, context):
+    """(lon, lat) -> altitudes : le raster choisi, sinon le service de la Géoplateforme."""
+    layer = self.parameterAsRasterLayer(parameters, "TERRAIN", context) if "TERRAIN" in parameters else None
+    if layer is None:
+        transport = QgisTransport()
+        return lambda points: terrain.altitudes(points, transport)
+    provider = layer.dataProvider().clone()
+    transform = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), layer.crs(), context.transformContext())
+
+    def sample(points):
+        out = []
+        for lon, lat in points:
+            value, found = provider.sample(transform.transform(QgsPointXY(lon, lat)), 1)
+            out.append(float(value) if found else None)
+        return out
+
+    return sample
+
+
+def _first(text):
+    """« nom,u,v » d'une visée précédente, ou None."""
+    if not text:
+        return None
+    name, u, v = text.rsplit(",", 2)
+    return os.path.basename(name), float(u), float(v)
+
+
 def _lens_parameter():
     return QgsProcessingParameterFile("LENS", "Objectif (cameras.json) ; vide : automatique", extension="json",
                                       optional=True)
@@ -486,12 +517,42 @@ class MeasureHeightAlgorithm(PanoramaxAlgorithm):
                 raise ValueError("Points à écrire « u,v;u,v ».")
             meters = calibration.measure_height(path, method, points,
                                                 self.parameterAsDouble(parameters, "SIZE", context),
-                                                self.parameterAsString(parameters, "LENS", context) or None)
+                                                self.parameterAsString(parameters, "LENS", context) or None, fetch=_ground(self, parameters, context))
             kept = calibration.add_measure(files, os.path.basename(path), method, meters, points)
         except (OSError, ValueError) as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Mesure : %.2f m. Hauteur retenue : %.2f m." % (meters, kept))
         return {"MEASURE": meters, "HEIGHT": kept}
+
+
+class LocatePointAlgorithm(PanoramaxAlgorithm):
+    NAME, TITLE, GROUP = "locate_point", "Situer un point du sol visé dans une photo", ("images", "2. Photos")
+    HELP = ("Où tombe au sol le pixel visé : objectif, inclinaison, cap, hauteur de la caméra et profil du terrain "
+            "(raster choisi, sinon altimétrie de l'IGN). Avec une première visée de la même marque depuis une autre "
+            "photo (« nom,u,v »), les deux sont croisées, sans terrain ni hauteur. Rien n'est modifié.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile("FOLDER", "Dossier d'images", QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(QgsProcessingParameterString("PHOTO", "Nom de la photo"))
+        self.addParameter(QgsProcessingParameterNumber("U", "Colonne (pixels)", QgsProcessingParameterNumber.Type.Double,
+                                                       0.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterNumber("V", "Ligne (pixels)", QgsProcessingParameterNumber.Type.Double,
+                                                       0.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterString("FIRST", "Première visée (nom,u,v)", "", optional=True))
+        self.addParameter(_lens_parameter())
+        self.addParameter(_terrain_parameter())
+        self.addOutput(QgsProcessingOutputString("RESULT", "Point (JSON)"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        _files, path = _photo(self, parameters, context)
+        try:
+            found = calibration.locate(
+                path, self.parameterAsDouble(parameters, "U", context), self.parameterAsDouble(parameters, "V", context),
+                self.parameterAsString(parameters, "LENS", context) or None,
+                _first(self.parameterAsString(parameters, "FIRST", context)), _ground(self, parameters, context))
+        except (OSError, ValueError) as e:
+            raise QgsProcessingException(str(e))
+        return {"RESULT": json.dumps({"vise": found["vise"], "croise": bool(found.get("croise"))})}
 
 
 class AddLandmarkAlgorithm(PanoramaxAlgorithm):
@@ -510,7 +571,9 @@ class AddLandmarkAlgorithm(PanoramaxAlgorithm):
                                                        QgsProcessingParameterNumber.Type.Double, 0.0, minValue=0.0))
         self.addParameter(QgsProcessingParameterPoint("TRUE", "Même élément sur la vue de dessus"))
         self.addParameter(QgsProcessingParameterString("REFERENCE", "Nom de la référence", "", optional=True))
+        self.addParameter(QgsProcessingParameterString("FIRST", "Première visée (nom,u,v)", "", optional=True))
         self.addParameter(_lens_parameter())
+        self.addParameter(_terrain_parameter())
         self.addOutput(QgsProcessingOutputString("ID", "Repère"))
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -521,7 +584,8 @@ class AddLandmarkAlgorithm(PanoramaxAlgorithm):
                 files, path, self.parameterAsDouble(parameters, "U", context),
                 self.parameterAsDouble(parameters, "V", context), (true.x(), true.y()),
                 self.parameterAsString(parameters, "REFERENCE", context),
-                self.parameterAsString(parameters, "LENS", context) or None)
+                self.parameterAsString(parameters, "LENS", context) or None,
+                _first(self.parameterAsString(parameters, "FIRST", context)), _ground(self, parameters, context))
         except (OSError, ValueError) as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Repère %s : décalage de %.2f m vers l'est, %.2f m vers le nord."
@@ -1596,7 +1660,7 @@ class PlanRouteAlgorithm(PanoramaxAlgorithm):
 
 
 ALGORITHMS = [PlanRouteAlgorithm, LoginAlgorithm, InspectVideoAlgorithm, ExtractVideoAlgorithm, FilterBlurAlgorithm, CameraHeightAlgorithm, GeotagAlgorithm,
-              CalibrationStatusAlgorithm, MeasureHeightAlgorithm, AddLandmarkAlgorithm, RemoveCalibrationAlgorithm,
+              CalibrationStatusAlgorithm, MeasureHeightAlgorithm, LocatePointAlgorithm, AddLandmarkAlgorithm, RemoveCalibrationAlgorithm,
               TagPicturesAlgorithm, LoadFolderAlgorithm, RemovePhotosAlgorithm, SyncTrackAlgorithm, CoverageAlgorithm,
               UploadAlgorithm, CheckUploadAlgorithm, OutingStatusAlgorithm, WaitUploadAlgorithm, ListUploadsAlgorithm, SetVisibilityAlgorithm, PublishAlgorithm, DeleteUploadAlgorithm, LoadSequenceAlgorithm,
               ListObjectsAlgorithm, EditObjectAlgorithm, EditTagsAlgorithm]

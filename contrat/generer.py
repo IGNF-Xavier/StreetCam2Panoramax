@@ -580,6 +580,8 @@ def fixed_accuracies() -> None:
             ("deux arrêts : l'écart ne se mesure pas", (1.0, 1.0), None),
             ("trois arrêts d'accord : jamais mieux que 0,5 m", (1.0, 1.0, 1.0), {"h_m": 0.5, "residu_m": 0.0}),
             ("trois arrêts en désaccord : l'écart médian", (0.0, 2.0, 0.0), {"h_m": 2.0, "residu_m": 2.0}),
+            ("au centimètre", (0.0, 1.2345, 0.0), {"h_m": 1.23, "residu_m": 1.23}),
+            ("écart de plus de 30 m : la précision GPS reste", (-20.0, 20.0, -20.0), None),
         )
     ]
     write("recalage/precision.json", {"tolerance_m": 0.01, "cas": cases})

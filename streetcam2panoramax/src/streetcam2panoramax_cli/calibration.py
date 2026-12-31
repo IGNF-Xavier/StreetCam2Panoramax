@@ -13,8 +13,8 @@ import secrets
 from datetime import timedelta
 from typing import Dict, List, Optional, Sequence
 
-from . import attitude, lens
-from .geometry import calibration_tags, height_calibration, lens_math, route, shift_math, tilt
+from . import attitude, lens, terrain
+from .geometry import calibration_tags, ground_math, height_calibration, lens_math, route, shift_math, tilt
 
 FILE = "calibration.json"
 HEIGHT = calibration_tags.HEIGHT
@@ -35,6 +35,12 @@ REFUSALS = {
     "not_above": "le sommet n'est pas au-dessus du pied",
     "too_small": "objet vu trop petit",
     "implausible": "hauteur invraisemblable : vérifiez les points et la taille réelle",
+}
+OTHER_PHOTO = "visez la même marque depuis une autre photo"
+GROUND_REFUSALS = {
+    ground_math.TOO_FLAT: "Visée à moins de 2° sous l'horizon : visez un élément plus près, ou " + OTHER_PHOTO + ".",
+    ground_math.NO_ALTITUDE: "Altitude du terrain indisponible : " + OTHER_PHOTO + ".",
+    ground_math.NOT_REACHED: "Sol non atteint à moins de 40 m : " + OTHER_PHOTO + ".",
 }
 
 
@@ -135,9 +141,7 @@ def fixed_accuracy(folder: str) -> Optional[dict]:
     L'ecart entre reperes dit leur accord, pas l'erreur du fond sur lequel ils sont pointes.
     """
     found = shift_math.fixed_accuracy(_marks(landmarks(folder)))
-    if not found or found[1] > calibration_tags.MAX_SHIFT_M:
-        return None
-    return {"h_m": round(found[0], 2), "residu_m": round(found[1], 2)}
+    return {"h_m": found[0], "residu_m": found[1]} if found else None
 
 
 def accuracy_note(folder: str) -> str:
@@ -295,7 +299,7 @@ def tilt_of(path: str) -> Optional[tuple]:
 # ------------------------------------------------------------------------- hauteur --
 
 def measure_height(path: str, method: str, points: Sequence[tuple], size_m: float,
-                   lens_file: Optional[str] = None) -> float:
+                   lens_file: Optional[str] = None, fetch=None) -> float:
     """Hauteur d'apres trois points d'une bande (bord, meme bord, autre bord) ou le pied et le sommet d'un objet."""
     wanted = 3 if method == BANDE else 2
     if len(points) != wanted:
@@ -304,9 +308,28 @@ def measure_height(path: str, method: str, points: Sequence[tuple], size_m: floa
     try:
         if method == BANDE:
             return height_calibration.camera_height(*aims, size_m)
-        return height_calibration.camera_height_from_object(*aims, size_m)
+        return height_calibration.camera_height_from_object(*aims, size_m, ground=_rise(path, aims, size_m, fetch))
     except height_calibration.CalibrationError as e:
         raise ValueError("Mesure refusée : %s." % REFUSALS.get(e.reason, e.reason))
+
+
+def _rise(path: str, aims: list, size_m: float, fetch=None) -> float:
+    """Altitude du sol au pied de l'objet moins celle sous la camera ; 0 quand le terrain n'est pas connu."""
+    shot = positions([path]).get(os.path.basename(path))
+    if not shot or shot["cap"] is None:
+        return 0.0
+    distance = height_calibration.object_distance(*aims, size_m)
+    distances = ground_math.profile_distances()
+    if not 0 < distance <= distances[-1]:
+        return 0.0
+    origin = (shot["lon"], shot["lat"])
+    ground = (fetch or terrain.altitudes)(ground_math.profile_points(origin, shot["cap"] + aims[0][0]))
+    index = min(int(distance / ground_math.PROFILE_STEP_M), len(distances) - 2)
+    low, high = ground[index], ground[index + 1]
+    if ground[0] is None or low is None or high is None:
+        return 0.0
+    share = (distance - distances[index]) / ground_math.PROFILE_STEP_M
+    return low + (high - low) * share - ground[0]
 
 
 def set_mount(folder: str, text: str) -> None:
@@ -401,28 +424,57 @@ def _marks(found: List[dict]) -> list:
             for r in found]
 
 
-def ground_position(path: str, u: float, v: float, lens_file: Optional[str] = None) -> tuple:
-    """(lon, lat) ou la photo place le point du sol vise, et la position de prise de vue."""
-    files = [path]
-    shot = positions(files).get(os.path.basename(path))
+def _sight(path: str, u: float, v: float, lens_file: Optional[str] = None) -> dict:
+    """Ce qu'une visee dit : d'ou elle part, et vers ou."""
+    shot = positions([path]).get(os.path.basename(path))
     if not shot or shot["cap"] is None:
         raise ValueError("Photo sans position ou sans cap : choisissez-en une autre.")
-    meters = height(files)[0]
-    if not meters:
-        raise ValueError("Renseignez d'abord la hauteur de la caméra (onglet Hauteur).")
     azimuth, elevation = direction(path, u, v, lens_file)
-    if elevation > height_calibration.MAX_ELEVATION_DEG:
-        raise ValueError("Point trop proche de l'horizon : visez un élément au sol plus près.")
-    distance = meters / math.tan(math.radians(-elevation))
-    where = shift_math.direct((shot["lon"], shot["lat"]), distance, math.radians(shot["cap"] + azimuth))
-    return where, shot
+    return {"photo": os.path.basename(path), "u": round(float(u), 1), "v": round(float(v), 1),
+            "lon": shot["lon"], "lat": shot["lat"], "heure": shot["heure"], "t": shot["t"],
+            "azimut": round((shot["cap"] + azimuth) % 360.0, 4), "site": round(elevation, 4)}
+
+
+def _on_ground(sight: dict, meters: float, ground: list) -> list:
+    distance = ground_math.ground_distance(meters, sight["site"], ground)
+    return list(shift_math.direct((sight["lon"], sight["lat"]), distance, math.radians(sight["azimut"])))
+
+
+def locate(path: str, u: float, v: float, lens_file: Optional[str] = None, first: Optional[tuple] = None,
+           fetch=None) -> dict:
+    """Ou tombe le point du sol vise en (u, v), d'apres le contrat (§ 8.1 et 8.2).
+
+    `first` : (nom de photo, u, v) d'une visee precedente de la meme marque depuis une autre photo du dossier.
+    Les deux visees sont alors croisees, sans terrain ni hauteur, et le point se rattache a la premiere. Si le
+    croisement est refuse, la derniere visee est prise seule, sur le terrain donne par `fetch`.
+    """
+    last = _sight(path, u, v, lens_file)
+    if first and first[0] != last["photo"]:
+        one = _sight(os.path.join(os.path.dirname(path), first[0]), first[1], first[2], lens_file)
+        try:
+            where = ground_math.cross((one["lon"], one["lat"]), one["azimut"],
+                                      (last["lon"], last["lat"]), last["azimut"])
+            return dict(one, vise=list(where), croise=True)
+        except ground_math.GroundError:
+            pass
+    meters = height([path])[0]
+    if not meters:
+        raise ValueError("Renseignez la hauteur de la caméra (onglet Hauteur), ou " + OTHER_PHOTO + ".")
+    ground = []
+    if last["site"] <= -ground_math.MIN_DEPRESSION_DEG:  # sinon inutile d'interroger le terrain
+        ground = (fetch or terrain.altitudes)(ground_math.profile_points((last["lon"], last["lat"]), last["azimut"]))
+    try:
+        return dict(last, vise=_on_ground(last, meters, ground), sol=ground)
+    except ground_math.GroundError as e:
+        raise ValueError(GROUND_REFUSALS[e.reason])
 
 
 def add_landmark(files: List[str], path: str, u: float, v: float, true: tuple, reference: str = "",
-                 lens_file: Optional[str] = None) -> dict:
+                 lens_file: Optional[str] = None, first: Optional[tuple] = None, fetch=None) -> dict:
     """Un element du sol vise dans la photo, retrouve en `true` (lon, lat) sur la vue de dessus."""
-    computed, shot = ground_position(path, u, v, lens_file)
-    mark = shift_math.measure((shot["lon"], shot["lat"]), computed, tuple(true))
+    sight = locate(path, u, v, lens_file, first, fetch)
+    computed = sight["vise"]
+    mark = shift_math.measure((sight["lon"], sight["lat"]), tuple(computed), tuple(true))
     if math.hypot(mark.east, mark.north) > calibration_tags.MAX_SHIFT_M:
         raise ValueError("Écart de plus de %d m : les deux points ne désignent sans doute pas le même élément."
                          % calibration_tags.MAX_SHIFT_M)
@@ -430,10 +482,11 @@ def add_landmark(files: List[str], path: str, u: float, v: float, true: tuple, r
     doc = _load(folder)
     found = doc.setdefault("reperes", [])
     number = 1 + max([int(r["id"][1:]) for r in found] or [0])
-    entry = {"id": "r%d" % number, "photo": os.path.basename(path), "heure": shot["heure"], "t": shot["t"],
-             "lon": shot["lon"], "lat": shot["lat"], "e": round(mark.east, 3), "n": round(mark.north, 3),
+    entry = {"id": "r%d" % number, "photo": sight["photo"], "heure": sight["heure"], "t": sight["t"],
+             "lon": sight["lon"], "lat": sight["lat"], "e": round(mark.east, 3), "n": round(mark.north, 3),
              "calcule": [round(c, 7) for c in computed], "vrai": [round(c, 7) for c in true], "ref": reference[:200],
-             "u": round(float(u), 1), "v": round(float(v), 1), "objectif": lens_file or ""}
+             "u": sight["u"], "v": sight["v"], "azimut": sight["azimut"], "site": sight["site"],
+             "sol": sight.get("sol")}  # None : croisement de deux photos, independant de la hauteur
     found.append(entry)
     doc.setdefault("jeu", secrets.token_hex(2))
     _save(folder, doc)
@@ -465,11 +518,14 @@ def _refit(files: List[str]) -> None:
     folder = os.path.dirname(files[0])
     doc = _load(folder)
     for r in doc["reperes"]:
+        meters = height([os.path.join(folder, r["photo"])])[0]
+        if not r.get("sol") or not meters:  # croisement, ou hauteur retiree : le repere garde son calcul
+            continue
         try:
-            computed, shot = ground_position(os.path.join(folder, r["photo"]), r["u"], r["v"], r["objectif"] or None)
-        except (ValueError, OSError, KeyError):
-            continue  # hauteur retiree ou photo absente : le repere garde son dernier calcul
-        mark = shift_math.measure((shot["lon"], shot["lat"]), computed, tuple(r["vrai"]))
+            computed = _on_ground(r, meters, r["sol"])
+        except ground_math.GroundError:
+            continue
+        mark = shift_math.measure((r["lon"], r["lat"]), tuple(computed), tuple(r["vrai"]))
         r.update(e=round(mark.east, 3), n=round(mark.north, 3), calcule=[round(c, 7) for c in computed])
     _save(folder, doc)
     apply_shifts(files)
@@ -542,6 +598,10 @@ def status(files: List[str]) -> dict:
         track.append({"photo": step.shot.id, "lon": step.shot.lon, "lat": step.shot.lat, "m": round(along, 1),
                       "etat": state})
     stops = _stops(steps, states, found, _load(folder).get("passes", []) if files else [])
+    odd = {r["id"] for r, (_gap, suspect) in zip(found, route.review(_marks(found))) if suspect}
+    found = [dict(r, a_verifier=r["id"] in odd) for r in found]
+    for stop in stops:
+        stop["a_verifier"] = bool(odd.intersection(stop["reperes"]))
     return {"photos": len(files), "hauteur": height(files), "au_metre": taped(files), "mesures": measures(folder) if files else [],
             "reperes": found, "trace": track, "metres": {k: round(v) for k, v in meters.items()}, "jalons": stops,
             "montage": _load(folder).get("montage", "") if files else "",

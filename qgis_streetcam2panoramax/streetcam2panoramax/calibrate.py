@@ -9,7 +9,7 @@ import math
 import os
 
 from qgis.core import (Qgis, QgsApplication, QgsCategorizedSymbolRenderer, QgsCoordinateReferenceSystem,
-                       QgsCoordinateTransform, QgsFeature, QgsGeometry, QgsLineSymbol, QgsMarkerSymbol,
+                       QgsCoordinateTransform, QgsFeature, QgsFeatureRequest, QgsGeometry, QgsLineSymbol, QgsMarkerSymbol,
                        QgsPalLayerSettings, QgsPointXY, QgsProject, QgsRectangle, QgsRendererCategory,
                        QgsSingleSymbolRenderer, QgsVectorLayer, QgsVectorLayerSimpleLabeling)
 from qgis.gui import QgsMapToolEmitPoint, QgsMapToolPan, QgsVertexMarker
@@ -40,10 +40,14 @@ STOP_COLOURS = {"cale": "#1f9d55", "a_faire": "#f08c00", "passe": "#8a8a8a"}
 STOP_LABELS = {"cale": "calé", "a_faire": "à faire", "passe": "accepté sans repère"}
 
 
+def metres(value):
+    return ("%.1f" % value).replace(".", ",")
+
+
 def stop_text(stop):
     if stop["reperes"]:
         many = "%d repères" % len(stop["reperes"]) if len(stop["reperes"]) > 1 else "repère posé"
-        return "%s, décalage %.1f m" % (many, stop["decalage"])
+        return "%s, décalage %s m%s" % (many, metres(stop["decalage"]), ", à vérifier" if stop.get("a_verifier") else "")
     if stop["etat"] == "cale":
         return "calé par les repères voisins"
     turn = stop["etat"] == "a_faire" and stop.get("virage")
@@ -51,7 +55,8 @@ def stop_text(stop):
 TRACK_NAME, STOPS_NAME = "Calage : parcours", "Calage : jalons"
 MARKS_NAME, GAPS_NAME = "Calage : repères", "Calage : écarts"
 SEEN = "#d500f9"  # visees et selection : une couleur qui n'est celle d'aucun etat
-CLICK_PIXELS = 14
+AIMING = "#ffd400"  # la visee en cours
+CLICK_PIXELS, SNAP_PIXELS, ZOOM_HALF_M = 14, 12, 12.0
 
 
 def _label(text="", muted=False, colour=""):
@@ -189,6 +194,12 @@ class TrackBar(CoverageBar):
             self.on_stop(i)
 
 
+def _reference_vector(layer):
+    """Une couche vecteur sur laquelle accrocher (PCRS) : ni des photos, ni les couches du calage."""
+    return isinstance(layer, QgsVectorLayer) and layer.providerType() != "memory" \
+        and not layer.customProperty(layers.FOLDER_PROPERTY, "")
+
+
 class BrowseTool(QgsMapToolPan):
     """Glisser deplace la carte comme d'habitude ; un simple clic va au repere ou au jalon clique."""
 
@@ -295,6 +306,7 @@ class CalibratePanel(QWidget):
         self.folder, self.files, self.index, self.status = "", [], 0, {}
         self.method, self.stop = BAND, 0
         self.marker, self.tool, self.previous_tool, self.aimed = None, None, None, None
+        self.first = self.before = None  # visee precedente a croiser, cadrage a rendre apres la visee
         self.seen = None  # date du fichier de calage lu
         self.ring = None  # anneau sur la carte : le jalon choisi
         self.mark, self.rows, self.browse = None, [], None  # repere choisi, lignes du tableau, outil de carte
@@ -499,7 +511,7 @@ class CalibratePanel(QWidget):
         self.folder = folder
         self.files = service.jpeg_files(folder) if os.path.isdir(folder) else []
         if changed:
-            self.index, self.stop = 0, 0
+            self.index, self.stop, self.first = 0, 0, None
             self.status = {}
             self.tabs.setCurrentIndex(TAB_CAMERA)
             self.set_method(BAND)
@@ -594,7 +606,7 @@ class CalibratePanel(QWidget):
 
     def _tab_changed(self):
         self._stop_picking()
-        self.view.points, self.aimed = [], None
+        self.view.points, self.aimed, self.first = [], None, None
         self._allow_pick(False)
         self._prompt()
         self.view.update()
@@ -702,7 +714,9 @@ class CalibratePanel(QWidget):
 
     def _fill_reference(self):
         """Liste des fonds de la carte, dont l'un sert de reference au recalage."""
-        names = [l.name() for l in QgsProject.instance().mapLayers().values() if l.type() == Qgis.LayerType.Raster]
+        found = QgsProject.instance().mapLayers().values()
+        names = [l.name() for l in found if l.type() == Qgis.LayerType.Raster]
+        names += [l.name() for l in found if _reference_vector(l)]
         current = self.reference.currentText()
         self.reference.clear()
         self.reference.addItems(names)
@@ -733,8 +747,9 @@ class CalibratePanel(QWidget):
         for i, stop in enumerate(stops):
             for mark in [self._landmark(x) for x in stop["reperes"]] or [None]:
                 photo = mark["photo"] if mark else stop["photo"]
-                state = "%s posé, décalage %.1f m" % (mark["id"], math.hypot(mark["e"], mark["n"])) \
-                    if mark else stop_text(stop)
+                state = "%s : repère posé, décalage %s m%s" % (
+                    mark["id"], metres(math.hypot(mark["e"], mark["n"])),
+                    ", à vérifier" if mark.get("a_verifier") else "") if mark else stop_text(stop)
                 item = QTreeWidgetItem([str(i + 1), str(names.index(photo) + 1) if photo in names else photo, state])
                 dot = QPixmap(12, 12)
                 dot.fill(QColor(STOP_COLOURS[stop["etat"]]))
@@ -1020,29 +1035,76 @@ class CalibratePanel(QWidget):
             canvas.refresh()
 
     def aim_ground(self, u, v):
-        """Un point du sol dans la photo : on montre ou la photo le place, puis on attend le clic sur la carte."""
+        """Un point du sol dans la photo : on montre ou il tombe, puis on attend le clic sur la carte.
+
+        Une visee precedente de la meme marque, faite depuis une autre photo, est croisee avec celle-ci.
+        """
         self._stop_picking()
-        try:
-            computed, _ = calibration.ground_position(self.files[self.index], u, v, self.host.lens_file() or None)
-        except (OSError, ValueError) as e:
-            self.view.points, self.aimed = [], None
-            self._allow_pick(False)
-            self._prompt(str(e))
-            self.view.update()
-            return
+        self.aimed = None
+        self._allow_pick(False)
+        previous, current = self.first, (self.name(), round(u, 2), round(v, 2))
+        self.first = current
+        params = {"FOLDER": self.folder, "PHOTO": current[0], "U": u, "V": v, "LENS": self.host.lens_file(),
+                  "FIRST": "%s,%s,%s" % previous if previous and previous[0] != current[0] else ""}
         self.view.names, self.view.points = ("A",), [(u, v)]
         self.view.update()
-        self.aimed = (self.name(), u, v)
-        self._allow_pick(True)
+        self._prompt("Recherche du sol visé\u2026")
+
+        def done(res, ctx):
+            if self.first != current or self.name() != current[0]:
+                return  # on a vise ailleurs entre-temps
+            found = json.loads(res["RESULT"])
+            self.aimed = params
+            self._allow_pick(True)
+            self._show_computed(*found["vise"])
+            self.pick_true()
+
+        def failed(message):
+            self.view.points = []
+            self.view.update()
+            text = message.strip().splitlines()
+            self._prompt(text[-1] if text else "")
+
+        self.host.run_alg("locate_point", params, "Visée", done, load=False, on_error=failed, key="visee")
+
+    def _show_computed(self, lon, lat):
+        """Croix jaune la ou la photo place le point, carte cadree a 12 m autour (cadrage rendu ensuite)."""
         canvas = self._canvas()
-        if canvas is not None:
-            self.marker = QgsVertexMarker(canvas)
-            self.marker.setIconType(QgsVertexMarker.IconType.ICON_CROSS)
-            self.marker.setColor(QColor("#ffd400"))
-            self.marker.setIconSize(18)
-            self.marker.setPenWidth(3)
-            self.marker.setCenter(self._to_map(*computed))
-        self.pick_true()
+        if canvas is None:
+            return
+        self.marker = QgsVertexMarker(canvas)
+        self.marker.setIconType(QgsVertexMarker.IconType.ICON_CROSS)
+        self.marker.setColor(QColor(AIMING))
+        self.marker.setIconSize(18)
+        self.marker.setPenWidth(3)
+        self.marker.setCenter(self._to_map(lon, lat))
+        north = ZOOM_HALF_M / 111320.0
+        east = north / math.cos(math.radians(lat))
+        self.before = canvas.extent()
+        canvas.setExtent(QgsRectangle(self._to_map(lon - east, lat - north), self._to_map(lon + east, lat + north)))
+        canvas.refresh()
+
+    def _snap(self, point):
+        """Le sommet le plus proche de la reference vecteur choisie, a 12 pixels pres."""
+        chosen = QgsProject.instance().mapLayersByName(self.reference.currentText())
+        canvas = self._canvas()
+        if canvas is None or not chosen or not _reference_vector(chosen[0]):
+            return point
+        source = chosen[0].source().split("|")[0]  # un PCRS vecteur arrive en plusieurs couches d'un fichier
+        reach = canvas.mapUnitsPerPixel() * SNAP_PIXELS
+        around = QgsRectangle(point.x() - reach, point.y() - reach, point.x() + reach, point.y() + reach)
+        best, nearest = point, reach
+        for layer in QgsProject.instance().mapLayers().values():
+            if not _reference_vector(layer) or layer.source().split("|")[0] != source:
+                continue
+            to_map = QgsCoordinateTransform(layer.crs(), QgsProject.instance().crs(), QgsProject.instance())
+            rect = to_map.transformBoundingBox(around, Qgis.TransformDirection.Reverse)
+            for feature in layer.getFeatures(QgsFeatureRequest().setFilterRect(rect)):
+                for vertex in feature.geometry().vertices():
+                    where = to_map.transform(QgsPointXY(vertex.x(), vertex.y()))
+                    if where.distance(point) <= nearest:
+                        best, nearest = where, where.distance(point)
+        return best
 
     def pick_true(self):
         canvas = self._canvas()
@@ -1059,19 +1121,19 @@ class CalibratePanel(QWidget):
     def _picked(self, point, button):
         if button != Qt.MouseButton.LeftButton or self.aimed is None:
             return
-        name, u, v = self.aimed
+        params = self.aimed
+        point = self._snap(point)
         transform = QgsCoordinateTransform(QgsProject.instance().crs(),
                                            QgsCoordinateReferenceSystem(WGS84), QgsProject.instance())
         true = transform.transform(point)
         self._stop_picking()
-        self.aimed = None
+        self.aimed = self.first = None
         self._allow_pick(False)
         self.view.points = []
         self.view.update()
         self._prompt()
-        self.run("add_landmark", {"PHOTO": name, "U": u, "V": v, "TRUE": "%.8f,%.8f [EPSG:4326]" % (true.x(), true.y()),
-                                  "REFERENCE": self.reference.currentText(), "LENS": self.host.lens_file()},
-                 "Repère")
+        self.run("add_landmark", dict(params, TRUE="%.8f,%.8f [EPSG:4326]" % (true.x(), true.y()),
+                                      REFERENCE=self.reference.currentText()), "Repère")
 
     def _stop_picking(self):
         canvas = self._canvas()
@@ -1084,6 +1146,10 @@ class CalibratePanel(QWidget):
         if self.marker is not None:
             canvas.scene().removeItem(self.marker)
             self.marker = None
+        if self.before is not None:
+            canvas.setExtent(self.before)
+            canvas.refresh()
+            self.before = None
 
     def _memory_layer(self, name, geometry, field):
         found = QgsProject.instance().mapLayersByName(name)

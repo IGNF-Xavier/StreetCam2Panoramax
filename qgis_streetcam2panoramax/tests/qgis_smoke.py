@@ -231,7 +231,7 @@ check("positionnement par GPX dans QGIS", len(res.tagged) == 2 and not res.outsi
 ids = sorted(a.id() for a in provider.algorithms())
 MODELS = ["streetcam2panoramax:%s_vers_panoramax" % m for m in ("dossier", "photos_gpx", "video")]
 ROUTE_MODEL = "streetcam2panoramax:itineraire_de_collecte"
-check("28 algorithmes et 4 modeles enregistres", len(ids) == 32 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
+check("29 algorithmes et 4 modeles enregistres", len(ids) == 33 and all(m in ids for m in MODELS + [ROUTE_MODEL]), ids)
 
 
 def run(alg, params, feedback=None):
@@ -1276,12 +1276,19 @@ calage.next_gap()
 check("calage : aller au prochain trou", calage.stop == 1 and calage.name() == "img_4.jpg",
       (calage.stop, calage.name(), calage.btn_gap.text()))
 lon, lat = 2.0, 48.0 + 4 * 49.8 / 111195.0
+from streetcam2panoramax.core import terrain as _terrain
+
+_terrain.altitudes = lambda points, transport=None: [50.0] * len(points)  # sol plat, sans reseau
+extent = canvas.extent()
 calage.aim(*pixel(0, 5))
+wait(lambda: not dlg._jobs and calage.aimed, 30)
+check("calage : carte cadree sur le point vise", canvas.extent() != extent, canvas.extent())
 check("calage : element vise, la carte attend le clic", calage.aimed is not None and canvas.mapTool() is calage.tool
       and calage.marker is not None, calage.prompt.text())
 calage._picked(calage._to_map(lon + 1.4 / 74500.0, lat + (5.0 - 0.8) / 111195.0), Qt.MouseButton.LeftButton)
 wait(lambda: not dlg._jobs and calage.status.get("reperes"), 30)
 mark = (calage.status.get("reperes") or [{}])[0]
+check("calage : cadrage rendu apres le pointage", calage.before is None)
 check("calage : repere pointe sur la carte", abs(mark.get("e", 0) - 1.4) < 0.1 and abs(mark.get("n", 0) + 0.8) < 0.1
       and canvas.mapTool() is not calage.tool and len(calage.status["reperes"]) == 1
       and sum(len(s["reperes"]) for s in calage.status["jalons"]) == 1
@@ -1319,6 +1326,39 @@ wait(lambda: not dlg._jobs, 30)
 wait(lambda: not dlg._jobs, 30)
 check("calage : recapitulatif avant publication", calage.btn_publish.text() == "Publier 9 photos"
       and calage.publish_rows.count() == 5, (calage.btn_publish.text(), calage.publish_rows.count()))
+import json as _json
+
+with open(os.path.join(os.path.dirname(ROOT), "contrat",
+                       "ecrans", "ecrans.json"), encoding="utf-8") as _f:
+    ecrans = _json.load(_f)
+from streetcam2panoramax import calibrate as _c
+
+screens = ecrans["recalage"]
+check("calage : libelles et couleurs du contrat",
+      {k: v["libelle"] for k, v in screens["jalons"].items()} == _c.STOP_LABELS
+      and {k: v["couleur"] for k, v in screens["jalons"].items()} == _c.STOP_COLOURS
+      and [(v["couleur"], v["libelle"]) for v in screens["parcours"].values()] == [(c, t) for _k, c, t in _c.STATES]
+      and (screens["couleurs"]["visee"], screens["couleurs"]["visee_en_cours"]) == (_c.SEEN, _c.AIMING)
+      and (screens["gestes"]["portee_du_clic_px"], screens["gestes"]["accrochage_px"],
+           screens["gestes"]["demi_cote_du_zoom_m"]) == (_c.CLICK_PIXELS, _c.SNAP_PIXELS, _c.ZOOM_HALF_M))
+from qgis.core import QgsVectorLayer
+
+pcrs_file = os.path.join(tmp, "pcrs.geojson")
+with open(pcrs_file, "w", encoding="utf-8") as _f:
+    _f.write('{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},'
+             '"geometry":{"type":"LineString","coordinates":[[2.0,48.0],[2.01,48.0]]}}]}')
+pcrs = QgsProject.instance().addMapLayer(QgsVectorLayer(pcrs_file, "PCRS essai", "ogr"))
+calage._fill_reference()
+calage.reference.setCurrentText("PCRS essai")
+vertex = calage._to_map(2.0, 48.0)
+from qgis.core import QgsPointXY as _P
+
+near = _P(vertex.x() + 5 * canvas.mapUnitsPerPixel(), vertex.y())
+far = _P(vertex.x() + 30 * canvas.mapUnitsPerPixel(), vertex.y())
+check("calage : le pointage s'accroche au PCRS a 12 pixels pres",
+      calage._snap(near).distance(vertex) < 1e-9 and calage._snap(far) == far, (calage._snap(near), vertex))
+QgsProject.instance().removeMapLayer(pcrs.id())
+calage._fill_reference()
 dlg.iface.window.resize(1280, 560)
 dlg.iface.window.show()
 todo = [i for i, s in enumerate(calage.status["jalons"]) if s["etat"] == "a_faire"]
