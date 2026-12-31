@@ -59,6 +59,23 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(capture.rotation(times, roll, 0.5, 0.02, 957.0, 1920)["flou_px"], round(0.26 * 1920 * 0.02, 1))
         self.assertIsNone(capture.rotation(times, rates, 0.5, 0.02, 0.0, 1920))
 
+    def test_motion_only_from_a_checked_camera(self):
+        video = os.path.join(self.folder, "v.mp4")
+        synth.make_mp4(video, [synth.gps9_payload(ROWS, extra=gyro([(-1.0, 0.0, 0.0)] * 200))])
+        path = self.photo("1.jpg", 48.8478)
+        frames = [(FramePlan(t=0.5, point=GpsPoint(0, datetime.now(timezone.utc), 48.8, 2.4, dop=1.2, fix=3),
+                             heading=0.0), path)]
+        for name, value in (("_focal", lambda _video: (957.0, 1920)),):
+            self.addCleanup(setattr, capture, name, getattr(capture, name))
+            setattr(capture, name, value)
+        for target, name, value in ((capture.gpmf, "read_exposure", lambda _video: {"SHUT": ([0.0], [0.02])}),
+                                    (capture.attitude, "supported", lambda _video: True)):
+            self.addCleanup(setattr, target, name, getattr(target, name))
+            setattr(target, name, value)
+        self.assertIn("camera:motion", capture.of_video(video, frames, {})["1.jpg"])
+        capture.attitude.supported = lambda _video: False
+        self.assertNotIn("camera:motion", capture.of_video(video, frames, {})["1.jpg"])
+
     def test_accuracy_follows_the_gps(self):
         self.assertEqual(capture.accuracy(1.1, 3), {"v": 1, "dop": 1.1, "h_m": 3.3, "origine": "gps", "fixe": 3})
         for dop, fix in ((None, 3), (99.9, 0), (40.0, 3)):

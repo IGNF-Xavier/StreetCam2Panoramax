@@ -11,7 +11,7 @@ import os
 import struct
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from . import calibration, gpmf, lens
+from . import attitude, calibration, gpmf, lens
 from .geometry import calibration_tags
 
 FILE = "capture.json"
@@ -91,6 +91,8 @@ def of_video(video: str, frames: Sequence[tuple], info: dict) -> Dict[str, dict]
     """{nom: {cle: contenu}} des images tirees d'une video : `frames` = [(FramePlan, chemin)]."""
     settings = video_settings(video, info)
     try:
+        if not attitude.supported(video):  # les axes du gyroscope ne sont verifies que sur ces cameras
+            raise ValueError
         times, rates = gpmf.read_gyroscope(video)
         exposure = gpmf.read_exposure(video)["SHUT"]
     except (gpmf.TelemetryError, OSError, struct.error, IndexError, TypeError, ValueError):
