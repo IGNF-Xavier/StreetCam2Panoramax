@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## Non publié
+## 1.4.0 - 2026-12-31
 
 - Chaque photo issue d'une vidéo emporte les réglages de la vidéo (`camera:video`), son instant (`capture:frame`), la
   précision de sa position (`position:accuracy`) et la rotation de la caméra pendant la pose (`camera:motion`, HERO11
@@ -19,7 +19,9 @@
 - Nouvel algorithme « Situer un point du sol visé dans une photo »
 - Les images extraites d'une vidéo GoPro portent la précision GPS du moment (`GPSDOP`, absente sans fixe), le temps de
   pose et la sensibilité (`ExposureTime`, `ISOSpeedRatings`)
-- Le numéro de série du boîtier n'est jamais écrit ; le géotaguage et l'envoi le retirent des photos qui le portaient (EXIF, bloc GoPro, XMP), sans toucher aux originaux
+- Le numéro de série du boîtier n'est jamais écrit ; le géotaguage et l'envoi le retirent des photos qui le portaient
+  (EXIF, bloc GoPro, XMP), sans toucher aux originaux
+- Documentation : page « API Panoramax et restitution photogrammétrique »
 
 ## 1.3.0 - 2026-12-31
 

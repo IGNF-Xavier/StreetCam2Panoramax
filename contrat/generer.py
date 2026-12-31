@@ -340,6 +340,36 @@ def publication_cases() -> None:
     ]})
 
 
+def kept_cases() -> None:
+    """What serves in place of a tag a picture no longer carries."""
+    def said(key, content):
+        return [key, tag(key, content)["value"]]
+
+    lens = said("camera:distortion", PERSPECTIVE)
+    warp = said("camera:warp", WARP)
+    shift = said("position:shift", SHIFT)
+    height = said("camera:height", HEIGHT)
+    older = said("camera:height", {**HEIGHT, "m": 1.4})
+
+    def kept(name, carried, stored, taken, after):
+        return {
+            "nom": name,
+            "portes": [{"key": key, "value": value} for key, value in carried],
+            "gardes": stored,
+            "attendu": {"reprises": taken, "gardes_apres_lecture": after},
+        }
+
+    write("gardes/cas.json", {"cas": [
+        kept("objectif porté : le warp gardé n'est pas repris", [lens], [warp, shift], [shift], [shift, lens]),
+        kept("warp porté : le modèle gardé n'est pas repris", [warp], [lens], [], [warp]),
+        kept("aucun objectif porté : le modèle gardé est repris", [], [lens], [lens], [lens]),
+        kept("aucun objectif porté : le warp gardé est repris", [], [warp], [warp], [warp]),
+        kept("clé portée : la valeur publiée remplace la gardée", [height], [older], [], [height]),
+        kept("clé préfixée : elle est portée", [["sc|camera:height", height[1]]], [older], [], [height]),
+        kept("clé absente : la gardée sert", [height], [shift], [shift], [shift, height]),
+    ]})
+
+
 # -- optics -----------------------------------------------------------------
 
 #: GoPro HERO11 Black, 16:9, wide: as it writes it in its videos.
@@ -783,6 +813,7 @@ if __name__ == "__main__":
     match_cases()
     annotation_cases()
     publication_cases()
+    kept_cases()
     optics()
     heights()
     fixes()

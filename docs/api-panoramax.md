@@ -2,8 +2,8 @@
 
 Cette page est commune à [StreetCam2Panoramax](https://ignf-xavier.github.io/StreetCam2Panoramax/), qui publie les
 photos, et à [Panoramax2Vector](https://ignf-xavier.github.io/Panoramax2Vector/), qui en tire des données vecteur.
-Elle dit ce que l'API de Panoramax permet, ce qu'elle ne permet pas, propose des enrichissements qui ne demandent
-aucun écran nouveau, et donne le modèle de tags complet.
+Elle dit ce que l'API de Panoramax permet, ce qu'elle ne permet pas, fait le point sur les enrichissements qui
+ne demandent aucun écran nouveau, et donne le modèle de tags complet.
 
 Relevé du 31 décembre 2026 sur [panoramax.ign.fr](https://panoramax.ign.fr/api/docs/swagger), API 2.17.1 : la
 spécification OpenAPI, la [documentation](https://docs.panoramax.fr/), le
@@ -65,38 +65,31 @@ Les corrections de position et d'angle passées par `PATCH` ne sont pas réécri
 | Croiser plusieurs tags dans une recherche | annoncé non pris en charge par la spécification | chercher sur un tag, trier ensuite |
 | Valeurs longues | 256 caractères par clé, 2048 par valeur | un tag par élément |
 
-## 3. Propositions sans interface
+## 3. Enrichissements sans écran nouveau : état
 
-Tout ce qui suit s'enregistre ou se calcule automatiquement, à la préparation, à l'envoi ou à la lecture. Ces
-propositions ne font pas partie du [contrat d'échange](https://ignf-xavier.github.io/Panoramax2Vector/contrat.html)
-tant qu'elles n'y sont pas inscrites.
-Elles sont classées par priorité. SC désigne StreetCam2Panoramax, P2V Panoramax2Vector.
+Ils s'enregistrent ou se calculent à la préparation, à l'envoi ou à la lecture. SC désigne StreetCam2Panoramax,
+P2V Panoramax2Vector. « Fait » veut dire développé : la version diffusée des extensions peut être en retard.
 
-
-| N° | Proposition | Comment | Gain pour la restitution |
+| N° | Point | État | Ce qui est fait, ou manque |
 |---|---|---|---|
-| 1 | **Précision GPS réelle** (SC) | écrire `Exif.GPSInfo.GPSDOP`, déjà lu dans la vidéo | le serveur calcule une précision par photo au lieu des 4 m par défaut ; les photos douteuses se repèrent |
-| 2 | **Photos qui voient le même point** (P2V) | `place_position` sur un point visé | plus de visées, donc des croisements plus sûrs, y compris depuis d'autres campagnes et d'autres contributeurs |
-| 3 | **Détections de l'instance** (P2V) | lire les annotations de panneaux (`traffic_sign`) et de passages piétons (`highway`) | objets déjà repérés dans l'image, à positionner par croisement ; les passages piétons signalent où étalonner la hauteur |
-| 4 | **Exposition** (SC) | `Exif.Photo.ExposureTime` et `ISOSpeedRatings`, depuis les flux `SHUT` et `ISOE` de la GoPro | flou estimé (vitesse × temps de pose) : écarter les photos floues avant de pointer |
-| 5 | **Réglages de la vidéo** (SC et P2V) | tag `camera:video` | un modèle d'objectif n'est juste que pour un format, un champ et une stabilisation donnés |
-| 6 | **Qualité de position** (SC et P2V) | tag `position:accuracy` | type de fixe et DOP, puis écart restant après recalage : une précision à reporter sur les objets |
-| 7 | **Retour à la vidéo** (SC) | tag `capture:frame` | retrouver les images voisines d'une photo pour en extraire d'autres ou densifier une zone |
-| 8 | **Identifiants choisis à l'envoi** (SC et P2V) | `picture_id`, puis `picture` dans `position:landmark` et `position:skipped` | un repère désigne sa photo sans dépendre du nom ni de l'heure |
-| 9 | **Repères visibles sur la photo** (SC et P2V) | annotation au pixel pointé, à l'envoi | le repère se contrôle dans la visionneuse et se retrouve par recherche |
-
-Deux chantiers sont décidés en plus.
-
-| Chantier | Contenu |
-|---|---|
-| Publier les corrections de Panoramax2Vector | sur ses propres photos, à la demande : tags de calibration, tangage et roulis. Le contrat, qui dit aujourd'hui que Panoramax2Vector n'écrit rien sur l'instance, est à modifier |
-| Mouvement de la caméra | exploiter l'accéléromètre (`ACCL`), le gyroscope (`GYRO`) et la rotation (`CORI`) de la vidéo (stabilité du cap, vibrations, flou) ; le tag se définit après mesure sur des vidéos réelles |
+| 1 | Précision GPS réelle | fait (SC) | `Exif.GPSInfo.GPSDOP` écrit dans chaque photo, d'où le serveur tire une précision |
+| 2 | Photos qui voient le même point | fait (P2V) | recherche `place_position` sur un point visé |
+| 3 | Détections de l'instance | fait (P2V) | panneaux et passages piétons lus dans les annotations |
+| 4 | Exposition | fait (SC et P2V) | temps de pose et sensibilité écrits, photos probablement floues signalées |
+| 5 | Réglages de la vidéo | fait (SC et P2V) | tag `camera:video`, comparé au modèle d'objectif |
+| 6 | Qualité de position | fait (SC et P2V) | tag `position:accuracy`, mis à jour après un recalage |
+| 7 | Retour à la vidéo | fait (SC) | tag `capture:frame` |
+| 8 | Identifiants choisis à l'envoi | fait (SC et P2V) | `picture_id`, puis `picture` dans les tags de repère |
+| 9 | Repères visibles sur la photo | fait (SC et P2V) | annotation au pixel pointé |
+| 10 | Publication des corrections | fait (P2V), à essayer sur une instance | tags, tangage et roulis des photos du compte connecté, à la demande |
+| 11 | Flou par le mouvement de la caméra | fait (SC et P2V) | tag `camera:motion`, tiré du gyroscope |
+| 12 | Cap tiré de l'orientation de la caméra (`CORI`) | à venir | à confirmer sur des points connus ; `camera:heading` l'annoncera |
 
 ## 4. Modèle de tags
 
 Chaque valeur est un objet JSON compact avec `v` égal à 1, de 2048 caractères au plus.
 
-### En service (contrat d'échange, version 2)
+### Au contrat d'échange (version 2)
 
 | Tag | Porté par | Champs |
 |---|---|---|
@@ -106,30 +99,18 @@ Chaque valeur est un objet JSON compact avec `v` égal à 1, de 2048 caractères
 | `pers:pitch`, `pers:roll` | propriétés de la photo | mêmes angles, pour la visionneuse |
 | `camera:height` | chaque photo | `m`, `methode` (`ruban`, `bande_pietonne`, `objet_connu`, `saisie`), `statut`, `mesures`, `ecart` |
 | `position:shift` | chaque photo recalée | `e`, `n` (mètres), `ref`, `origine` (`repere`, `interpole`), `jeu` |
-| `position:landmark` | photo recalée, un tag par repère | `id`, `photo`, `heure`, `calcule`, `vrai`, `ref`, `jeu`, `pixel` |
-| `position:skipped` | photo d'un jalon sans repère | `photo`, `heure` |
+| `position:landmark` | photo recalée, un tag par repère | `id`, `photo`, `heure`, `calcule`, `vrai`, `ref`, `jeu`, `pixel`, `picture` (identifiant Panoramax de la photo pointée) |
+| `position:skipped` | photo d'un jalon sans repère | `photo`, `heure`, `picture` |
+| `position:accuracy` | chaque photo | `h_m` (précision horizontale en mètres), `origine` (`gps`, `recalage`), `dop`, `fixe` (0, 2 ou 3), `residu_m` après recalage |
+| `camera:video` | chaque photo | `largeur`, `hauteur` (pixels de la vidéo), `ips`, `champ` (réglage de la caméra), `stabilisation` (`non` si coupée), `lecture_ms` |
+| `capture:frame` | chaque photo | `video` (nom du fichier), `t` (secondes depuis le début) |
+| `camera:motion` | chaque photo | `rotation_dps` (rotation pendant la pose), `flou_px` (déplacement correspondant) |
+| `camera:heading` | chaque photo au cap établi avant l'envoi (pas encore publié) | `source` ; le cap reste dans la photo |
 
 Les règles de validité, de priorité et les cas d'erreur sont dans le
 [contrat d'échange](https://ignf-xavier.github.io/Panoramax2Vector/contrat.html), qui fait référence.
 
-### Proposés
-
-| Tag | Porté par | Champs |
-|---|---|---|
-| `camera:video` | chaque photo | `largeur`, `hauteur` (pixels de la vidéo), `ips`, `champ` (réglage de la caméra), `stabilisation` (texte, `non` si coupée), `lecture_ms` (temps de lecture du capteur, s'il est connu) |
-| `position:accuracy` | chaque photo | `dop`, `fixe` (0, 2 ou 3), `h_m` (précision horizontale en mètres), `origine` (`gps`, `recalage`), `residu_m` après recalage |
-| `capture:frame` | chaque photo | `video` (nom du fichier), `t` (secondes depuis le début) |
-
-```json
-camera:video       {"v":1,"largeur":1920,"hauteur":1080,"ips":30,"champ":"Large","stabilisation":"non"}
-position:accuracy  {"v":1,"dop":1.1,"fixe":3,"h_m":3.3,"origine":"gps"}
-capture:frame      {"v":1,"video":"GX011654.MP4","t":12.4}
-```
-
-Deux champs s'ajoutent à des tags existants : `picture` (identifiant Panoramax de la photo pointée) dans
-`position:landmark` et `position:skipped`.
-
-| Annotation proposée | Forme | Tags |
+| Annotation | Forme | Tags |
 |---|---|---|
 | Repère de recalage | petit carré autour du pixel pointé | `photogrammetry:role=landmark`, `photogrammetry:landmark=r1` |
 | Mesure de hauteur | cadre autour de la bande ou de l'objet mesuré | `photogrammetry:role=height_reference` |
@@ -143,4 +124,6 @@ Deux champs s'ajoutent à des tags existants : `picture` (identifiant Panoramax 
 | Objectif et image | tags | `camera:distortion` ou `camera:warp`, `camera:video` |
 | Orientation et hauteur | tags, `pers:` | `camera:attitude`, `pers:pitch`, `pers:roll`, `camera:height` |
 | Recalage et qualité | tags | `position:shift`, `position:landmark`, `position:skipped`, `position:accuracy` |
+| Mouvement et cap | tags | `camera:motion` ; `camera:heading` (lu, pas encore publié) |
 | Origine | tag, API | `capture:frame`, `picture_id` |
+| Sur l'image | annotations | repères de recalage, mesures de hauteur (`photogrammetry:role`), objets encadrés, détections de l'instance |

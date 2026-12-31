@@ -20,7 +20,7 @@ puis se recopie dans StreetCam2Panoramax avec les cas de référence qui l'accom
 | Tag `position:accuracy` | précision de chaque position | StreetCam2Panoramax ; après un recalage : Panoramax2Vector | Panoramax2Vector |
 | Tags `camera:video`, `capture:frame` | réglages de la vidéo, instant de la photo dans la vidéo | StreetCam2Panoramax | Panoramax2Vector |
 | Tag `camera:motion` | rotation de la caméra pendant la pose | StreetCam2Panoramax | Panoramax2Vector |
-| Tag `camera:heading` | le cap publié a été établi avant l'envoi | StreetCam2Panoramax | Panoramax2Vector |
+| Tag `camera:heading` | le cap publié a été établi avant l'envoi | StreetCam2Panoramax, pas encore | Panoramax2Vector |
 | Métadonnées de l'instance | position, heure, cap, appareil | StreetCam2Panoramax | Panoramax2Vector |
 | Annotations | cadres autour des objets | StreetCam2Panoramax | Panoramax2Vector |
 | Dossier des objectifs, `cameras.json`, `warp.json` | modèles d'objectif | StreetCam2Panoramax | Panoramax2Vector, qui peut les importer |
@@ -143,7 +143,7 @@ Qui écrit le recalage d'une campagne met à jour `position:accuracy` des photos
 
 Le cap d'une visée est celui de la photo publiée (`GPSImgDirection`). Quand StreetCam2Panoramax saura établir
 un meilleur cap, confirmé sur des points connus, il l'écrira là, avant l'envoi, et le dira par `camera:heading`.
-Le tag ne porte pas le cap lui-même. Panoramax2Vector n'ajoute alors aucune correction de cap à ces photos, même
+StreetCam2Panoramax ne le publie pas encore : Panoramax2Vector le lit déjà. Le tag ne porte pas le cap lui-même. Panoramax2Vector n'ajoute alors aucune correction de cap à ces photos, même
 si une correction avait été réglée pour le même jour et la même caméra.
 
 ### Annotations de mesure
@@ -242,8 +242,15 @@ puisse les relire.
 
 Tout compte connecté peut supprimer un tag sur l'instance. Panoramax2Vector garde donc, avec chaque campagne, la
 valeur des tags de ce contrat lus sur ses photos (champ `tags_photos`, `{<id de photo>: [[clé, valeur], …]}`).
-Quand une photo ne porte plus aucune valeur d'une clé, celle qui est gardée sert à sa place. Une valeur publiée
-remplace toujours la valeur gardée.
+Quand une photo ne porte plus aucune valeur d'une clé, celle qui est gardée sert à sa place (cas de référence
+`gardes/cas.json`) :
+
+| Situation | Effet |
+|---|---|
+| La photo porte la clé | la valeur publiée sert, et remplace la valeur gardée |
+| La photo porte `camera:distortion` ou `camera:warp` | ni l'une ni l'autre n'est reprise, et celle qui était gardée est oubliée : les deux disent l'objectif, et `camera:warp` l'emporterait à tort |
+| Des valeurs gardées servent | c'est dit sous la photo, avec le nombre de photos concernées et les clés |
+| « Suivre l'instance » | les valeurs gardées de la campagne sont oubliées : une suppression faite ailleurs (autre extension, site, autre GeoPackage) est alors suivie |
 
 ### Champ `visees` (version 2)
 

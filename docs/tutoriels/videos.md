@@ -1,36 +1,48 @@
 # Le parcours en vidéo
 
-Vidéos sans son, sous-titrées, filmées dans QGIS.
+Vidéos sans son, sous-titrées, filmées dans QGIS. Les attentes sont coupées.
 
 ## Le parcours complet
 
-Une sortie à vélo de bout en bout (environ 7 minutes) : extraire les photos d'une vidéo, écarter des vues, décrire du
-mobilier, envoyer en privé, relire puis publier. Les attentes sont accélérées.
+D'un trait, en moins de 4 minutes : extraire les photos d'une vidéo, les vérifier, les caler, décrire les objets,
+préparer l'envoi et relire une campagne en ligne.
 
 <video controls preload="metadata" style="width:100%" src="../../videos/0-parcours-complet.mp4"></video>
 
-Les quatre vidéos suivantes détaillent chaque étape sur une sortie de quelques photos, envoyée en privé.
+Les vidéos suivantes reprennent chaque étape.
 
-## 1. Préparer les photos
+## Préparer les photos
 
-Choisir le dossier, parcourir la sortie dans la vue « Photos », retirer une photo de l'envoi puis la remettre.
+Vérifier le GPS de la vidéo, placer les photos sur la carte, les feuilleter, en retirer une de l'envoi puis la remettre.
 
 <video controls preload="metadata" style="width:100%" src="../../videos/1-preparer.mp4"></video>
 
-## 2. Décrire les objets
+## Caler les photos
+
+Saisir la hauteur de la caméra, pointer un repère sur la photo puis sur l'orthophoto, vérifier ce qui partira avec les photos.
+
+<video controls preload="metadata" style="width:100%" src="../../videos/6-caler.mp4"></video>
+
+## Décrire les objets
 
 Choisir une famille et un objet, tracer son cadre, utiliser la loupe, noter « rien à saisir », regarder les vignettes d'un type.
 
 <video controls preload="metadata" style="width:100%" src="../../videos/2-decrire.mp4"></video>
 
-## 3. Envoyer et suivre
+## Préparer l'envoi
 
-Envoyer en visibilité « Moi seul », voir l'objectif reconnu et les autres choix possibles, ajouter la météo, lire la confirmation, suivre le traitement du serveur.
+Lire le récapitulatif, choisir la visibilité « Moi seul », ajouter la météo, lire la confirmation. L'envoi est annulé à la fin de la vidéo.
 
-<video controls preload="metadata" style="width:100%;max-width:580px" src="../../videos/3-envoyer.mp4"></video>
+<video controls preload="metadata" style="width:100%" src="../../videos/3-envoyer.mp4"></video>
 
-## 4. Relire et publier
+## Relire et compléter
 
-Afficher le lot envoyé, voir les images floutées du serveur et les objets, marquer une photo vérifiée, voir la confirmation avant publication.
+Afficher une campagne en ligne, voir les images floutées par le serveur, puis compléter ses tags jusqu'à la confirmation.
 
 <video controls preload="metadata" style="width:100%" src="../../videos/4-relire.mp4"></video>
+
+## Préparer un itinéraire
+
+Choisir un départ et une arrivée, calculer un trajet qui préfère les rues à photographier, enregistrer le GPX.
+
+<video controls preload="metadata" style="width:100%" src="../../videos/5-itineraire.mp4"></video>

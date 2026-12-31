@@ -1,0 +1,194 @@
+{
+ "cas": [
+  {
+   "nom": "objectif porté : le warp gardé n'est pas repris",
+   "portes": [
+    {
+     "key": "camera:distortion",
+     "value": "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+    }
+   ],
+   "gardes": [
+    [
+     "camera:warp",
+     "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+    ],
+    [
+     "position:shift",
+     "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [
+     [
+      "position:shift",
+      "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     ]
+    ],
+    "gardes_apres_lecture": [
+     [
+      "position:shift",
+      "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     ],
+     [
+      "camera:distortion",
+      "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "warp porté : le modèle gardé n'est pas repris",
+   "portes": [
+    {
+     "key": "camera:warp",
+     "value": "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+    }
+   ],
+   "gardes": [
+    [
+     "camera:distortion",
+     "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [],
+    "gardes_apres_lecture": [
+     [
+      "camera:warp",
+      "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "aucun objectif porté : le modèle gardé est repris",
+   "portes": [],
+   "gardes": [
+    [
+     "camera:distortion",
+     "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [
+     [
+      "camera:distortion",
+      "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+     ]
+    ],
+    "gardes_apres_lecture": [
+     [
+      "camera:distortion",
+      "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "aucun objectif porté : le warp gardé est repris",
+   "portes": [],
+   "gardes": [
+    [
+     "camera:warp",
+     "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [
+     [
+      "camera:warp",
+      "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+     ]
+    ],
+    "gardes_apres_lecture": [
+     [
+      "camera:warp",
+      "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé portée : la valeur publiée remplace la gardée",
+   "portes": [
+    {
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+    }
+   ],
+   "gardes": [
+    [
+     "camera:height",
+     "{\"v\":1,\"m\":1.4,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [],
+    "gardes_apres_lecture": [
+     [
+      "camera:height",
+      "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé préfixée : elle est portée",
+   "portes": [
+    {
+     "key": "sc|camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+    }
+   ],
+   "gardes": [
+    [
+     "camera:height",
+     "{\"v\":1,\"m\":1.4,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [],
+    "gardes_apres_lecture": [
+     [
+      "camera:height",
+      "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé absente : la gardée sert",
+   "portes": [
+    {
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+    }
+   ],
+   "gardes": [
+    [
+     "position:shift",
+     "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+    ]
+   ],
+   "attendu": {
+    "reprises": [
+     [
+      "position:shift",
+      "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     ]
+    ],
+    "gardes_apres_lecture": [
+     [
+      "position:shift",
+      "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     ],
+     [
+      "camera:height",
+      "{\"v\":1,\"m\":1.2,\"methode\":\"bande_pietonne\",\"statut\":\"etalonnee\",\"mesures\":3,\"ecart\":0.03}"
+     ]
+    ]
+   }
+  }
+ ]
+}
