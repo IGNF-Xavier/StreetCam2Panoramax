@@ -81,7 +81,7 @@ P2V Panoramax2Vector. « Fait » veut dire développé : la version diffusée de
 | 7 | Retour à la vidéo | fait (SC) | tag `capture:frame` |
 | 8 | Identifiants choisis à l'envoi | fait (SC et P2V) | `picture_id`, puis `picture` dans les tags de repère |
 | 9 | Repères visibles sur la photo | fait (SC et P2V) | annotation au pixel pointé |
-| 10 | Publication des corrections | fait (P2V), à essayer sur une instance | tags, tangage et roulis des photos du compte connecté, à la demande |
+| 10 | Publication des corrections | fait (P2V) | tags, tangage et roulis des photos du compte connecté, à la demande |
 | 11 | Flou par le mouvement de la caméra | fait (SC et P2V) | tag `camera:motion`, tiré du gyroscope |
 | 12 | Cap tiré de l'orientation de la caméra (`CORI`) | à venir | à confirmer sur des points connus ; `camera:heading` l'annoncera |
 
