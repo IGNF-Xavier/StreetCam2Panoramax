@@ -131,6 +131,18 @@ class VideoTest(unittest.TestCase):
         geotag.geotag_folder(src, dst, track)
         self.assert_no_serial(os.path.join(dst, "a.jpg"))
 
+    def test_a_copy_of_a_photo_already_located_loses_the_serial(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        src, dst = os.path.join(tmp.name, "in"), os.path.join(tmp.name, "out")
+        os.makedirs(src)
+        exif = build_exif(point())
+        exif.get_ifd(0x8769)[0xA431] = self.SERIAL
+        Image.new("RGB", (16, 8)).save(os.path.join(src, "a.jpg"), exif=exif.tobytes())
+        result = geotag.geotag_folder(src, dst, [point(), point()])
+        self.assertEqual(result.already_gps, ["a.jpg"])
+        self.assert_no_serial(os.path.join(dst, "a.jpg"))
+
 
 if __name__ == "__main__":
     unittest.main()

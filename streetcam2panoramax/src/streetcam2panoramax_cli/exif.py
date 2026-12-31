@@ -49,13 +49,16 @@ def add_gps(exif, point: GpsPoint, heading: Optional[float] = None) -> None:
 SERIAL_TAGS = (0xA431, 0xC62F)
 
 
-def drop_serial(exif) -> None:
-    """Retire d'un objet Image.Exif le numero de serie du boitier qu'une photo portait deja."""
+def drop_serial(exif) -> bool:
+    """Retire d'un objet Image.Exif le numero de serie du boitier qu'une photo portait deja ; vrai s'il y en avait un."""
     ifd = exif.get_ifd(0x8769)
+    found = False
     for tag in SERIAL_TAGS:
         for where in (exif, ifd):
             if tag in where:
                 del where[tag]
+                found = True
+    return found
 
 
 def build_exif(

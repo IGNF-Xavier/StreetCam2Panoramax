@@ -144,6 +144,11 @@ def geotag_folder(
         progress(n, len(files))
         if info.has_gps and not overwrite_gps:
             shutil.copy2(path, out)
+            with Image.open(path) as im:
+                ex = im.getexif()
+                exif_bytes = ex.tobytes() if drop_serial(ex) else None
+            if exif_bytes:
+                splice_exif(path, out, exif_bytes)
             res.already_gps.append(name)
             continue
         utc = image_utc(info, tz_hours, clock_offset_s)
