@@ -352,6 +352,75 @@ def fixes() -> None:
     })
 
 
+# -- route ------------------------------------------------------------------
+
+
+def road(*legs, step=5, start=0.0, clock=0) -> list:
+    """Pictures every ``step`` metres, one metre per second, leg after leg.
+
+    :param legs: (metres to the east, metres to the north)
+    """
+    east, north, time = start, 0.0, clock
+    pictures = [at(east, north) + [time]]
+    for leg_east, leg_north in legs:
+        count = int(math.hypot(leg_east, leg_north) // step)
+        for index in range(1, count + 1):
+            part = index / count
+            pictures.append(at(east + leg_east * part, north + leg_north * part) + [time + index * step])
+        east, north, time = east + leg_east, north + leg_north, time + count * step
+    return pictures
+
+
+def milestone(portion: int, distance: float, after_turn: bool = False) -> dict:
+    return {"portion": portion, "distance_m": distance, "apres_virage": after_turn}
+
+
+def routes() -> None:
+    straight = road((600, 0))
+    two = road((300, 0)) + road((300, 0), start=400.0, clock=305)
+    silent = road((300, 0)) + road((300, 0), start=300.0, clock=1000)
+    cut = {
+        "portions": [61, 61],
+        "jalons": [milestone(0, 0), milestone(0, 175), milestone(0, 300),
+                   milestone(1, 300), milestone(1, 475), milestone(1, 600)],
+    }
+    shapes = [
+        {"nom": "rue droite de 600 m", "photos": straight, "portions": [121],
+         "jalons": [milestone(0, d) for d in (0, 175, 350, 525, 600)]},
+        {"nom": "saut de 100 m : deux portions, le saut ne compte pas", "photos": two, **cut},
+        {"nom": "plus de dix minutes sans photo : deux portions", "photos": silent, **cut},
+        {"nom": "virage à angle droit : un jalon proposé juste après", "photos": road((80, 0), (0, 220)),
+         "portions": [61],
+         "jalons": [milestone(0, 0), milestone(0, 100, True), milestone(0, 175), milestone(0, 300)]},
+    ]
+    near = lambda distance, east=1.0, north=0.0: {"photo": distance // 5, "e": east, "n": north}
+    states = lambda found: {str(distance // 5): state for distance, state in found.items()}
+    covered = [
+        {"nom": "deux repères à 150 m : encadré entre eux, prolongé de part et d'autre, rien au-delà de 200 m",
+         "photos": straight, "reperes": [near(100), near(250)],
+         "etats": states({10: "prolonge", 50: "prolonge", 150: "encadre", 200: "encadre",
+                          300: "prolonge", 440: "prolonge", 460: "non", 600: "non"})},
+        {"nom": "deux repères à 350 m : prolongé, jamais encadré", "photos": straight,
+         "reperes": [near(50), near(400)], "etats": states({150: "prolonge", 225: "prolonge"})},
+    ]
+    four = [list(picture) for picture in road((15, 0))]
+    tagged = {
+        "nom": "sans repère local : ce que disent les tags", "photos": four, "reperes": [],
+        "rtk": [0], "tags": {"1": 2, "2": 1},
+        "etats": {"0": "rtk", "1": "encadre", "2": "prolonge", "3": "non"},
+    }
+    doubtful = [
+        {"nom": "un repère à 5 m de ce que disent les autres", "photos": straight,
+         "reperes": [near(0), near(150), near(300, 6.0), near(450), near(600)], "a_verifier": [2]},
+        {"nom": "repères qui s'accordent", "photos": straight,
+         "reperes": [near(0), near(150, 1.2), near(300), near(450, 0.8)], "a_verifier": []},
+    ]
+    write("route/cas.json", {
+        "jalons_m": 175, "encadrement_m": 200, "coupure_m": 50, "coupure_s": 600, "tolerance_m": 5,
+        "parcours": shapes, "couverture": covered + [tagged], "reperes_douteux": doubtful,
+    })
+
+
 def manifest() -> None:
     files = sorted(
         p for p in ROOT.rglob("*")
@@ -371,5 +440,6 @@ if __name__ == "__main__":
     optics()
     heights()
     fixes()
+    routes()
     manifest()
     print("contrat/ written")

@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## 1.3.0 - en préparation
+## 1.3.0 - 2026-12-31
 
 - Présentation aux couleurs de Panoramax : en-tête, onglets, titres et boutons à icônes, bleu pour avancer, contour
   rouge pour retirer
@@ -15,6 +15,10 @@
   campagne publiée, son bouton montre les photos
 - Onglet Objets : un bandeau replié dit ce que deviennent les descriptions, avec le renvoi vers Panoramax2Vector pour la saisie
   géolocalisée
+- Recalage : mêmes jalons que Panoramax2Vector, dont ceux conseillés après un virage ; les distances ignorent le
+  bruit du GPS à l'arrêt et les trous de la trace
+- « Se déconnecter » révoque le jeton sur le serveur, au lieu de seulement l'oublier
+- Documentation : page « Cas d'usage », contrat d'échange avec Panoramax2Vector, captures refaites
 - Suivi de la sortie en tableau de bord ; fond de carte chargé à l'ouverture du recalage
 - Corrigé : les photos trop proches, écartées à un premier envoi, n'étaient plus reconnues au suivant
 - Corrigé : clic sur un repère ou un jalon de la carte, compteurs de l'onglet Photos

@@ -121,9 +121,11 @@ class MeasureTest(unittest.TestCase):
         shot = calibration.positions(self.files)["img_2.jpg"]
         seen = shift_math.moved((shot["lon"], shot["lat"]), (0.0, 5.0))
         true = shift_math.moved(seen, (1.4, -0.8))
-        entry = calibration.add_landmark(self.files, self.files[2], *self.pixel(0, 5, -1.5), true, "PCRS")
+        entry = calibration.add_landmark(self.files, self.files[2], *self.pixel(0, 5, -1.5), true, "PCRS" + "x" * 3000)
         self.assertAlmostEqual(entry["e"], 1.4, delta=0.05)
         self.assertAlmostEqual(entry["n"], -0.8, delta=0.05)
+        self.assertTrue(all(len(t["value"]) <= calibration_tags.MAX_CHARS
+                            for found in calibration.tags(self.files).values() for t in found))
         read = calibration_tags.read({"semantics": calibration.tags(self.files)["img_3.jpg"]})
         self.assertEqual(read.problems, ())
         self.assertEqual([m.id for m in read.landmarks], ["r1"])

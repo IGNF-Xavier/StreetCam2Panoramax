@@ -30,7 +30,7 @@ from .tags_panel import TagsPanel
 from .ask import AskBar
 from .calibrate import CalibratePanel, CoverageBar
 from .core import __version__, calibration, lens, outing, precheck, service, tags
-from .core.auth import login, login_with_token
+from .core.auth import login, login_with_token, revoke
 from .core.export import frames_geojson, quality_summary, track_geojson
 from .core.history import UploadHistory
 from .core.panoramax_api import KNOWN_INSTANCES, PanoramaxClient, licence_for, normalize_url
@@ -835,9 +835,21 @@ class PanoramaxDialog(QWidget):
         self.run_task("Panoramax : vérification du jeton", work, done)
 
     def do_logout(self):
-        self.store.delete(normalize_url(self.instance.currentText()))
-        self._refresh_who()
-        self.info("Jeton local supprimé (il reste valide côté serveur tant qu'il n'est pas revoque sur votre profil).")
+        url = normalize_url(self.instance.currentText())
+        token = self.store.load(url)
+
+        def done(revoked):
+            self.store.delete(url)
+            self._refresh_who()
+            if revoked:
+                self.info("Déconnecté : le jeton est révoqué sur le serveur.", Qgis.MessageLevel.Success, 6)
+            else:
+                self.warn("Jeton local supprimé. Le serveur ne l'a pas révoqué : retirez-le depuis votre profil.")
+
+        if not token:
+            return done(False)
+        client = PanoramaxClient(url, transport=QgisTransport())
+        self.run_task("Panoramax : révocation du jeton", lambda *_: revoke(client, token), done)
 
     # ------------------------------------------------------------------- video --
     def _tab_route(self):

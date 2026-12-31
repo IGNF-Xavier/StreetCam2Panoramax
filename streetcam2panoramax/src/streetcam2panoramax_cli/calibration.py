@@ -14,7 +14,7 @@ from datetime import timedelta
 from typing import Dict, List, Optional, Sequence
 
 from . import attitude, lens
-from .geometry import calibration_tags, height_calibration, lens_math, shift_math, tilt
+from .geometry import calibration_tags, height_calibration, lens_math, route, shift_math, tilt
 
 FILE = "calibration.json"
 HEIGHT = calibration_tags.HEIGHT
@@ -23,8 +23,8 @@ LANDMARK = calibration_tags.LANDMARK
 KEYS = (HEIGHT, SHIFT, LANDMARK)
 HEIGHT_RANGE = calibration_tags.HEIGHT_RANGE_M  # metres, du centre optique au sol
 BANDE, OBJET = "bande_pietonne", "objet_connu"
-MILESTONE_M = 175.0  # un jalon tous les 150 a 200 m
-ENCADRE, PROLONGE, NON_RECALE = "encadre", "prolonge", "non"
+MILESTONE_M = route.MILESTONE_M
+ENCADRE, PROLONGE, NON_RECALE = route.FRAMED, route.EXTENDED, route.NOT_FIXED
 REFUSALS = {
     "too_high": "visée trop proche de l'horizon : choisissez un élément plus près",
     "too_far": "marque vue trop petite : choisissez une bande plus proche",
@@ -284,7 +284,7 @@ def landmarks(folder: str) -> List[dict]:
 
 
 def _marks(found: List[dict]) -> list:
-    return [shift_math.Landmark(r["lon"], r["lat"], r["e"], r["n"], r["photo"], r.get("t"), r.get("ref", ""))
+    return [shift_math.Landmark(r["lon"], r["lat"], r["e"], r["n"], r["photo"], r.get("t"), r.get("ref", ""), id=r["id"])
             for r in found]
 
 
@@ -319,7 +319,7 @@ def add_landmark(files: List[str], path: str, u: float, v: float, true: tuple, r
     number = 1 + max([int(r["id"][1:]) for r in found] or [0])
     entry = {"id": "r%d" % number, "photo": os.path.basename(path), "heure": shot["heure"], "t": shot["t"],
              "lon": shot["lon"], "lat": shot["lat"], "e": round(mark.east, 3), "n": round(mark.north, 3),
-             "calcule": [round(c, 7) for c in computed], "vrai": [round(c, 7) for c in true], "ref": reference,
+             "calcule": [round(c, 7) for c in computed], "vrai": [round(c, 7) for c in true], "ref": reference[:200],
              "u": round(float(u), 1), "v": round(float(v), 1), "objectif": lens_file or ""}
     found.append(entry)
     doc.setdefault("jeu", secrets.token_hex(2))
@@ -336,26 +336,12 @@ def remove_landmark(files: List[str], ident: str) -> None:
     apply_shifts(files)
 
 
-def _sources(found: List[dict], shot: dict) -> tuple:
-    """Les reperes dont vient le decalage de cette photo (memes choix que shift_math.shift_at), et son etat."""
-    where, time = (shot["lon"], shot["lat"]), shot["t"]
-    far = lambda r: shift_math.inverse(where, (r["lon"], r["lat"]))[0]
-    if time is not None:
-        timed = [r for r in found if r.get("t") is not None and abs(r["t"] - time) <= shift_math.REACH_S]
-        if timed:
-            ends = []
-            before = [r for r in timed if r["t"] <= time]
-            after = [r for r in timed if r["t"] >= time]
-            if before:
-                last = max(r["t"] for r in before)
-                ends.append([r for r in before if last - r["t"] <= shift_math.SAME_STOP_S])
-            if after:
-                first = min(r["t"] for r in after)
-                ends.append([r for r in after if r["t"] - first <= shift_math.SAME_STOP_S])
-            used = list({r["id"]: r for end in ends for r in end}.values())
-            return used, ENCADRE if len(ends) == 2 and len(used) > 1 else PROLONGE
-    used = [r for r in found if (time is None or r.get("t") is None) and far(r) <= shift_math.REACH_M]
-    return used, PROLONGE
+def _steps(where: Dict[str, dict], values: Dict[str, dict]) -> list:
+    """Le parcours (route.py, commun avec Panoramax2Vector), photos dans l'ordre de prise de vue."""
+    names = sorted(where, key=lambda n: (where[n]["t"] is None, where[n]["t"] or 0, n))
+    return route.walk([route.Shot(n, where[n]["lon"], where[n]["lat"], where[n]["t"],
+                                  tagged=SHIFT in values.get(n, {}),
+                                  tag_marks=len(values.get(n, {}).get(LANDMARK) or [])) for n in names])
 
 
 def _refit(files: List[str]) -> None:
@@ -379,14 +365,20 @@ def apply_shifts(files: List[str]) -> Dict[str, str]:
     """Reecrit les decalages des photos d'apres les reperes. Retourne {nom: encadre / prolonge / non}."""
     found = landmarks(os.path.dirname(files[0])) if files else []
     jeu = _load(os.path.dirname(files[0])).get("jeu", "") if files else ""
-    marks, values, states = _marks(found), {}, {}
-    for name, shot in positions(files).items():
-        shift = shift_math.shift_at(marks, (shot["lon"], shot["lat"]), shot["t"])
-        states[name] = NON_RECALE
+    marks, values = _marks(found), {}
+    where = positions(files)
+    steps = _steps(where, {})
+    states = dict.fromkeys(where, NON_RECALE)
+    by_id = {r["id"]: r for r in found}
+    for step, state in zip(steps, route.coverage(steps, marks) if marks else []):
+        name, shot = step.shot.id, where[step.shot.id]
+        place = (shot["lon"], shot["lat"])
+        shift = shift_math.shift_at(marks, place, shot["t"])
         if shift is None or math.hypot(*shift) > calibration_tags.MAX_SHIFT_M:
             continue
-        used, states[name] = _sources(found, shot)
-        refs = " ; ".join(dict.fromkeys(r["ref"] for r in used if r["ref"]))
+        states[name] = state
+        used = [by_id[i] for i in dict.fromkeys(m.id for end in route.sources(marks, place, shot["t"]) for m in end)]
+        refs = " ; ".join(dict.fromkeys(r["ref"] for r in used if r["ref"]))[:500]
         values[name] = {
             SHIFT: {"v": 1, "e": round(shift[0], 2), "n": round(shift[1], 2), "ref": refs,
                     "origine": "repere" if any(r["photo"] == name for r in used) else "interpole", "jeu": jeu},
@@ -397,25 +389,23 @@ def apply_shifts(files: List[str]) -> Dict[str, str]:
     return states
 
 
-def _fill_stops(stops: List[dict], track: List[dict], found: List[dict], passed: List[str]) -> None:
-    """Chaque repere (et jalon accepte) revient a un seul jalon, le plus proche. Etat : cale, passe ou a_faire."""
-    shots = {p["photo"]: p for p in track}
-    closest = lambda photo: min(range(len(stops)), key=lambda i: abs(stops[i]["m"] - shots[photo]["m"]))
-    near = [[] for _ in stops]
-    for r in found:
-        if stops and r["photo"] in shots:
-            near[closest(r["photo"])].append(r)
-    skipped = {closest(p): p for p in passed if stops and p in shots}
+def _stops(steps: list, states: list, found: List[dict], passed: List[str]) -> List[dict]:
+    """Les jalons de route.py avec leurs reperes. Etat : cale, passe (accepte sans repere) ou a_faire."""
+    by_id = {r["id"]: r for r in found}
+    stops = [{"m": round(one.step.along, 1), "photo": one.step.shot.id, "reperes": list(one.marks),
+              "virage": one.after_turn, "etat": "cale" if one.done else "a_faire"}
+             for one in route.milestones(steps, states, _marks(found))]
+    at = {step.shot.id: step.along for step in steps}
+    skipped = {min(range(len(stops)), key=lambda i: abs(stops[i]["m"] - at[p])): p
+               for p in passed if stops and p in at}
     for i, stop in enumerate(stops):
-        marks = near[i]
-        stop["reperes"] = [r["id"] for r in marks]
+        marks = [by_id[ident] for ident in stop["reperes"]]
         stop["photos_reperes"] = [r["photo"] for r in marks]
         stop["decalage"] = round(sum(math.hypot(r["e"], r["n"]) for r in marks) / len(marks), 2) if marks else None
         stop["accepte"] = skipped.get(i)
-        if marks or shots[stop["photo"]]["etat"] == ENCADRE:
-            stop["etat"] = "cale"
-        else:
-            stop["etat"] = "passe" if i in skipped else "a_faire"
+        if stop["etat"] != "cale" and i in skipped:
+            stop["etat"] = "passe"
+    return stops
 
 
 def status(files: List[str]) -> dict:
@@ -424,27 +414,16 @@ def status(files: List[str]) -> dict:
     found = landmarks(folder) if files else []
     where = positions(files)
     values = of_files(files)
-    track, meters, previous, along = [], {ENCADRE: 0.0, PROLONGE: 0.0, NON_RECALE: 0.0}, None, 0.0
-    for name in sorted(where, key=lambda n: (where[n]["t"] is None, where[n]["t"] or 0, n)):
-        shot = where[name]
-        state = NON_RECALE
-        if SHIFT in values.get(name, {}):
-            state = _sources(found, shot)[1]
-        if previous:
-            step = shift_math.inverse(previous, (shot["lon"], shot["lat"]))[0]
-            along += step
-            meters[state] += step
-        previous = (shot["lon"], shot["lat"])
-        track.append({"photo": name, "lon": shot["lon"], "lat": shot["lat"], "m": round(along, 1), "etat": state})
-    at = {p["photo"]: p["m"] for p in track}
-    stops = []
-    for i in range(int(along // MILESTONE_M) + 2 if track else 0):
-        target = min(i * MILESTONE_M, along)
-        if stops and target - stops[-1]["m"] < MILESTONE_M / 3:
-            break
-        nearest = min(track, key=lambda p: abs(p["m"] - target))
-        stops.append({"m": nearest["m"], "photo": nearest["photo"]})
-    _fill_stops(stops, track, found, _load(folder).get("passes", []) if files else [])
+    steps = _steps(where, values)
+    states = [state if SHIFT in values.get(step.shot.id, {}) else NON_RECALE
+              for step, state in zip(steps, route.coverage(steps, _marks(found)))]
+    track, meters, along = [], {ENCADRE: 0.0, PROLONGE: 0.0, NON_RECALE: 0.0}, 0.0
+    for step, state in zip(steps, states):
+        meters[state] += step.along - along
+        along = step.along
+        track.append({"photo": step.shot.id, "lon": step.shot.lon, "lat": step.shot.lat, "m": round(along, 1),
+                      "etat": state})
+    stops = _stops(steps, states, found, _load(folder).get("passes", []) if files else [])
     return {"photos": len(files), "hauteur": height(files), "au_metre": taped(files), "mesures": measures(folder) if files else [],
             "reperes": found, "trace": track, "metres": {k: round(v) for k, v in meters.items()}, "jalons": stops,
             "montage": _load(folder).get("montage", "") if files else "",

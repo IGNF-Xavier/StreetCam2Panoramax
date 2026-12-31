@@ -15,7 +15,7 @@ from typing import List, Optional
 from .curation import trim_ends
 from . import attitude, lens, precheck, tags
 from . import __version__
-from .auth import AuthError, FileTokenStore, login, login_with_token
+from .auth import AuthError, FileTokenStore, login, login_with_token, revoke
 from .export import frames_geojson, quality_summary, track_geojson
 from .gpmf import TelemetryError, read_telemetry
 from . import service
@@ -258,8 +258,12 @@ def cmd_login(args) -> int:
 
 
 def cmd_logout(args) -> int:
-    FileTokenStore().delete(normalize_url(args.api_url))
-    _out("Jeton local supprimé (il reste valide côté serveur tant qu'il n'est pas revoque sur votre profil).")
+    store, url = FileTokenStore(), normalize_url(args.api_url)
+    token = store.load(url)
+    revoked = bool(token) and revoke(PanoramaxClient(url), token)
+    store.delete(url)
+    _out("Déconnecté : jeton révoqué sur le serveur." if revoked else
+         "Jeton local supprimé. Le serveur ne l'a pas révoqué : retirez-le depuis votre profil s'il existe encore.")
     return 0
 
 
@@ -554,7 +558,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("login", help="se connecter (ouvre le navigateur)")
     api_opts(s)
     s.set_defaults(func=cmd_login)
-    s = sub.add_parser("logout", help="oublier le jeton local")
+    s = sub.add_parser("logout", help="se déconnecter et révoquer le jeton")
     api_opts(s)
     s.set_defaults(func=cmd_logout)
     s = sub.add_parser("whoami", help="vérifier la connexion")

@@ -1235,10 +1235,10 @@ from qgis.core import QgsRectangle  # noqa: E402
 
 rue = os.path.join(tmp, "calage")
 os.makedirs(rue)
-for i in range(9):  # une photo tous les 50 m
+for i in range(9):  # une photo tous les 49,8 m : au-dela de 50 m, route.py coupe le parcours
     moment = _dt(2026, 12, 7, 9, i // 6, 10 * i % 60, tzinfo=_tz.utc)
     Image.new("RGB", (720, 360), (110, 115, 120)).save(
-        os.path.join(rue, "img_%d.jpg" % i), exif=_exif(_Point(float(i), moment, 48.0 + 50 * i / 111195.0, 2.0), 0.0))
+        os.path.join(rue, "img_%d.jpg" % i), exif=_exif(_Point(float(i), moment, 48.0 + 49.8 * i / 111195.0, 2.0), 0.0))
 
 
 def pixel(east, north, up=-1.5):
@@ -1265,7 +1265,7 @@ calage.tabs.setCurrentIndex(2)
 wait(lambda: not dlg._jobs, 30)
 calage.go_to_stop(1)
 check("calage : le jalon choisi est entoure sur la carte", calage.ring is not None)
-check("calage : jalons proposes, la photo suit", len(calage.bar.stops) >= 3 and calage.name() == "img_3.jpg",
+check("calage : jalons proposes, la photo suit", len(calage.bar.stops) >= 3 and calage.name() == "img_4.jpg",
       (len(calage.bar.stops), calage.name()))
 calage.number.setValue(6)
 check("calage : aller a une photo par son numero", calage.name() == "img_5.jpg", calage.name())
@@ -1273,9 +1273,9 @@ dlg.follow_photo("img_7.jpg", rue)
 check("calage : la photo choisie ailleurs est suivie", calage.name() == "img_7.jpg", calage.name())
 calage.go_to_stop(0)
 calage.next_gap()
-check("calage : aller au prochain trou", calage.stop == 1 and calage.name() == "img_3.jpg",
+check("calage : aller au prochain trou", calage.stop == 1 and calage.name() == "img_4.jpg",
       (calage.stop, calage.name(), calage.btn_gap.text()))
-lon, lat = 2.0, 48.0 + 150 / 111195.0
+lon, lat = 2.0, 48.0 + 4 * 49.8 / 111195.0
 calage.aim(*pixel(0, 5))
 check("calage : element vise, la carte attend le clic", calage.aimed is not None and canvas.mapTool() is calage.tool
       and calage.marker is not None, calage.prompt.text())

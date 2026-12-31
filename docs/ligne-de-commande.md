@@ -29,7 +29,6 @@ python -m streetcam2panoramax_cli upload images --api-url ign --visibility owner
 
 **Stockage du jeton** : la ligne de commande l'enregistre dans un fichier de votre profil
 (`%APPDATA%\streetcam2panoramax\credentials.json`), non chiffré. L'extension QGIS utilise, elle, le gestionnaire
-d'authentification chiffré de QGIS. `logout` supprime le fichier local ; révoquez le jeton sur le site de l'instance
-si l'ordinateur est partagé.
+d'authentification chiffré de QGIS. `logout` révoque le jeton sur le serveur, puis supprime le fichier local.
 
 `extract` et `geotag` écrivent `track.geojson` et `images.geojson`, directement chargeables dans un SIG.

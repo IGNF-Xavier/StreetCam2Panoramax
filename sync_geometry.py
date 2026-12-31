@@ -10,7 +10,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 GEOMETRY = os.path.join(ROOT, "streetcam2panoramax", "src", "streetcam2panoramax_cli", "geometry")
-MODULES = ("calibration_tags.py", "lens_math.py", "shift_math.py", "tilt.py", "height_calibration.py")
+MODULES = ("calibration_tags.py", "lens_math.py", "shift_math.py", "tilt.py", "height_calibration.py", "route.py")
 INIT = '"""Calculs communs avec Panoramax2Vector, copies par sync_geometry.py : ne pas modifier ici."""\n'
 
 

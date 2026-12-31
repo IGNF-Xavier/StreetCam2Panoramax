@@ -11,6 +11,7 @@ comme le plugin Geoplateforme.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -71,6 +72,28 @@ class FileTokenStore(TokenStore):
         if data.pop(normalize_url(api_url), None) is not None:
             with open(self.path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
+
+
+def token_id(jwt: str) -> str:
+    """Numero du jeton, porte par le jeton lui-meme (champ `sub`) ; "" s'il ne se lit pas."""
+    try:
+        payload = jwt.split(".")[1]
+        return str(json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("sub") or "")
+    except (AttributeError, IndexError, ValueError):
+        return ""
+
+
+def revoke(client: PanoramaxClient, token: str) -> bool:
+    """Supprime le jeton sur le serveur. False si le serveur ne l'a pas fait."""
+    ident = token_id(token)
+    if not ident:
+        return False
+    holder = PanoramaxClient(client.base_url, token=token, transport=client.transport, timeout=client.timeout)
+    try:
+        holder.delete_token(ident)
+    except (ApiError, OSError, RuntimeError):
+        return False
+    return True
 
 
 def login(

@@ -18,9 +18,14 @@ reste à photographier.
 |---|---|
 | Se connecter | ouvre le navigateur et enregistre le jeton |
 | Coller un jeton... | utilise un jeton créé sur le site de l'instance |
-| Se déconnecter | supprime le jeton local (il reste valide côté serveur tant qu'il n'est pas révoqué) |
+| Se déconnecter | révoque le jeton sur le serveur, puis l'oublie sur ce poste |
 | Vérifier l'installation | contrôle Python, l'outil et le décodeur vidéo |
 | Python à utiliser | à renseigner si la détection automatique échoue |
+
+!!! warning "Poste partagé"
+
+    Si le navigateur est déjà connecté à l'instance, la page de rattachement associe le jeton aussitôt, au compte
+    ouvert dans le navigateur. Vérifiez le nom affiché après la connexion, et utilisez « Se déconnecter » en partant.
 
 ## Vidéo
 
@@ -243,7 +248,9 @@ un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.
 
 Voir [Gérer ses envois](envois.md).
 
-## Compléter les tags d'une campagne envoyée
+## Compléter les tags d'une campagne envoyée { #completer-les-tags }
+
+![Compléter les tags d'une campagne](../images/tags-campagne.png)
 
 Dans « 4. Suivi », choisissez une campagne puis **Compléter les tags de la campagne**. Cela vaut pour les campagnes
 publiées ou non, y compris celles envoyées avant l'extension ou par un autre outil.
@@ -259,7 +266,7 @@ accord. Une clé renseignée remplace sa valeur, les autres tags ne sont pas tou
 Pour une seule photo ou une sélection, ouvrez **Voir les photos** : « Cette photo » et « Les photos sélectionnées sur
 la carte » ajoutent le tag choisi, « Retirer ce tag de la photo » l'enlève.
 
-## Ce que deviennent les descriptions d'objets
+## Ce que deviennent les descriptions d'objets { #descriptions }
 
 Vos descriptions sont partagées avec Panoramax. Une fois la campagne publiée, elles sont visibles de tous : elles
 aident à retrouver des photos, et les cadres peuvent servir à entraîner la reconnaissance automatique.

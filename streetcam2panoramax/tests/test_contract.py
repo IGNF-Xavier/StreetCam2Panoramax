@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from streetcam2panoramax_cli import attitude, calibration, lens
-from streetcam2panoramax_cli.geometry import calibration_tags, height_calibration, lens_math, shift_math
+from streetcam2panoramax_cli.geometry import calibration_tags, height_calibration, lens_math, route, shift_math
 
 CONTRACT = Path(__file__).resolve().parents[2] / "contrat"
 
@@ -105,6 +105,78 @@ class ContractTest(unittest.TestCase):
             with self.subTest(case["nom"]):
                 self.same(shift_math.shift_for(tuple(case["position"]), case["t"], marks(case["reperes"]),
                                                case["tag"], case["rtk"]), case["attendu"], limit)
+
+    def test_route(self):
+        reference = content("route/cas.json")
+        limit = reference["tolerance_m"]
+        self.assertEqual(
+            (route.MILESTONE_M, route.FRAME_M, route.CUT_M, route.CUT_S),
+            tuple(
+                reference[key]
+                for key in ("jalons_m", "encadrement_m", "coupure_m", "coupure_s")
+            ),
+        )
+
+        def walked(case: dict) -> list:
+            rtk, tags = case.get("rtk", []), case.get("tags", {})
+            return route.walk(
+                [
+                    route.Shot(
+                        f"p{index}",
+                        lon,
+                        lat,
+                        time=time,
+                        rtk=index in rtk,
+                        tagged=str(index) in tags,
+                        tag_marks=tags.get(str(index), 0),
+                    )
+                    for index, (lon, lat, time) in enumerate(case["photos"])
+                ]
+            )
+
+        def marks(case: dict) -> list:
+            return [
+                shift_math.Landmark(
+                    case["photos"][mark["photo"]][0],
+                    case["photos"][mark["photo"]][1],
+                    mark["e"],
+                    mark["n"],
+                    f"p{mark['photo']}",
+                    case["photos"][mark["photo"]][2],
+                    id=f"r{number}",
+                )
+                for number, mark in enumerate(case["reperes"])
+            ]
+
+        for case in reference["parcours"]:
+            with self.subTest(case["nom"]):
+                steps = walked(case)
+                self.assertEqual(
+                    [len(part) for part in route.sections(steps)], case["portions"]
+                )
+                states = route.coverage(steps, [])
+                found = route.milestones(steps, states, [])
+                self.assertEqual(
+                    [(m.step.section, m.after_turn) for m in found],
+                    [(m["portion"], m["apres_virage"]) for m in case["jalons"]],
+                )
+                for stone, wanted in zip(found, case["jalons"]):
+                    self.assertAlmostEqual(
+                        stone.along, wanted["distance_m"], delta=limit
+                    )
+        for case in reference["couverture"]:
+            with self.subTest(case["nom"]):
+                states = route.coverage(walked(case), marks(case))
+                self.assertEqual(
+                    {index: states[int(index)] for index in case["etats"]},
+                    case["etats"],
+                )
+        for case in reference["reperes_douteux"]:
+            with self.subTest(case["nom"]):
+                self.assertEqual(
+                    [i for i, (_, bad) in enumerate(route.review(marks(case))) if bad],
+                    case["a_verifier"],
+                )
 
 
 class WhatIsWrittenIsReadTest(unittest.TestCase):

@@ -7,10 +7,10 @@ Extension QGIS et outil en ligne de commande pour passer **d'une caméra de rue 
 tri des images floues, envoi, contrôle sur la carte et publication.
 
 Pour exploiter ensuite les images dans QGIS (saisie d'objets depuis les photos Panoramax), voir
-**[qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme)** : StreetCam2Panoramax lui fournit les photos et le
+**[Panoramax2Vector](https://github.com/IGNF-Xavier/Panoramax2Vector#readme)** : StreetCam2Panoramax lui fournit les photos et le
 modèle de leur objectif.
 
-> **Version expérimentale (1.2.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
+> **Version expérimentale (1.3.0), projet personnel non officiel.** Pour un premier essai, envoyez un petit lot en
 > visibilité « moi seul ».
 
 ![Onglet Configuration de l'assistant](docs/images/configuration.png)
@@ -83,8 +83,8 @@ place le tag `camera:warp`, un polynôme qui défait l'étirement suivi du modè
 L'onglet Envoi indique l'objectif reconnu. S'il ne l'est pas, choisissez-en un ou **importez-le** (`cameras.json`, ou une
 vidéo de la même caméra) : il est conservé pour les fois suivantes.
 
-Ces informations permettent une **saisie photogrammétrique** (positionner un objet en le visant sur plusieurs photos),
-avec [qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme) ou d'autres outils (OpenSfM, OpenCV,
+Ces informations permettent une **restitution photogrammétrique** (positionner un objet en le visant sur plusieurs photos),
+avec [Panoramax2Vector](https://github.com/IGNF-Xavier/Panoramax2Vector#readme) ou d'autres outils (OpenSfM, OpenCV,
 COLMAP). Ce n'est pas un étalonnage métrique.
 
 Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io/StreetCam2Panoramax/guide/objectif/).
@@ -97,7 +97,7 @@ Format, import, exemple et usage : [documentation](https://ignf-xavier.github.io
 4. Pour extraire des images d'une vidéo, installer en plus l'outil externe (une fois, Python 3.10 ou plus) :
 
 ```
-python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.2.0/streetcam2panoramax-1.2.0-py3-none-any.whl"
+python -m pip install "streetcam2panoramax[extract] @ https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.3.0/streetcam2panoramax-1.3.0-py3-none-any.whl"
 ```
 
 L'onglet *Configuration* de l'assistant vérifie cette installation étape par étape.

@@ -14,6 +14,7 @@ ce script, on le relance, puis on passe les tests des deux côtés.
 | `optique/directions.json` | pixel et direction attendue, à 0,05° près |
 | `hauteur/cas.json` | visées et hauteur de caméra attendue, au millimètre |
 | `recalage/cas.json` | repères et instants, décalage attendu, priorités, au centimètre |
+| `route/cas.json` | photos d'un parcours (`[lon, lat, secondes]`), portions, jalons à 5 m près, état de chaque photo, repères à vérifier |
 
 ## Lecture des tags
 

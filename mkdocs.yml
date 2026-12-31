@@ -71,6 +71,7 @@ nav:
   - Démarrer:
       - Installation: installation.md
       - Vue d'ensemble: guide-utilisateur.md
+      - Cas d'usage: cas-usage.md
   - Tutoriels:
       - En vidéo: tutoriels/videos.md
       - De la vidéo à Panoramax: tutoriels/video-vers-panoramax.md
@@ -90,6 +91,7 @@ nav:
   - Référence:
       - Algorithmes Processing: algorithmes.md
       - Ligne de commande: ligne-de-commande.md
+      - Contrat d'échange avec Panoramax2Vector: contrat.md
   - Projet:
       - Développement: developpement.md
       - Journal des modifications: journal.md

@@ -366,6 +366,25 @@ class ApiTests(unittest.TestCase):
             store.delete("ign")
             self.assertIsNone(store.load("ign"))
 
+    def test_revoke(self):
+        import base64
+
+        jwt = "x.%s.y" % base64.urlsafe_b64encode(json.dumps({"sub": "tok-9"}).encode()).decode().rstrip("=")
+        self.assertEqual(auth.token_id(jwt), "tok-9")
+        self.assertEqual(auth.token_id("pas-un-jeton"), "")
+        seen = []
+
+        class Server(FakeTransport):
+            def request(self, method, url, headers, body, timeout):
+                seen.append((method, url, headers.get("Authorization")))
+                return Response(200, {}, b"{}")
+
+        client = PanoramaxClient("ign", transport=Server())
+        self.assertTrue(auth.revoke(client, jwt))
+        self.assertEqual(seen, [("DELETE", "https://panoramax.ign.fr/api/users/me/tokens/tok-9", "Bearer " + jwt)])
+        self.assertFalse(auth.revoke(client, "pas-un-jeton"))
+        self.assertEqual(len(seen), 1)
+
     def test_login_timeout(self):
         tr = FakeTransport()
         tr.claimed_after = 10 ** 9

@@ -44,7 +44,10 @@ def stop_text(stop):
     if stop["reperes"]:
         many = "%d repères" % len(stop["reperes"]) if len(stop["reperes"]) > 1 else "repère posé"
         return "%s, décalage %.1f m" % (many, stop["decalage"])
-    return "calé par les repères voisins" if stop["etat"] == "cale" else STOP_LABELS[stop["etat"]]
+    if stop["etat"] == "cale":
+        return "calé par les repères voisins"
+    turn = stop["etat"] == "a_faire" and stop.get("virage")
+    return "conseillé après un virage" if turn else STOP_LABELS[stop["etat"]]
 TRACK_NAME, STOPS_NAME = "Calage : parcours", "Calage : jalons"
 MARKS_NAME, GAPS_NAME = "Calage : repères", "Calage : écarts"
 SEEN = "#d500f9"  # visees et selection : une couleur qui n'est celle d'aucun etat

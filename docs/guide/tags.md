@@ -50,3 +50,5 @@ EXIF des images, que le serveur lit lui-même.
 Dans l'API, ceux de la séquence sont dans les `semantics` de la collection, ceux des photos dans
 `properties.semantics` de chaque photo et ceux des cadres dans `properties.annotations`. Les tags de photos et de
 cadres que vous saisissez sont aussi gardés dans `panoramax_tags.json`, à côté des images.
+
+Formats, unités, priorités et cas d'erreur : [contrat d'échange avec Panoramax2Vector](../contrat.md).

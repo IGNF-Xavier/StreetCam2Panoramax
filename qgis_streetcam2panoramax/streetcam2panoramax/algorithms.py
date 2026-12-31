@@ -1373,6 +1373,9 @@ class EditTagsAlgorithm(PanoramaxAlgorithm):
             raise QgsProcessingException("Erreur API : %s" % e)
         message = "%s%d photo(s) sur %d, %d changement(s) de campagne." % (
             "À modifier : " if dry else "Modifié : ", done, len(found), count)
+        unfit = sum(1 for p in found if camera and not (p["size"][0] and lens.fits(camera, *p["size"])))
+        if unfit:
+            message += " Objectif non appliqué à %d photo(s) : proportions différentes de celles du modèle." % unfit
         feedback.pushInfo(message)
         return {"PHOTOS": done, "CHANGES": count, "INFO": json.dumps(info), "MESSAGE": message}
 

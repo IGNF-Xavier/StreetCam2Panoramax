@@ -203,11 +203,11 @@ caméra en place, et saisissez-la dans l'onglet Envoi (« Hauteur caméra », en
 photos du dossier : si la caméra change de montage, mettez les photos dans un autre dossier. Elle est gardée dans
 `calibration.json`, à côté des images, et jointe à chaque photo à l'envoi.
 
-## Saisie photogrammétrique avec d'autres outils
+## Restitution photogrammétrique avec d'autres outils
 
 Avec le modèle de l'objectif, chaque pixel donne une direction. En visant un même objet depuis deux photos dont la
-position et le cap sont connus, on obtient sa position par intersection : c'est le principe de la saisie
-photogrammétrique. [qgis_panoramax](https://github.com/IGNF-Xavier/qgis_panoramax#readme) permet de saisir des objets
+position et le cap sont connus, on obtient sa position par intersection : c'est le principe de la restitution
+photogrammétrique. [Panoramax2Vector](https://github.com/IGNF-Xavier/Panoramax2Vector#readme) permet de saisir des objets
 depuis les photos Panoramax, et le tag est lisible par tout autre outil capable d'interroger l'API.
 
 Le modèle `fisheye_opencv` est celui d'[OpenCV](https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html),

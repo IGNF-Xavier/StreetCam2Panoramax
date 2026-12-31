@@ -160,6 +160,12 @@ class PanoramaxClient:
                 return link["href"]
         return "%s/api/auth/tokens/%s/claim" % (self.base_url, token_info["id"])
 
+    def delete_token(self, token_id: str) -> None:
+        """Revoque un jeton du compte : oublier le jeton local ne suffit pas, il resterait valable."""
+        from urllib.parse import quote
+
+        self._call("DELETE", "/api/users/me/tokens/" + quote(token_id, safe=""))
+
     def me(self) -> dict:
         return self._call("GET", "/api/users/me").json()
 

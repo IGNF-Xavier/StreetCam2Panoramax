@@ -9,6 +9,8 @@ from . import ui
 
 STEPS = {
     "reglages": ("Connectez-vous : le navigateur s'ouvre, validez. QGIS garde le jeton.",
+                 "Navigateur déjà connecté : le jeton est rattaché sans confirmation. Sur un poste partagé, "
+                 "vérifiez le nom affiché.",
                  "Pour partir d'une vidéo, vérifiez que l'outil d'extraction est prêt.",
                  "Passez ensuite à l'onglet 1. Vidéo."),
     "itineraire": ("Indiquez le départ et l'arrivée (adresse, ou bouton Carte).",
