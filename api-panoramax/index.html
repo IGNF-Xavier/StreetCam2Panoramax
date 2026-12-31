@@ -2128,14 +2128,14 @@ de Panoramax déclarent déjà.</p>
 <tbody>
 <tr>
 <td>A1</td>
-<td><strong>Publier la calibration de l'objectif</strong> dans <code>pers:interior_orientation</code> : <code>principal_point_offset</code>, <code>radial_distortion</code>, <code>affine_distortion</code>, <code>pixel_spacing</code>, <code>calibration_date</code>, <code>camera_id</code>, et les accepter à l'envoi</td>
-<td>le standard prévoit ces champs ; l'API publie la marque, le modèle, la focale, le champ de vue et les dimensions</td>
-<td>tout outil peut redresser une visée sans convention particulière</td>
+<td><strong>Publier la calibration de l'objectif</strong> : accepter à l'envoi un modèle au format OpenSfM et en remplir <code>pers:interior_orientation</code> (<code>principal_point_offset</code>, <code>radial_distortion</code>, <code>affine_distortion</code>, <code>pixel_spacing</code>, <code>calibration_date</code>, <code>camera_id</code>)</td>
+<td>le format OpenSfM décrit la distorsion et le centre optique, et le standard prévoit ces champs ; l'API publie la marque, le modèle, la focale, le champ de vue et les dimensions</td>
+<td>tout outil peut redresser une visée sans connaître un tag particulier</td>
 </tr>
 <tr>
 <td>A2</td>
-<td><strong>Reconnaître les modèles que le standard ne décrit pas</strong> : grand angle (<code>fisheye_opencv</code>) et images étirées, sur la base de <code>camera:distortion</code> et <code>camera:warp</code></td>
-<td>tags libres, connus des seuls outils qui les attendent</td>
+<td><strong>Garder le modèle entier quand le standard ne suffit pas</strong> : grand angle (<code>fisheye_opencv</code>, exprimé autrement que les quatre coefficients du standard) et images étirées, sur la base de <code>camera:distortion</code> et <code>camera:warp</code></td>
+<td>tags libres, que le serveur n'interprète pas</td>
 <td>les caméras d'action, très déformantes, deviennent exploitables</td>
 </tr>
 <tr>
