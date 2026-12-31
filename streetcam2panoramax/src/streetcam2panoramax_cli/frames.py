@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import os
+import struct
 from typing import Callable, List, Optional, Tuple
 
+from . import gpmf
 from .exif import build_exif, mark_360
+from .lens import read_settings
 from .track import FramePlan
 
 
@@ -20,6 +23,21 @@ def video_info(path: str) -> dict:
             "codec": s.codec_context.name,
             "duration": float(c.duration / 1_000_000) if c.duration else None,
         }
+
+
+def camera_readings(video_path: str) -> tuple:
+    """(pose et sensibilite au fil de la video, numero de serie du boitier) ; vides si la video ne les dit pas."""
+    try:
+        exposure = gpmf.read_exposure(video_path)
+    except (gpmf.TelemetryError, OSError, struct.error, IndexError, TypeError, ValueError):
+        exposure = {}
+    serial = read_settings(video_path).get("CASN")
+    return exposure, serial.strip() if isinstance(serial, str) else ""
+
+
+def _at(exposure: dict, key: str, t: float):
+    times, values = exposure.get(key) or ((), ())
+    return values[gpmf.nearest(times, t)] if times else None
 
 
 def extract_frames(
@@ -41,6 +59,7 @@ def extract_frames(
     written: List[Tuple[FramePlan, str]] = []
     if not plans:
         return written
+    exposure, serial = camera_readings(video_path)
     with av.open(video_path) as container:
         stream = container.streams.video[0]
         stream.thread_type = "AUTO"
@@ -71,7 +90,8 @@ def extract_frames(
             heading = plan.heading
             if heading is not None:
                 heading = (heading + heading_offset) % 360.0
-            exif = build_exif(plan.point, heading, make=make, model=model)
+            exif = build_exif(plan.point, heading, make=make, model=model, serial=serial,
+                              exposure=_at(exposure, "SHUT", pos), iso=_at(exposure, "ISOE", pos))
             name = os.path.join(out_dir, "%s%06d.jpg" % (prefix, start_index + len(written)))
             image.save(name, "JPEG", quality=quality, exif=exif.tobytes())
             if image.width == 2 * image.height:  # video 360 assemblee

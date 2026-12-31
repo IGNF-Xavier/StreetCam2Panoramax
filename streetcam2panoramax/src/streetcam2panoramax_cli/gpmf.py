@@ -292,6 +292,33 @@ def read_orientation(path: str) -> List[tuple]:
     return out
 
 
+def read_exposure(path: str) -> Dict[str, Tuple[List[float], List[float]]]:
+    """{"SHUT" (temps de pose, s), "ISOE" (sensibilite)} : (temps video, valeurs), une par image de la video."""
+    out: Dict[str, Tuple[List[float], List[float]]] = {"SHUT": ([], []), "ISOE": ([], [])}
+    with open(path, "rb") as f:
+        stbl, timescale = _gpmd_track(f)
+        offsets, sizes, durations = _sample_layout(f, stbl)
+        t0 = 0.0
+        for off, size, dur in zip(offsets, sizes, durations):
+            f.seek(off)
+            streams: List[dict] = []
+            _parse_klv(f.read(size), streams)
+            span = dur / timescale
+            for strm in streams:
+                for key, (times, values) in out.items():
+                    if key not in strm:
+                        continue
+                    kind, width, count, data = strm[key][0]
+                    fmt = TYPE_FMT.get(kind)
+                    if not fmt or width != struct.calcsize(fmt):
+                        continue
+                    for i in range(min(count, len(data) // width)):
+                        times.append(t0 + span * i / count)
+                        values.append(struct.unpack(fmt, data[i * width:(i + 1) * width])[0])
+            t0 += span
+    return out
+
+
 def nearest(times: List[float], t: float) -> int:
     """Indice de l'instant le plus proche de `t` dans une liste croissante."""
     i = bisect_left(times, t)

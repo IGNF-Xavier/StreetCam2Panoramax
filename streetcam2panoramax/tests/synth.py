@@ -49,7 +49,14 @@ def box(typ: bytes, content: bytes) -> bytes:
     return struct.pack(">I", 8 + len(content)) + typ + content
 
 
-def make_mp4(path, payloads, timescale=1000, sample_dur=1000):
+def exposure_streams(shutter, iso):
+    """Flux SHUT (flottants, s) et ISOE (entiers) d'un bloc de telemetrie."""
+    shut = klv(b"SHUT", b"f", 4, len(shutter), struct.pack(">%df" % len(shutter), *shutter))
+    isoe = klv(b"ISOE", b"S", 2, len(iso), struct.pack(">%dH" % len(iso), *iso))
+    return container(b"STRM", shut) + container(b"STRM", isoe)
+
+
+def make_mp4(path, payloads, timescale=1000, sample_dur=1000, serial=""):
     ftyp = box(b"ftyp", b"mp41\0\0\0\0mp41")
     mdat_content = b"".join(payloads)
     mdat = box(b"mdat", mdat_content)
@@ -66,7 +73,10 @@ def make_mp4(path, payloads, timescale=1000, sample_dur=1000):
     stts = box(b"stts", vf + struct.pack(">I", 1) + struct.pack(">II", len(payloads), sample_dur))
     stbl = box(b"stbl", stsd + stsz + stco + stsc + stts)
     mdhd = box(b"mdhd", vf + struct.pack(">IIII", 0, 0, timescale, sample_dur * len(payloads)) + b"\0" * 4)
-    moov = box(b"moov", box(b"trak", box(b"mdia", mdhd + box(b"minf", stbl))))
+    udta = b""
+    if serial:  # reglages de la camera, hors de la piste de telemetrie
+        udta = box(b"udta", box(b"GPMF", klv(b"CASN", b"c", 1, len(serial), serial.encode())))
+    moov = box(b"moov", box(b"trak", box(b"mdia", mdhd + box(b"minf", stbl))) + udta)
     with open(path, "wb") as f:
         f.write(ftyp + mdat + moov)
 

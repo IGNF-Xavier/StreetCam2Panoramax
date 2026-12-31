@@ -32,6 +32,11 @@ def add_gps(exif, point: GpsPoint, heading: Optional[float] = None) -> None:
     gps[7] = (IFDRational(utc.hour, 1), IFDRational(utc.minute, 1),
               IFDRational(round((utc.second + utc.microsecond / 1e6) * 1000), 1000))
     gps[29] = utc.strftime("%Y:%m:%d")
+    # la precision annoncee n'a de sens qu'avec un fixe ; une valeur deja dans la photo decrirait une autre position
+    if point.dop and (point.fix is None or point.fix >= 2):
+        gps[11] = IFDRational(round(point.dop * 100), 100)
+    elif 11 in gps:
+        del gps[11]
     if heading is not None:
         gps[16] = "T"
         gps[17] = IFDRational(round(heading * 100), 100)
@@ -45,6 +50,9 @@ def build_exif(
     heading: Optional[float] = None,
     make: str = "GoPro",
     model: str = "",
+    exposure: Optional[float] = None,
+    iso: Optional[int] = None,
+    serial: str = "",
 ):
     """Retourne un objet PIL.Image.Exif pret a etre passe a `Image.save(exif=...)`."""
     from PIL import Image
@@ -59,6 +67,17 @@ def build_exif(
     ifd[0x9003] = utc.strftime("%Y:%m:%d %H:%M:%S")  # DateTimeOriginal
     ifd[0x9291] = "%03d" % (utc.microsecond // 1000)  # SubSecTimeOriginal
     ifd[0x9011] = "+00:00"  # OffsetTimeOriginal
+    if exposure and exposure > 0:
+        from fractions import Fraction
+
+        from PIL.TiffImagePlugin import IFDRational
+
+        fraction = Fraction(float(exposure)).limit_denominator(100000)
+        ifd[0x829A] = IFDRational(fraction.numerator, fraction.denominator)  # ExposureTime
+    if iso and 0 < iso <= 0xFFFF:
+        ifd[0x8827] = int(iso)  # ISOSpeedRatings
+    if serial:
+        ifd[0xA431] = serial  # BodySerialNumber
     add_gps(exif, point, heading)
     return exif
 

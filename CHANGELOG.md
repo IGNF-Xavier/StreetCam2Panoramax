@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## Non publié
+
+- Les images extraites d'une vidéo GoPro portent la précision GPS du moment (`GPSDOP`, absente sans fixe), le temps de
+  pose et la sensibilité (`ExposureTime`, `ISOSpeedRatings`) et le numéro de série du boîtier (`BodySerialNumber`,
+  public une fois la photo publiée)
+
 ## 1.3.0 - 2026-12-31
 
 - Présentation aux couleurs de Panoramax : en-tête, onglets, titres et boutons à icônes, bleu pour avancer, contour
