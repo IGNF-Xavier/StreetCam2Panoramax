@@ -125,7 +125,7 @@ def geotag_folder(
     from PIL import Image
 
     from . import attitude, calibration, lens
-    from .exif import add_gps, splice_exif
+    from .exif import add_gps, drop_serial, splice_exif
     from .service import Cancelled, jpeg_files
 
     if os.path.abspath(src) == os.path.abspath(dst):
@@ -164,6 +164,7 @@ def geotag_folder(
             if make and not ex.get(0x010F):
                 ex[0x010F] = make
             add_gps(ex, pt, heading)
+            drop_serial(ex)
             exif_bytes = ex.tobytes()
         splice_exif(path, out, exif_bytes)
         if first_t0 is None:

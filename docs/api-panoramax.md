@@ -84,14 +84,13 @@ Elles sont classées par priorité. SC désigne StreetCam2Panoramax, P2V Panoram
 | 7 | **Retour à la vidéo** (SC) | tag `capture:frame` | retrouver les images voisines d'une photo pour en extraire d'autres ou densifier une zone |
 | 8 | **Identifiants choisis à l'envoi** (SC et P2V) | `picture_id`, puis `picture` dans `position:landmark` et `position:skipped` | un repère désigne sa photo sans dépendre du nom ni de l'heure |
 | 9 | **Repères visibles sur la photo** (SC et P2V) | annotation au pixel pointé, à l'envoi | le repère se contrôle dans la visionneuse et se retrouve par recherche |
-| 10 | **Boîtier** (SC) | `Exif.Photo.BodySerialNumber` | distinguer deux caméras du même modèle qui n'ont pas la même hauteur ni le même objectif ; le numéro devient public |
 
-Deux sujets demandent une décision avant tout développement.
+Deux chantiers sont décidés en plus.
 
-| Sujet | Question |
+| Chantier | Contenu |
 |---|---|
-| Publier les corrections de Panoramax2Vector | l'API le permet ; le contrat dit aujourd'hui que Panoramax2Vector n'écrit rien sur l'instance |
-| Mouvement de la caméra | la vidéo contient accéléromètre (`ACCL`), gyroscope (`GYRO`) et rotation (`CORI`) ; leur intérêt (stabilité du cap, vibrations) reste à mesurer avant de définir un tag |
+| Publier les corrections de Panoramax2Vector | sur ses propres photos, à la demande : tags de calibration, tangage et roulis. Le contrat, qui dit aujourd'hui que Panoramax2Vector n'écrit rien sur l'instance, est à modifier |
+| Mouvement de la caméra | exploiter l'accéléromètre (`ACCL`), le gyroscope (`GYRO`) et la rotation (`CORI`) de la vidéo (stabilité du cap, vibrations, flou) ; le tag se définit après mesure sur des vidéos réelles |
 
 ## 4. Modèle de tags
 
@@ -140,7 +139,7 @@ Deux champs s'ajoutent à des tags existants : `picture` (identifiant Panoramax 
 | Famille | Où | Contenu |
 |---|---|---|
 | Quand et où | EXIF | heure à la milliseconde, position, altitude, cap, vitesse, DOP |
-| Appareil | EXIF | marque, modèle, numéro de boîtier, temps de pose, sensibilité |
+| Appareil | EXIF | marque, modèle, temps de pose, sensibilité |
 | Objectif et image | tags | `camera:distortion` ou `camera:warp`, `camera:video` |
 | Orientation et hauteur | tags, `pers:` | `camera:attitude`, `pers:pitch`, `pers:roll`, `camera:height` |
 | Recalage et qualité | tags | `position:shift`, `position:landmark`, `position:skipped`, `position:accuracy` |

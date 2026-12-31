@@ -3,8 +3,8 @@
 ## Non publié
 
 - Les images extraites d'une vidéo GoPro portent la précision GPS du moment (`GPSDOP`, absente sans fixe), le temps de
-  pose et la sensibilité (`ExposureTime`, `ISOSpeedRatings`) et le numéro de série du boîtier (`BodySerialNumber`,
-  public une fois la photo publiée)
+  pose et la sensibilité (`ExposureTime`, `ISOSpeedRatings`)
+- Le numéro de série du boîtier n'est jamais écrit ; le géotaguage le retire des photos qui le portaient
 
 ## 1.3.0 - 2026-12-31
 

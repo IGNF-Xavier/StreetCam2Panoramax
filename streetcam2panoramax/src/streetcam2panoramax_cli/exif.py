@@ -45,6 +45,19 @@ def add_gps(exif, point: GpsPoint, heading: Optional[float] = None) -> None:
         gps[13] = IFDRational(round(point.speed * 3.6 * 100), 100)
 
 
+#: numeros de serie du boitier (BodySerialNumber, CameraSerialNumber) : jamais ecrits, ils suivraient la photo publiee
+SERIAL_TAGS = (0xA431, 0xC62F)
+
+
+def drop_serial(exif) -> None:
+    """Retire d'un objet Image.Exif le numero de serie du boitier qu'une photo portait deja."""
+    ifd = exif.get_ifd(0x8769)
+    for tag in SERIAL_TAGS:
+        for where in (exif, ifd):
+            if tag in where:
+                del where[tag]
+
+
 def build_exif(
     point: GpsPoint,
     heading: Optional[float] = None,
@@ -52,7 +65,6 @@ def build_exif(
     model: str = "",
     exposure: Optional[float] = None,
     iso: Optional[int] = None,
-    serial: str = "",
 ):
     """Retourne un objet PIL.Image.Exif pret a etre passe a `Image.save(exif=...)`."""
     from PIL import Image
@@ -76,8 +88,6 @@ def build_exif(
         ifd[0x829A] = IFDRational(fraction.numerator, fraction.denominator)  # ExposureTime
     if iso and 0 < iso <= 0xFFFF:
         ifd[0x8827] = int(iso)  # ISOSpeedRatings
-    if serial:
-        ifd[0xA431] = serial  # BodySerialNumber
     add_gps(exif, point, heading)
     return exif
 
