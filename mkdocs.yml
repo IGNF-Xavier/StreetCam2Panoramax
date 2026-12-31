@@ -92,6 +92,7 @@ nav:
       - Algorithmes Processing: algorithmes.md
       - Ligne de commande: ligne-de-commande.md
       - Contrat d'échange avec Panoramax2Vector: contrat.md
+      - API Panoramax et restitution: api-panoramax.md
   - Projet:
       - Développement: developpement.md
       - Journal des modifications: journal.md
