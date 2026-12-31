@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://ignf-xavier.github.io/StreetCam2Panoramax/developpement/">
       
       
-        <link rel="prev" href="../ligne-de-commande/">
+        <link rel="prev" href="../contrat/">
       
       
         <link rel="next" href="../journal/">
@@ -373,6 +373,34 @@
     
   
     Vue d'ensemble
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
   
 
     
@@ -795,6 +823,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guide/calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guide/modeles/" class="md-nav__link">
         
   
@@ -989,6 +1045,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1139,6 +1223,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#calculs-communs-avec-panoramax2vector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculs communs avec Panoramax2Vector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tester" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1264,6 +1359,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#calculs-communs-avec-panoramax2vector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calculs communs avec Panoramax2Vector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tester" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1366,6 +1472,13 @@
 python build_plugin.py     # streetcam2panoramax.zip
 python -m pip wheel --no-deps -w dist ./streetcam2panoramax
 </code></pre></div>
+<h2 id="calculs-communs-avec-panoramax2vector">Calculs communs avec Panoramax2Vector<a class="headerlink" href="#calculs-communs-avec-panoramax2vector" title="Permanent link">&para;</a></h2>
+<p>Les modules de <code>streetcam2panoramax_cli/geometry/</code> (objectif, recalage, inclinaison, hauteur, lecture des tags) et les
+cas de référence de <code>contrat/</code> viennent de <a href="https://github.com/IGNF-Xavier/Panoramax2Vector">Panoramax2Vector</a>. Ils ne
+se modifient pas ici : ils se corrigent là-bas, puis se recopient depuis un clone de ce dépôt :</p>
+<div class="highlight"><pre><span></span><code>python sync_geometry.py &lt;dossier du clone&gt;
+</code></pre></div>
+<p>Les tests du cœur passent ces cas avec le code de cet outil.</p>
 <h2 id="tester">Tester<a class="headerlink" href="#tester" title="Permanent link">&para;</a></h2>
 <p>Cœur et ligne de commande (depuis <code>streetcam2panoramax/</code>, avec <code>src</code> dans <code>PYTHONPATH</code>, <code>av</code> et <code>Pillow</code> installés) :</p>
 <div class="highlight"><pre><span></span><code>python -m unittest discover -s tests
@@ -1423,7 +1536,7 @@ mkdocs gh-deploy      # publication sur GitHub Pages
       <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
         
           
-          <a href="../ligne-de-commande/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: Ligne de commande">
+          <a href="../contrat/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: Contrat d&#39;échange avec Panoramax2Vector">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1433,7 +1546,7 @@ mkdocs gh-deploy      # publication sur GitHub Pages
                 Précédent
               </span>
               <div class="md-ellipsis">
-                Ligne de commande
+                Contrat d'échange avec Panoramax2Vector
               </div>
             </div>
           </a>
@@ -1463,7 +1576,7 @@ mkdocs gh-deploy      # publication sur GitHub Pages
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   

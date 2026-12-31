@@ -16,7 +16,7 @@
         <link rel="prev" href="../algorithmes/">
       
       
-        <link rel="next" href="../developpement/">
+        <link rel="next" href="../contrat/">
       
       
         
@@ -373,6 +373,34 @@
     
   
     Vue d'ensemble
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
   
 
     
@@ -795,6 +823,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guide/calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guide/modeles/" class="md-nav__link">
         
   
@@ -1058,6 +1114,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1313,8 +1397,7 @@ python -m streetcam2panoramax_cli upload images --api-url ign --visibility owner
 <p><code>--api-url</code> vaut <code>ign</code> par défaut. Le jeton peut aussi venir de la variable d'environnement <code>PANORAMAX_TOKEN</code>.</p>
 <p><strong>Stockage du jeton</strong> : la ligne de commande l'enregistre dans un fichier de votre profil
 (<code>%APPDATA%\streetcam2panoramax\credentials.json</code>), non chiffré. L'extension QGIS utilise, elle, le gestionnaire
-d'authentification chiffré de QGIS. <code>logout</code> supprime le fichier local ; révoquez le jeton sur le site de l'instance
-si l'ordinateur est partagé.</p>
+d'authentification chiffré de QGIS. <code>logout</code> révoque le jeton sur le serveur, puis supprime le fichier local.</p>
 <p><code>extract</code> et <code>geotag</code> écrivent <code>track.geojson</code> et <code>images.geojson</code>, directement chargeables dans un SIG.</p>
 
 
@@ -1368,13 +1451,13 @@ si l'ordinateur est partagé.</p>
         
         
           
-          <a href="../developpement/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Développement">
+          <a href="../contrat/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Contrat d&#39;échange avec Panoramax2Vector">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Suivant
               </span>
               <div class="md-ellipsis">
-                Développement
+                Contrat d'échange avec Panoramax2Vector
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1391,7 +1474,7 @@ si l'ordinateur est partagé.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   

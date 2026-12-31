@@ -16,7 +16,7 @@
         <link rel="prev" href="../tags/">
       
       
-        <link rel="next" href="../modeles/">
+        <link rel="next" href="../calage/">
       
       
         
@@ -373,6 +373,34 @@
     
   
     Vue d'ensemble
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
   
 
     
@@ -904,10 +932,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#saisie-photogrammétrique-avec-dautres-outils" class="md-nav__link">
+  <a href="#hauteur-de-la-caméra" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Saisie photogrammétrique avec d'autres outils
+        Hauteur de la caméra
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#restitution-photogrammétrique-avec-dautres-outils" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restitution photogrammétrique avec d'autres outils
       
     </span>
   </a>
@@ -929,6 +968,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1122,6 +1189,34 @@
     
   
     Ligne de commande
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
   
 
     
@@ -1363,10 +1458,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#saisie-photogrammétrique-avec-dautres-outils" class="md-nav__link">
+  <a href="#hauteur-de-la-caméra" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Saisie photogrammétrique avec d'autres outils
+        Hauteur de la caméra
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#restitution-photogrammétrique-avec-dautres-outils" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restitution photogrammétrique avec d'autres outils
       
     </span>
   </a>
@@ -1566,6 +1672,13 @@ importez la vidéo à l'envoi, ou extrayez à nouveau. L'étape « positionner a
 </table>
 <p><code>width</code> et <code>height</code> sont toujours requis. Les focales et le centre optique (<code>c_x</code>, <code>c_y</code>, compté depuis le milieu de
 l'image) sont exprimés en fraction du plus grand côté de l'image.</p>
+<p>Un modèle n'est joint aux photos que s'il est utilisable par ceux qui le liront, sinon la raison est affichée :</p>
+<ul>
+<li>focales comprises entre 0,05 et 20 (une focale en pixels est refusée) ;</li>
+<li>un pixel lu comme une direction doit revenir au même endroit, à 0,5 % près, à mi-distance et dans les coins ;</li>
+<li>pour un étirement : un polynôme de 40 termes au plus par axe, de puissances 0 à 9, qui se relit de la même façon ;</li>
+<li>2048 caractères au plus, la limite d'un tag sur le serveur.</li>
+</ul>
 <h2 id="ce-qui-est-envoyé">Ce qui est envoyé<a class="headerlink" href="#ce-qui-est-envoyé" title="Permanent link">&para;</a></h2>
 <p>Un tag <code>camera:distortion</code> sur chaque photo : la caméra au format ci-dessus, à la taille de la photo. Exemple pour
 une HERO11 Black, champ Large :</p>
@@ -1597,12 +1710,24 @@ du dossier d'images. À l'envoi, ils sont joints à chaque photo : le serveur le
 (<code>Xmp.GPano.PosePitchDegrees</code> et <code>PoseRollDegrees</code>) et les publie sous <code>pers:pitch</code> et <code>pers:roll</code>. Vos fichiers ne
 sont pas modifiés.</p>
 <p>Le tangage est positif quand la caméra vise vers le haut, le roulis quand son côté droit descend.</p>
+<p>Le même couple est inscrit dans le tag <code>camera:attitude</code> de la photo, avec sa provenance (<code>gopro</code>) et une incertitude
+en degrés :</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"v"</span><span class="p">:</span><span class="mi">1</span><span class="p">,</span><span class="nt">"tangage"</span><span class="p">:</span><span class="mf">4.1</span><span class="p">,</span><span class="nt">"roulis"</span><span class="p">:</span><span class="mf">-0.8</span><span class="p">,</span><span class="nt">"source"</span><span class="p">:</span><span class="s2">"gopro"</span><span class="p">,</span><span class="nt">"incertitude"</span><span class="p">:</span><span class="mf">2.0</span><span class="p">}</span>
+</code></pre></div>
+<p>Une photo d'une autre caméra qui porte déjà son tangage et son roulis dans ses champs XMP (<code>Camera:Pitch</code> et
+<code>Camera:Roll</code>, ou <code>GPano:PosePitchDegrees</code> et <code>PoseRollDegrees</code>) reçoit le même tag, avec la provenance <code>exif</code> et sans
+incertitude. Une inclinaison de plus de 45° est ignorée.</p>
 <p>Aucune valeur n'est notée pour une photo prise de nuit, avec la caméra retournée, ou dont le tangage s'écarte de plus
 de 8° de celui du reste de la vidéo. Pour envoyer des photos sans inclinaison, supprimez <code>attitude.json</code>.</p>
-<h2 id="saisie-photogrammétrique-avec-dautres-outils">Saisie photogrammétrique avec d'autres outils<a class="headerlink" href="#saisie-photogrammétrique-avec-dautres-outils" title="Permanent link">&para;</a></h2>
+<h2 id="hauteur-de-la-caméra">Hauteur de la caméra<a class="headerlink" href="#hauteur-de-la-caméra" title="Permanent link">&para;</a></h2>
+<p>La distance d'un objet au sol se calcule d'après la hauteur de la caméra. Mesurez-la au mètre, de l'objectif au sol,
+caméra en place, et saisissez-la dans l'onglet Envoi (« Hauteur caméra », entre 0,5 et 5 m). Elle vaut pour toutes les
+photos du dossier : si la caméra change de montage, mettez les photos dans un autre dossier. Elle est gardée dans
+<code>calibration.json</code>, à côté des images, et jointe à chaque photo à l'envoi.</p>
+<h2 id="restitution-photogrammétrique-avec-dautres-outils">Restitution photogrammétrique avec d'autres outils<a class="headerlink" href="#restitution-photogrammétrique-avec-dautres-outils" title="Permanent link">&para;</a></h2>
 <p>Avec le modèle de l'objectif, chaque pixel donne une direction. En visant un même objet depuis deux photos dont la
-position et le cap sont connus, on obtient sa position par intersection : c'est le principe de la saisie
-photogrammétrique. <a href="https://github.com/IGNF-Xavier/qgis_panoramax#readme">qgis_panoramax</a> permet de saisir des objets
+position et le cap sont connus, on obtient sa position par intersection : c'est le principe de la restitution
+photogrammétrique. <a href="https://github.com/IGNF-Xavier/Panoramax2Vector#readme">Panoramax2Vector</a> permet de saisir des objets
 depuis les photos Panoramax, et le tag est lisible par tout autre outil capable d'interroger l'API.</p>
 <p>Le modèle <code>fisheye_opencv</code> est celui d'<a href="https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html">OpenCV</a>,
 repris par COLMAP (<code>OPENCV_FISHEYE</code>). Pour passer aux pixels, multipliez par le plus grand côté de l'image :</p>
@@ -1678,13 +1803,13 @@ dans son champ <code>source</code>. Ce sont des modèles approximatifs, surtout 
         
         
           
-          <a href="../modeles/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Les quatre modèles">
+          <a href="../calage/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Caler les photos, hauteur et recalage">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Suivant
               </span>
               <div class="md-ellipsis">
-                Les quatre modèles
+                Caler les photos, hauteur et recalage
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1701,7 +1826,7 @@ dans son champ <code>source</code>. Ce sont des modèles approximatifs, surtout 
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   

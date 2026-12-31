@@ -1,0 +1,2096 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="D'une vidéo GoPro à des images géolocalisées publiées sur Panoramax, depuis QGIS">
+      
+      
+      
+        <link rel="canonical" href="https://ignf-xavier.github.io/StreetCam2Panoramax/cas-usage/">
+      
+      
+        <link rel="prev" href="../guide-utilisateur/">
+      
+      
+        <link rel="next" href="../tutoriels/videos/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../images/icon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Cas d'usage - StreetCam2Panoramax</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/site.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#cas-dusage-user-stories" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href=".." title="StreetCam2Panoramax" class="md-header__button md-logo" aria-label="StreetCam2Panoramax" data-md-component="logo">
+      
+  <img src="../images/icon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            StreetCam2Panoramax
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Cas d'usage
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Thème sombre"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Thème sombre" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Thème clair"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Thème clair" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    IGNF-Xavier/StreetCam2Panoramax
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="StreetCam2Panoramax" class="md-nav__button md-logo" aria-label="StreetCam2Panoramax" data-md-component="logo">
+      
+  <img src="../images/icon.svg" alt="logo">
+
+    </a>
+    StreetCam2Panoramax
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    IGNF-Xavier/StreetCam2Panoramax
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Démarrer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Démarrer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide-utilisateur/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vue d'ensemble
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#les-profils" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Les profils
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vue-densemble" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vue d'ensemble
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#partir-de-zéro" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Partir de zéro
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Partir de zéro">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 1 : préparer une sortie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 2 : publier ma première campagne depuis une vidéo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 3 : publier des photos d'un autre appareil
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 4 : publier des photos déjà géolocalisées
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 5 : reprendre un envoi interrompu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 6 : relire avant de rendre public
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reprendre-lexistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reprendre l'existant
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reprendre l&#39;existant">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 7 : enrichir une ancienne campagne
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 8 : reprendre le calage d'une ancienne sortie
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#améliorer-la-qualité" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Améliorer la qualité
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Améliorer la qualité">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 9 : améliorer la position des photos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 10 : décrire les objets vus
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 11 : retirer des photos ou une campagne
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passer-à-léchelle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passer à l'échelle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Passer à l&#39;échelle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 12 : traiter beaucoup de sorties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 13 : obtenir des données géographiques
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutoriels
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutoriels
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutoriels/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    En vidéo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutoriels/video-vers-panoramax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    De la vidéo à Panoramax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutoriels/images-et-gpx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Images d'un autre appareil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutoriels/traitements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Avec les traitements QGIS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/filmer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Filmer avec une HERO11
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/cameras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caméras
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Le panneau, onglet par onglet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/envois/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gérer ses envois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ce qui est inscrit dans les tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/objectif/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Le modèle de l'objectif
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/modeles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Les quatre modèles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/itineraire/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Itinéraire vélo de collecte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../depannage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dépannage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithmes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algorithmes Processing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ligne-de-commande/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ligne de commande
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projet
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Projet
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developpement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Développement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../journal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journal des modifications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#les-profils" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Les profils
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vue-densemble" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vue d'ensemble
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#partir-de-zéro" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Partir de zéro
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Partir de zéro">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 1 : préparer une sortie
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 2 : publier ma première campagne depuis une vidéo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 3 : publier des photos d'un autre appareil
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 4 : publier des photos déjà géolocalisées
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 5 : reprendre un envoi interrompu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 6 : relire avant de rendre public
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reprendre-lexistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reprendre l'existant
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reprendre l&#39;existant">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 7 : enrichir une ancienne campagne
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 8 : reprendre le calage d'une ancienne sortie
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#améliorer-la-qualité" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Améliorer la qualité
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Améliorer la qualité">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 9 : améliorer la position des photos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 10 : décrire les objets vus
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 11 : retirer des photos ou une campagne
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passer-à-léchelle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passer à l'échelle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Passer à l&#39;échelle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 12 : traiter beaucoup de sorties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#us13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US 13 : obtenir des données géographiques
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/edit/main/docs/cas-usage.md" title="Editer cette page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="cas-dusage-user-stories">Cas d'usage (user stories)<a class="headerlink" href="#cas-dusage-user-stories" title="Permanent link">&para;</a></h1>
+<p>Cette page part de ce que vous voulez faire. Chaque récit dit qui a le besoin, le chemin à suivre et à quoi l'on
+reconnaît que c'est fait.</p>
+<h2 id="les-profils">Les profils<a class="headerlink" href="#les-profils" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Profil</th>
+<th>Ce qu'il cherche</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Contributeur</strong></td>
+<td>photographier des rues et les verser dans Panoramax</td>
+</tr>
+<tr>
+<td><strong>Collectivité ou association</strong></td>
+<td>couvrir un territoire, préparer les sorties, garder la maîtrise de la publication</td>
+</tr>
+<tr>
+<td><strong>Contributeur de longue date</strong></td>
+<td>enrichir des campagnes déjà en ligne</td>
+</tr>
+<tr>
+<td><strong>Réutilisateur</strong></td>
+<td>tirer des objets géolocalisés des photos publiées</td>
+</tr>
+</tbody>
+</table>
+<h2 id="vue-densemble">Vue d'ensemble<a class="headerlink" href="#vue-densemble" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Je veux</th>
+<th>Je pars de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#us1">1</a></td>
+<td>préparer une sortie</td>
+<td>un départ et une arrivée</td>
+</tr>
+<tr>
+<td><a href="#us2">2</a></td>
+<td>publier ma première campagne</td>
+<td>une vidéo</td>
+</tr>
+<tr>
+<td><a href="#us3">3</a></td>
+<td>publier des photos d'un autre appareil</td>
+<td>des photos et une trace GPX</td>
+</tr>
+<tr>
+<td><a href="#us4">4</a></td>
+<td>publier des photos déjà géolocalisées</td>
+<td>un dossier de JPEG</td>
+</tr>
+<tr>
+<td><a href="#us5">5</a></td>
+<td>reprendre un envoi interrompu</td>
+<td>le même dossier</td>
+</tr>
+<tr>
+<td><a href="#us6">6</a></td>
+<td>relire avant de rendre public</td>
+<td>un lot envoyé en « Moi seul »</td>
+</tr>
+<tr>
+<td><a href="#us7">7</a></td>
+<td>enrichir une ancienne campagne</td>
+<td>une campagne déjà en ligne</td>
+</tr>
+<tr>
+<td><a href="#us8">8</a></td>
+<td>reprendre le calage d'une ancienne sortie</td>
+<td>la campagne et son dossier d'origine</td>
+</tr>
+<tr>
+<td><a href="#us9">9</a></td>
+<td>améliorer la position des photos</td>
+<td>une sortie pas encore envoyée</td>
+</tr>
+<tr>
+<td><a href="#us10">10</a></td>
+<td>décrire les objets vus</td>
+<td>des photos, avant ou après l'envoi</td>
+</tr>
+<tr>
+<td><a href="#us11">11</a></td>
+<td>retirer des photos ou une campagne</td>
+<td>un lot envoyé</td>
+</tr>
+<tr>
+<td><a href="#us12">12</a></td>
+<td>traiter beaucoup de sorties</td>
+<td>plusieurs vidéos ou dossiers</td>
+</tr>
+<tr>
+<td><a href="#us13">13</a></td>
+<td>obtenir des données géographiques</td>
+<td>une campagne publiée</td>
+</tr>
+</tbody>
+</table>
+<h2 id="partir-de-zéro">Partir de zéro<a class="headerlink" href="#partir-de-zéro" title="Permanent link">&para;</a></h2>
+<h3 id="us1">US 1 : préparer une sortie<a class="headerlink" href="#us1" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> collectivité ou association, <strong>je veux</strong> un trajet qui passe par les rues jamais ou anciennement
+photographiées, <strong>afin de</strong> ne pas refaire ce qui existe.</p>
+<ol>
+<li>Onglet Itinéraire : indiquer le départ, l'arrivée et au besoin des étapes.</li>
+<li>Calculer, puis enregistrer le GPX et le suivre avec le téléphone.</li>
+</ol>
+<p><strong>C'est fait quand</strong> le GPX est sur le téléphone. <a href="../guide/itineraire/">Itinéraire de collecte</a></p>
+<h3 id="us2">US 2 : publier ma première campagne depuis une vidéo<a class="headerlink" href="#us2" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur, <strong>je veux</strong> transformer une vidéo en photos placées sur la carte, <strong>afin de</strong> les
+publier sans manipuler de fichiers.</p>
+<ol>
+<li>Se connecter à l'instance.</li>
+<li>Onglet Vidéo : vérifier le GPS, couper le départ et l'arrivée, extraire les images.</li>
+<li>Onglet Photos : feuilleter et écarter les floues.</li>
+<li>Onglet Envoi : envoyer en « Moi seul », relire, puis publier.</li>
+</ol>
+<p><strong>C'est fait quand</strong> le suivi indique la campagne publiée.
+<a href="../tutoriels/video-vers-panoramax/">Tutoriel : de la vidéo à Panoramax</a></p>
+<h3 id="us3">US 3 : publier des photos d'un autre appareil<a class="headerlink" href="#us3" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur équipé d'un appareil sans géolocalisation, <strong>je veux</strong> placer mes photos avec une trace
+GPX, <strong>afin de</strong> les publier comme les autres.</p>
+<ol>
+<li>Onglet Photos : choisir le dossier, indiquer la trace, le fuseau et l'avance d'horloge.</li>
+<li>Créer la copie positionnée et contrôler sur la carte, puis envoyer.</li>
+</ol>
+<p><strong>C'est fait quand</strong> les points suivent le trajet. Les originaux ne sont pas modifiés.
+<a href="../tutoriels/images-et-gpx/">Tutoriel : des photos d'un autre appareil</a></p>
+<h3 id="us4">US 4 : publier des photos déjà géolocalisées<a class="headerlink" href="#us4" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur, <strong>je veux</strong> envoyer un dossier de photos qui ont déjà leur position, <strong>afin de</strong> les
+publier sans repasser par une extraction.</p>
+<ol>
+<li>Onglet Photos : choisir le dossier, vérifier, écarter les floues.</li>
+<li>Onglet Envoi : lire le récapitulatif, qui signale les photos que le serveur refuserait.</li>
+</ol>
+<p><strong>C'est fait quand</strong> la campagne est à l'état « Prêt ». <a href="../guide/assistant/#envoi">Le panneau, onglet par onglet</a></p>
+<h3 id="us5">US 5 : reprendre un envoi interrompu<a class="headerlink" href="#us5" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur avec une connexion instable, <strong>je veux</strong> reprendre là où l'envoi s'est arrêté, <strong>afin de</strong>
+ne pas créer de doublons.</p>
+<ol>
+<li>Relancer l'envoi sur le même dossier.</li>
+</ol>
+<p><strong>C'est fait quand</strong> le lot en cours est complet. <a href="../guide/envois/">Gérer ses envois</a></p>
+<h3 id="us6">US 6 : relire avant de rendre public<a class="headerlink" href="#us6" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> responsable de publication, <strong>je veux</strong> voir les images telles que le serveur les a traitées, <strong>afin
+de</strong> contrôler le floutage avant que quiconque les voie.</p>
+<ol>
+<li>Envoyer en « Moi seul ».</li>
+<li>Onglet Suivi : « Voir les photos et publier », puis publier tout le lot, une sélection ou une photo.</li>
+</ol>
+<p><strong>C'est fait quand</strong> seules les photos voulues sont publiques. <a href="../guide/envois/">Gérer ses envois</a></p>
+<h2 id="reprendre-lexistant">Reprendre l'existant<a class="headerlink" href="#reprendre-lexistant" title="Permanent link">&para;</a></h2>
+<h3 id="us7">US 7 : enrichir une ancienne campagne<a class="headerlink" href="#us7" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur de longue date, <strong>je veux</strong> compléter des campagnes déjà en ligne, y compris celles
+envoyées avant cette extension ou avec un autre outil, <strong>afin de</strong> les rendre plus faciles à retrouver et à exploiter,
+sans les renvoyer.</p>
+<ol>
+<li>Se connecter avec le compte qui les a envoyées.</li>
+<li>Onglet Suivi : choisir la campagne, puis « Compléter les tags de la campagne ».</li>
+<li>Ajouter le mode de déplacement, la météo, l'objectif, la hauteur de caméra ou d'autres tags.</li>
+<li>« Vérifier les changements » annonce ce qui sera touché sans rien écrire, puis confirmer.</li>
+</ol>
+<p><strong>C'est fait quand</strong> les tags sont sur l'instance. Les images ne sont ni renvoyées ni modifiées.
+<a href="../guide/assistant/#completer-les-tags">Compléter les tags</a></p>
+<h3 id="us8">US 8 : reprendre le calage d'une ancienne sortie<a class="headerlink" href="#us8" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur qui a gardé le dossier d'une sortie déjà publiée, <strong>je veux</strong> y reporter la hauteur,
+l'inclinaison, l'objectif et le recalage, <strong>afin qu'</strong>elle serve à la restitution photogrammétrique.</p>
+<ol>
+<li>Caler le dossier d'origine (onglet Photos).</li>
+<li>Onglet Suivi : « Compléter les tags de la campagne », section « Calage d'un dossier ».</li>
+<li>Vérifier les changements, puis envoyer.</li>
+</ol>
+<p><strong>C'est fait quand</strong> les photos de même nom portent les tags. Sans le dossier d'origine, l'objectif et la hauteur
+restent possibles (US 7). <a href="../guide/calage/">Caler les photos</a></p>
+<h2 id="améliorer-la-qualité">Améliorer la qualité<a class="headerlink" href="#améliorer-la-qualité" title="Permanent link">&para;</a></h2>
+<h3 id="us9">US 9 : améliorer la position des photos<a class="headerlink" href="#us9" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> collectivité, <strong>je veux</strong> recaler le parcours sur une orthophoto ou un plan précis, <strong>afin que</strong> les
+objets relevés ensuite soient bien placés.</p>
+<ol>
+<li>Onglet Photos : « Caler », puis choisir les repères aux jalons conseillés.</li>
+<li>Envoyer : les corrections partent avec les photos, sans modifier les fichiers.</li>
+</ol>
+<p><strong>C'est fait quand</strong> les jalons utiles sont verts. <a href="../guide/calage/">Caler les photos</a></p>
+<h3 id="us10">US 10 : décrire les objets vus<a class="headerlink" href="#us10" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> contributeur, <strong>je veux</strong> encadrer les objets sur les photos, <strong>afin qu'</strong>on retrouve les images et que
+les cadres servent à la reconnaissance automatique.</p>
+<ol>
+<li>Décrire avant l'envoi, ou relire après (« Relire les objets »).</li>
+</ol>
+<p><strong>C'est fait quand</strong> les descriptions figurent sur la campagne. Elles sont publiques avec elle.
+<a href="../guide/assistant/#descriptions">Ce que deviennent les descriptions</a></p>
+<h3 id="us11">US 11 : retirer des photos ou une campagne<a class="headerlink" href="#us11" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> responsable de publication, <strong>je veux</strong> retirer du public une photo gênante, ou supprimer un lot,
+<strong>afin de</strong> respecter les personnes et de corriger une erreur.</p>
+<ol>
+<li>Onglet Suivi : « Voir les photos et publier », puis « Retirer du public » ; ou « Supprimer le lot ».</li>
+</ol>
+<p><strong>C'est fait quand</strong> la photo n'est plus visible du public. La suppression sur le serveur est définitive.
+<a href="../guide/envois/">Gérer ses envois</a></p>
+<h2 id="passer-à-léchelle">Passer à l'échelle<a class="headerlink" href="#passer-à-léchelle" title="Permanent link">&para;</a></h2>
+<h3 id="us12">US 12 : traiter beaucoup de sorties<a class="headerlink" href="#us12" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> collectivité, <strong>je veux</strong> enchaîner les étapes sur plusieurs vidéos ou dossiers, <strong>afin de</strong> ne pas
+refaire les mêmes clics.</p>
+<ol>
+<li>Choisir un des quatre modèles, puis « Exécuter comme processus de lot ».</li>
+<li>Ou appeler les traitements depuis <code>qgis_process</code> ou la ligne de commande.</li>
+</ol>
+<p><strong>C'est fait quand</strong> chaque sortie est envoyée en « Moi seul » : aucun modèle ne publie.
+<a href="../guide/modeles/">Les quatre modèles</a>, <a href="../algorithmes/">algorithmes</a>, <a href="../ligne-de-commande/">ligne de commande</a></p>
+<h3 id="us13">US 13 : obtenir des données géographiques<a class="headerlink" href="#us13" title="Permanent link">&para;</a></h3>
+<p><strong>En tant que</strong> réutilisateur, <strong>je veux</strong> saisir des objets géolocalisés à partir des photos publiées, <strong>afin de</strong>
+les intégrer dans mon SIG.</p>
+<ol>
+<li>Installer Panoramax2Vector et ouvrir la campagne.</li>
+<li>Viser chaque objet depuis deux photos.</li>
+</ol>
+<p><strong>C'est fait quand</strong> les objets sont dans votre GeoPackage. Les tags posés aux US 7 à 9 sont lus automatiquement.
+<a href="../contrat/">Contrat d'échange</a>, <a href="https://github.com/IGNF-Xavier/Panoramax2Vector">Panoramax2Vector</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pied de page" >
+        
+          
+          <a href="../guide-utilisateur/" class="md-footer__link md-footer__link--prev" aria-label="Précédent: Vue d&#39;ensemble">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Précédent
+              </span>
+              <div class="md-ellipsis">
+                Vue d'ensemble
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../tutoriels/videos/" class="md-footer__link md-footer__link--next" aria-label="Suivant: En vidéo">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Suivant
+              </span>
+              <div class="md-ellipsis">
+                En vidéo
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.expand", "navigation.footer", "navigation.top", "toc.follow", "content.code.copy", "content.action.edit", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

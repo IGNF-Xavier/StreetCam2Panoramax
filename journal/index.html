@@ -384,6 +384,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -793,6 +821,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guide/calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guide/modeles/" class="md-nav__link">
         
   
@@ -987,6 +1043,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1141,6 +1225,17 @@
       Table des matières
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#130---2026-12-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3.0 - 2026-12-31
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#120---2026-12-30" class="md-nav__link">
@@ -1427,6 +1522,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#130---2026-12-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3.0 - 2026-12-31
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#120---2026-12-30" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1694,6 +1800,50 @@
 
 
 <h1 id="journal-des-modifications">Journal des modifications<a class="headerlink" href="#journal-des-modifications" title="Permanent link">&para;</a></h1>
+<h2 id="130---2026-12-31">1.3.0 - 2026-12-31<a class="headerlink" href="#130---2026-12-31" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Présentation aux couleurs de Panoramax : en-tête, onglets, titres et boutons à icônes, bleu pour avancer, contour
+  rouge pour retirer</li>
+<li>Aide « Comment faire ? » sur chaque écran, que l'on masque et rouvre à tout moment</li>
+<li>Informations en plus grand et en texte foncé, jamais écrasées par les boutons</li>
+<li>Corrigé : « publier » n'est plus proposé pour un lot ou des photos déjà publics</li>
+<li>Corrigé : le suivi de la sortie reste affiché après un redémarrage et suit le lot choisi</li>
+<li>Compléter ou corriger les tags d'une campagne déjà envoyée, même sans l'extension : déplacement, météo,
+  objectif, hauteur de caméra, calage, tags de photo ; traitement <code>edit_tags</code>, avec simulation avant écriture</li>
+<li>Les campagnes envoyées autrement apparaissent dans le Suivi</li>
+<li>Le tableau de bord et la vue Photos suivent la dernière campagne choisie, dossier ou ligne du Suivi ; pour une
+  campagne publiée, son bouton montre les photos</li>
+<li>Onglet Objets : un bandeau replié dit ce que deviennent les descriptions, avec le renvoi vers Panoramax2Vector pour la saisie
+  géolocalisée</li>
+<li>Recalage : mêmes jalons que Panoramax2Vector, dont ceux conseillés après un virage ; les distances ignorent le
+  bruit du GPS à l'arrêt et les trous de la trace</li>
+<li>« Se déconnecter » révoque le jeton sur le serveur, au lieu de seulement l'oublier</li>
+<li>Documentation : page « Cas d'usage », contrat d'échange avec Panoramax2Vector, captures refaites</li>
+<li>Suivi de la sortie en tableau de bord ; fond de carte chargé à l'ouverture du recalage</li>
+<li>Corrigé : les photos trop proches, écartées à un premier envoi, n'étaient plus reconnues au suivant</li>
+<li>Corrigé : clic sur un repère ou un jalon de la carte, compteurs de l'onglet Photos</li>
+<li>Onglet Photos en trois blocs (vérifier, caler, décrire), avec l'état du calage et le nombre de photos à envoyer</li>
+<li>Volet Calage : aller à une photo par son numéro, suivre celle choisie sur la carte, barre du parcours avec ses jalons</li>
+<li>Jalons en vert (calé) ou orange (à faire), tableau par jalon, jalon acceptable sans repère</li>
+<li>Repère revu depuis le tableau ou la carte : photo avec la visée, point pointé et écart sur la carte</li>
+<li>Description des objets : les boutons restent en place, « Autres tags » se vide après chaque ajout</li>
+<li>Licence GNU GPL version 3 ou ultérieure</li>
+<li>Lecture des modèles d'objectif, inclinaison et tags : mêmes calculs que Panoramax2Vector, partagés dans
+  <code>geometry/</code>, vérifiés sur les mêmes cas de référence (<code>contrat/</code>)</li>
+<li>Volet « Calage » sous la carte, en quatre onglets : caméra, hauteur, recalage, publication</li>
+<li>Hauteur mesurée sur une photo, d'après une bande de passage piéton ou un objet de taille connue</li>
+<li>Recalage des positions d'après des repères pointés sur une vue de dessus, joint aux photos dans les tags
+  <code>position:shift</code> et <code>position:landmark</code></li>
+<li>QGIS 3.44 au moins</li>
+<li>Hauteur de la caméra, mesurée au mètre : saisie dans l'onglet Envoi ou par l'algorithme « Noter la hauteur de la
+  caméra », jointe aux photos dans le tag <code>camera:height</code></li>
+<li>L'inclinaison est aussi inscrite dans le tag <code>camera:attitude</code>, avec sa provenance ; pour les photos d'autres
+  caméras, les champs de tangage et de roulis qu'elles portent dans leur XMP sont repris</li>
+<li>Modèles d'objectif : une focale en pixels, une distorsion ou un étirement qui ne se relisent pas jusqu'aux coins ne
+  sont plus envoyés ; la raison d'un refus est affichée (dossier, envoi, import)</li>
+<li>« Extraire les images » signale un outil d'extraction d'une autre version que l'extension</li>
+<li><code>images.geojson</code> note l'instant et le rang de l'image écrite, et l'inclinaison est lue à cet instant</li>
+</ul>
 <h2 id="120---2026-12-30">1.2.0 - 2026-12-30<a class="headerlink" href="#120---2026-12-30" title="Permanent link">&para;</a></h2>
 <ul>
 <li>L'inclinaison de la caméra (tangage et roulis), lue dans les capteurs d'une HERO11 Black, est notée à l'extraction
@@ -1944,7 +2094,7 @@
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   

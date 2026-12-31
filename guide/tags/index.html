@@ -386,6 +386,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -886,6 +914,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../modeles/" class="md-nav__link">
         
   
@@ -1067,6 +1123,34 @@
     
   
     Ligne de commande
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
   
 
     
@@ -1355,6 +1439,30 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 <td>à la place de <code>camera:distortion</code>, pour une image étirée (SuperView, HyperView)</td>
 </tr>
 <tr>
+<td><code>camera:attitude</code></td>
+<td><a href="../objectif/#inclinaison-de-la-caméra">inclinaison de la caméra</a>, JSON</td>
+<td>chaque photo</td>
+<td>dès que l'inclinaison est connue</td>
+</tr>
+<tr>
+<td><code>camera:height</code></td>
+<td>hauteur de la caméra en mètres, JSON (<code>{"v":1,"m":1.2,"methode":"ruban","statut":"saisie"}</code>)</td>
+<td>chaque photo</td>
+<td>si vous l'avez saisie ou <a href="../calage/">mesurée</a></td>
+</tr>
+<tr>
+<td><code>position:shift</code></td>
+<td>décalage à appliquer à la position, en mètres vers l'est et le nord, JSON</td>
+<td>chaque photo recalée</td>
+<td>après un <a href="../calage/">recalage</a></td>
+</tr>
+<tr>
+<td><code>position:landmark</code></td>
+<td>repère dont vient le décalage (position calculée, position vraie, référence), JSON</td>
+<td>chaque photo recalée, un tag par repère</td>
+<td>après un <a href="../calage/">recalage</a></td>
+</tr>
+<tr>
 <td><code>osm\|clé</code></td>
 <td>valeur OpenStreetMap, par exemple <code>osm\|amenity=bench</code></td>
 <td>une photo ou un cadre dans la photo</td>
@@ -1368,7 +1476,7 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 </tr>
 </tbody>
 </table>
-<p><code>weather=snow</code>, <code>temperature</code>, <code>precipitation</code>, <code>camera:distortion</code> et <code>camera:warp</code> ne figurent pas parmi les valeurs habituelles
+<p><code>weather=snow</code>, <code>temperature</code>, <code>precipitation</code>, <code>camera:distortion</code>, <code>camera:warp</code>, <code>camera:attitude</code>, <code>camera:height</code>, <code>position:shift</code> et <code>position:landmark</code> ne figurent pas parmi les valeurs habituelles
 de Panoramax : ils sont propres à cet outil.</p>
 <h2 id="ce-que-vous-saisissez-lemporte">Ce que vous saisissez l'emporte<a class="headerlink" href="#ce-que-vous-saisissez-lemporte" title="Permanent link">&para;</a></h2>
 <p>Un tag que vous saisissez remplace celui que l'outil aurait ajouté avec la même clé.</p>
@@ -1389,6 +1497,7 @@ EXIF des images, que le serveur lit lui-même.</p>
 <p>Dans l'API, ceux de la séquence sont dans les <code>semantics</code> de la collection, ceux des photos dans
 <code>properties.semantics</code> de chaque photo et ceux des cadres dans <code>properties.annotations</code>. Les tags de photos et de
 cadres que vous saisissez sont aussi gardés dans <code>panoramax_tags.json</code>, à côté des images.</p>
+<p>Formats, unités, priorités et cas d'erreur : <a href="../../contrat/">contrat d'échange avec Panoramax2Vector</a>.</p>
 
 
 
@@ -1464,7 +1573,7 @@ cadres que vous saisissez sont aussi gardés dans <code>panoramax_tags.json</cod
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   

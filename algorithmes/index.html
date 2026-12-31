@@ -386,6 +386,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -795,6 +823,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guide/calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guide/modeles/" class="md-nav__link">
         
   
@@ -1056,6 +1112,34 @@
     
   
     Ligne de commande
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
   
 
     
@@ -1347,6 +1431,36 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <td><code>TOTAL</code>, <code>REJECTED</code>, dossier</td>
 </tr>
 <tr>
+<td><code>camera_height</code></td>
+<td>noter la hauteur de la caméra</td>
+<td><code>FOLDER</code>, <code>HEIGHT</code> (m ; 0 : retirer)</td>
+<td><code>COUNT</code></td>
+</tr>
+<tr>
+<td><code>calibration_status</code></td>
+<td>état du calage d'une sortie</td>
+<td><code>FOLDER</code>, <code>LENS</code></td>
+<td><code>RESULT</code></td>
+</tr>
+<tr>
+<td><code>measure_height</code></td>
+<td>mesurer la hauteur de la caméra sur une photo</td>
+<td><code>FOLDER</code>, <code>PHOTO</code>, <code>METHOD</code> (0 bande, 1 objet), <code>POINTS</code> (<code>u,v;u,v</code>), <code>SIZE</code> (m), <code>LENS</code></td>
+<td><code>MEASURE</code>, <code>HEIGHT</code></td>
+</tr>
+<tr>
+<td><code>add_landmark</code></td>
+<td>ajouter un repère de recalage</td>
+<td><code>FOLDER</code>, <code>PHOTO</code>, <code>U</code>, <code>V</code>, <code>TRUE</code> (point), <code>REFERENCE</code>, <code>LENS</code></td>
+<td><code>ID</code></td>
+</tr>
+<tr>
+<td><code>remove_calibration</code></td>
+<td>retirer une mesure ou un repère</td>
+<td><code>FOLDER</code>, <code>KIND</code> (0 mesure, 1 repère), <code>NUMBER</code></td>
+<td></td>
+</tr>
+<tr>
 <td><code>load_folder</code></td>
 <td>charger les photos géolocalisées d'un dossier</td>
 <td><code>FOLDER</code></td>
@@ -1399,6 +1513,12 @@ modeleur graphique, le traitement par lots et <code>qgis_process</code>. L'assis
 <td>ajouter, corriger ou supprimer un objet</td>
 <td><code>ACTION</code>, <code>COLLECTION</code>, <code>PICTURE</code>, <code>ANNOTATION</code>, <code>SHAPE</code>, <code>TAGS</code>, <code>CONFIRM</code></td>
 <td><code>MESSAGE</code></td>
+</tr>
+<tr>
+<td><code>edit_tags</code></td>
+<td>compléter ou corriger les tags d'une campagne envoyée</td>
+<td><code>UPLOAD_SET</code>, <code>CAMPAIGN</code>, <code>CAMPAIGN_REMOVE</code>, <code>TAGS</code>, <code>REMOVE</code>, <code>PICTURES</code>, <code>LENS</code>, <code>HEIGHT</code>, <code>FOLDER</code>, <code>DRY_RUN</code></td>
+<td><code>PHOTOS</code>, <code>CHANGES</code>, <code>INFO</code>, <code>MESSAGE</code></td>
 </tr>
 <tr>
 <td><code>set_visibility</code></td>
@@ -1458,7 +1578,7 @@ défaut et ne publient jamais : la publication reste une action séparée.</p>
 <p>Pour traiter plusieurs vidéos ou dossiers : clic droit sur le modèle, <em>Exécuter comme processus de lot</em>. Pour les
 adapter, ouvrez le fichier <code>.model3</code> (dossier <code>models</code> de l'extension) dans le modeleur graphique et enregistrez-le
 sous un autre nom. Connectez-vous une fois avant de lancer un envoi.</p>
-<p>Les fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.2.0/itineraire_de_collecte.model3">itineraire_de_collecte.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.2.0/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.2.0/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.2.0/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
+<p>Les fichiers se téléchargent aussi séparément : <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.3.0/itineraire_de_collecte.model3">itineraire_de_collecte.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.3.0/video_vers_panoramax.model3">video_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.3.0/photos_gpx_vers_panoramax.model3">photos_gpx_vers_panoramax.model3</a>, <a href="https://github.com/IGNF-Xavier/StreetCam2Panoramax/releases/download/v1.3.0/dossier_vers_panoramax.model3">dossier_vers_panoramax.model3</a>.</p>
 <p>Schémas et paramètres : <a href="../guide/modeles/">les quatre modèles</a>.</p>
 <h2 id="exemple-avec-la-console-python-de-qgis">Exemple avec la console Python de QGIS<a class="headerlink" href="#exemple-avec-la-console-python-de-qgis" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">processing</span>
@@ -1549,7 +1669,7 @@ détails (ciel, route lisse) a naturellement un score bas.</p>
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   

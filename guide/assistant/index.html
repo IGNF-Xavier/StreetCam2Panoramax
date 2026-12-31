@@ -386,6 +386,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cas-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cas d'usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -919,6 +947,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#completer-les-tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compléter les tags d'une campagne envoyée
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#descriptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce que deviennent les descriptions d'objets
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -999,6 +1049,34 @@
     
   
     Le modèle de l'objectif
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Caler les photos, hauteur et recalage
   
 
     
@@ -1200,6 +1278,34 @@
     
   
     Ligne de commande
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contrat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrat d'échange avec Panoramax2Vector
   
 
     
@@ -1540,6 +1646,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#completer-les-tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compléter les tags d'une campagne envoyée
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#descriptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce que deviennent les descriptions d'objets
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1593,7 +1721,7 @@ reste à photographier.</p>
 </tr>
 <tr>
 <td>Se déconnecter</td>
-<td>supprime le jeton local (il reste valide côté serveur tant qu'il n'est pas révoqué)</td>
+<td>révoque le jeton sur le serveur, puis l'oublie sur ce poste</td>
 </tr>
 <tr>
 <td>Vérifier l'installation</td>
@@ -1605,6 +1733,11 @@ reste à photographier.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Poste partagé</p>
+<p>Si le navigateur est déjà connecté à l'instance, la page de rattachement associe le jeton aussitôt, au compte
+ouvert dans le navigateur. Vérifiez le nom affiché après la connexion, et utilisez « Se déconnecter » en partant.</p>
+</div>
 <h2 id="vidéo">Vidéo<a class="headerlink" href="#vidéo" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Vidéo" src="../../images/video.png" /></p>
 <table>
@@ -1673,10 +1806,10 @@ trace et relancer</strong> prend un GPX ou un FIT du même trajet. QGIS reste ut
 <h2 id="photos">Photos<a class="headerlink" href="#photos" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Photos" src="../../images/images.png" /></p>
 <ul>
-<li><strong>Voir sur la carte</strong> : charge <code>track.geojson</code> et <code>images.geojson</code> du dossier.</li>
-<li><strong>Écarter les images floues</strong> : déplace les images floues dans <code>_flous</code> ; <code>sharpness.csv</code> donne le score de chacune.
+<li><strong>Placer sur la carte</strong> : charge <code>track.geojson</code> et <code>images.geojson</code> du dossier.</li>
+<li><strong>Écarter les floues</strong> : déplace les images floues dans <code>_flous</code> ; <code>sharpness.csv</code> donne le score de chacune.
   Rien n'est supprimé. Un fichier qui ne peut pas être lu est signalé et reste en place (<code>illisible</code> dans le CSV).</li>
-<li><strong>Décrire les objets des photos...</strong> : voir <a href="#decrire-les-objets">Décrire les objets</a>.</li>
+<li><strong>Décrire</strong> (bloc « Décrire les objets ») : voir <a href="#decrire-les-objets">Décrire les objets</a>.</li>
 <li><strong>Retirer des photos de l'envoi</strong> : voir <a href="#retirer-des-photos">ci-dessous</a>.</li>
 <li><strong>Photos sans position</strong> : voir le <a href="../../tutoriels/images-et-gpx/">tutoriel photos + GPX</a>.</li>
 </ul>
@@ -1700,8 +1833,8 @@ aussitôt.</p>
 dossiers déjà envoyés depuis cet ordinateur, ou d'en choisir un autre. L'envoi et la publication sont connus d'après le
 journal de cet ordinateur ; ouvrir <strong>Suivi</strong> les actualise depuis le serveur.</p>
 <h2 id="photos-vue">La vue « Photos »<a class="headerlink" href="#photos-vue" title="Permanent link">&para;</a></h2>
-<p>Après « Voir sur la carte », une extraction, un positionnement par GPX ou <strong>Voir les photos et publier</strong>, la vue
-« Photos » s'ouvre dans un volet sous la carte, qu'elle ne recouvre pas ; le bouton <strong>Voir les photos</strong> la rouvre. Comme
+<p>Après « Placer sur la carte », une extraction, un positionnement par GPX ou <strong>Voir les photos et publier</strong>, la vue
+« Photos » s'ouvre dans un volet sous la carte, qu'elle ne recouvre pas ; le bouton <strong>Feuilleter les photos</strong> la rouvre. Comme
 les autres volets de QGIS, il se redimensionne par son bord, se ferme, se déplace ou se détache par sa barre de titre,
 par exemple sur un second écran. Elle sert à voir, trier, publier, décrire et relire.</p>
 <table>
@@ -1823,7 +1956,7 @@ est demandé à <a href="https://open-meteo.com">Open-Meteo</a> et résumé avan
 <p>Les photos dont l'objectif est connu partent avec leur modèle de distorsion, et la confirmation indique lequel.
 Voir <a href="../objectif/">Le modèle de l'objectif</a>.</p>
 <h2 id="decrire-les-objets">Décrire les objets<a class="headerlink" href="#decrire-les-objets" title="Permanent link">&para;</a></h2>
-<p><strong>Photos → Décrire les objets des photos...</strong> (avant l'envoi)</p>
+<p><strong>Photos → Décrire</strong> (avant l'envoi)</p>
 <p>La même vue sert avant et après l'envoi. Elle reste dans son volet, la carte reste utilisable.</p>
 <p><img alt="Fenêtre des objets" src="../../images/objets.png" /></p>
 <ul>
@@ -1834,8 +1967,9 @@ Voir <a href="../objectif/">Le modèle de l'objectif</a>.</p>
 <li><strong>À droite</strong>, les actions et la description de l'objet.</li>
 </ul>
 <p>Pour saisir : choisissez une famille et un objet, renseignez ses champs, puis tracez un <strong>cadre</strong> sur la photo, ou
-<strong>Ajouter à toute la photo</strong>. Pour un tronçon, sélectionnez ses points sur la carte puis <strong>Ajouter aux points
-sélectionnés</strong>. <strong>Autres tags</strong> accepte toute saisie <code>clé=valeur</code> (<a href="https://docs.panoramax.fr/tags/">syntaxe</a>). La saisie
+<strong>Cette photo</strong> (sous « Décrire une photo entière »). Pour un tronçon, sélectionnez ses points sur la carte puis <strong>Ajouter aux points
+sélectionnés</strong>. <strong>Autres tags</strong> accepte toute saisie <code>clé=valeur</code> (<a href="https://docs.panoramax.fr/tags/">syntaxe</a>) ; le champ se vide
+après chaque ajout, sauf si <strong>Garder pour l'objet suivant</strong> est coché. La saisie
 est gardée dans <code>panoramax_tags.json</code>, à côté des images, et part avec elles.</p>
 <p><strong>Loupe (L)</strong> agrandit la zone sous la souris, ou l'objet choisi quand la souris est ailleurs.</p>
 <h3 id="avancement-des-photos">Avancement des photos<a class="headerlink" href="#avancement-des-photos" title="Permanent link">&para;</a></h3>
@@ -1917,6 +2051,25 @@ un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.<
 <h2 id="suivi">Suivi<a class="headerlink" href="#suivi" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Suivi" src="../../images/mes-envois.png" /></p>
 <p>Voir <a href="../envois/">Gérer ses envois</a>.</p>
+<h2 id="completer-les-tags">Compléter les tags d'une campagne envoyée<a class="headerlink" href="#completer-les-tags" title="Permanent link">&para;</a></h2>
+<p><img alt="Compléter les tags d'une campagne" src="../../images/tags-campagne.png" /></p>
+<p>Dans « 4. Suivi », choisissez une campagne puis <strong>Compléter les tags de la campagne</strong>. Cela vaut pour les campagnes
+publiées ou non, y compris celles envoyées avant l'extension ou par un autre outil.</p>
+<ul>
+<li><strong>Campagne</strong> : mode de déplacement, météo, autres tags <code>clé=valeur</code>.</li>
+<li><strong>Toutes les photos</strong> : objectif et hauteur de caméra, utiles à la photogrammétrie, et tags à ajouter. Les objectifs
+  proposés correspondent à la taille des photos, ceux de l'appareil indiqué par le serveur en premier.</li>
+<li><strong>Calage d'un dossier</strong> : hauteur, inclinaison, objectif et recalage sont repris des fichiers de même nom.</li>
+</ul>
+<p><strong>Vérifier les changements</strong> annonce le nombre de photos touchées sans rien écrire ; l'envoi demande ensuite votre
+accord. Une clé renseignée remplace sa valeur, les autres tags ne sont pas touchés.</p>
+<p>Pour une seule photo ou une sélection, ouvrez <strong>Voir les photos</strong> : « Cette photo » et « Les photos sélectionnées sur
+la carte » ajoutent le tag choisi, « Retirer ce tag de la photo » l'enlève.</p>
+<h2 id="descriptions">Ce que deviennent les descriptions d'objets<a class="headerlink" href="#descriptions" title="Permanent link">&para;</a></h2>
+<p>Vos descriptions sont partagées avec Panoramax. Une fois la campagne publiée, elles sont visibles de tous : elles
+aident à retrouver des photos, et les cadres peuvent servir à entraîner la reconnaissance automatique.</p>
+<p>Un cadre désigne un objet <strong>dans la photo</strong>, pas sur la carte. Pour saisir des objets géolocalisés à partir de votre
+campagne publiée, utilisez <a href="https://github.com/IGNF-Xavier/Panoramax2Vector">Panoramax2Vector</a>.</p>
 
 
 
@@ -1992,7 +2145,7 @@ un second. La détection a lieu après l'envoi et peut prendre plusieurs jours.<
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      Projet personnel non officiel, licence GNU GPL v2 ou ultérieure.
+      Projet personnel non officiel, licence GNU GPL v3 ou ultérieure.
     </div>
   
   
