@@ -156,6 +156,7 @@ Une annotation qui porte `photogrammetry:role` encadre une mesure : ce n'est jam
 | Mesure de hauteur | cadre autour de la bande ou de l'objet mesuré | `photogrammetry:role=height_reference` |
 
 La forme s'envoie au choix comme cadre `[x1,y1,x2,y2]` ou comme contour fermé : l'API accepte les deux.
+L'instance la rend toujours en contour fermé (GeoJSON `Polygon`) : la lecture attend cette forme.
 
 Elle est posée à l'envoi, sur la photo pointée ou mesurée. Un rôle inconnu écarte aussi l'annotation des objets.
 
