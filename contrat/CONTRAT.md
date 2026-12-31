@@ -3,7 +3,7 @@
 [StreetCam2Panoramax](https://ignf-xavier.github.io/StreetCam2Panoramax/) prépare et publie les photos,
 [Panoramax2Vector](https://ignf-xavier.github.io/Panoramax2Vector/) en tire des données vecteur. Les deux
 extensions ne s'appellent jamais : tout ce que la première établit voyage avec les photos, sur l'instance
-Panoramax, et la seconde le lit. Quand une information manque, parce que les photos viennent d'ailleurs,
+Panoramax, et la seconde le lit ; elle peut publier ses corrections (§ 4.1). Quand une information manque, parce que les photos viennent d'ailleurs,
 Panoramax2Vector permet de la saisir ou de la mesurer.
 
 Ce texte est la référence commune. Il se corrige dans le dépôt Panoramax2Vector (`contrat/CONTRAT.md`),
@@ -17,7 +17,7 @@ puis se recopie dans StreetCam2Panoramax avec les cas de référence qui l'accom
 | Tags `camera:attitude`, `pers:pitch`, `pers:roll` | inclinaison de chaque photo | StreetCam2Panoramax ; corrections : Panoramax2Vector | les deux et la visionneuse Panoramax |
 | Tag `camera:height` | hauteur de la caméra | StreetCam2Panoramax ; corrections : Panoramax2Vector | Panoramax2Vector |
 | Tags `position:shift`, `position:landmark`, `position:skipped` | recalage des positions | StreetCam2Panoramax ; corrections : Panoramax2Vector | Panoramax2Vector |
-| Tag `position:accuracy` | précision de chaque position | StreetCam2Panoramax | Panoramax2Vector |
+| Tag `position:accuracy` | précision de chaque position | StreetCam2Panoramax ; après un recalage : Panoramax2Vector | Panoramax2Vector |
 | Tags `camera:video`, `capture:frame` | réglages de la vidéo, instant de la photo dans la vidéo | StreetCam2Panoramax | Panoramax2Vector |
 | Tag `camera:motion` | rotation de la caméra pendant la pose | StreetCam2Panoramax | Panoramax2Vector |
 | Tag `camera:heading` | le cap publié a été établi avant l'envoi | StreetCam2Panoramax | Panoramax2Vector |
@@ -206,9 +206,10 @@ Champs EXIF et XMP lus pour l'inclinaison, chaque angle séparément : `Xmp.Came
 |---|---|
 | Sur quelles photos | les seules photos du compte connecté |
 | Quand | à la demande, jamais automatiquement. Avant l'envoi sont montrés ce qui sera ajouté, remplacé et supprimé, et le nombre de photos concernées |
-| Quoi | `camera:height` ; `camera:distortion` ou `camera:warp` (publier l'un supprime l'autre) ; pour une inclinaison mesurée, `camera:attitude` et le tangage et le roulis de la photo (`pitch`, `roll`) ; `position:shift`, `position:landmark`, `position:skipped`, et avec eux `position:accuracy` |
+| Quoi | `camera:height` ; `camera:distortion` ou `camera:warp` (publier l'un supprime l'autre) ; pour une inclinaison mesurée (`incertitude` 0,5° sur les verticales, 1° saisie), `camera:attitude` et le tangage et le roulis de la photo (`pitch`, `roll`) ; `position:shift`, `position:landmark`, `position:skipped`, et avec eux `position:accuracy` |
 | Jamais | la latitude, la longitude, le cap, l'heure, les fichiers des photos |
 | Remplacer | suppression puis ajout (`PATCH`, `semantics`, actions `delete` et `add`) dans la même requête. L'instance supprime d'abord et refuse d'ajouter une valeur déjà là : seul l'écart est envoyé |
+| Déjà dit | une valeur qui dit la même chose est laissée telle qu'écrite : décalage et précision à 2 cm près, angles à 0,05°, hauteur à 5 mm avec le même statut, même optique sous un autre nom |
 | Portée | une clé publiée est remplacée quel que soit son préfixe d'origine (`origine\|clé`) ; les autres clés ne sont pas touchées |
 | Recalage | les repères publiés remplacent tous ceux de la photo ; une photo que plus aucun repère n'atteint perd `position:shift` |
 | Précision | publier un recalage met aussi à jour `position:accuracy` (§ 3). Quand l'écart ne se mesure pas, une précision d'`origine` `recalage` est supprimée : celle de l'instance (`quality:horizontal_accuracy`) reprend |
