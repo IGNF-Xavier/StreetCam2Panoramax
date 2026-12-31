@@ -3,7 +3,8 @@
 Cette page est commune à [StreetCam2Panoramax](https://ignf-xavier.github.io/StreetCam2Panoramax/), qui publie les
 photos, et à [Panoramax2Vector](https://ignf-xavier.github.io/Panoramax2Vector/), qui en tire des données vecteur.
 Elle dit ce que l'API de Panoramax permet, ce qu'elle ne permet pas, fait le point sur les enrichissements qui
-ne demandent aucun écran nouveau, et donne le modèle de tags complet.
+ne demandent aucun écran nouveau, donne le modèle de tags complet et suggère, au chapitre 5, des évolutions à l'équipe de
+l'API Panoramax.
 
 Relevé du 31 décembre 2026 sur [panoramax.ign.fr](https://panoramax.ign.fr/api/docs/swagger), API 2.17.1 : la
 spécification OpenAPI, la [documentation](https://docs.panoramax.fr/), le
@@ -127,3 +128,49 @@ Les règles de validité, de priorité et les cas d'erreur sont dans le
 | Mouvement et cap | tags | `camera:motion` ; `camera:heading` (lu, pas encore publié) |
 | Origine | tag, API | `capture:frame`, `picture_id` |
 | Sur l'image | annotations | repères de recalage, mesures de hauteur (`photogrammetry:role`), objets encadrés, détections de l'instance |
+
+## 5. Suggestions à l'équipe de l'API Panoramax
+
+Ces évolutions portent sur l'API et les données, sans interface. Elles visent la restitution photogrammétrique :
+garder ce que les caméras et les campagnes savent, et le rendre lisible par tous les outils, pas seulement par
+les deux extensions. Elles s'appuient sur le relevé ci-dessus et sur
+[l'extension STAC perspective-imagery](https://github.com/stac-extensions/perspective-imagery), que les photos
+de Panoramax déclarent déjà.
+
+### Décrire la prise de vue
+
+| N° | Suggestion | Aujourd'hui | Gain |
+|---|---|---|---|
+| A1 | **Publier la calibration de l'objectif** dans `pers:interior_orientation` : `principal_point_offset`, `radial_distortion`, `affine_distortion`, `pixel_spacing`, `calibration_date`, `camera_id`, et les accepter à l'envoi | le standard prévoit ces champs ; l'API publie la marque, le modèle, la focale, le champ de vue et les dimensions | tout outil peut redresser une visée sans convention particulière |
+| A2 | **Reconnaître les modèles que le standard ne décrit pas** : grand angle (`fisheye_opencv`) et images étirées, sur la base de `camera:distortion` et `camera:warp` | tags libres, connus des seuls outils qui les attendent | les caméras d'action, très déformantes, deviennent exploitables |
+| A3 | **Compléter l'orientation** : proposer `pers:yaw`, `pers:pitch` et `pers:roll` à l'extension, ou publier aussi `pers:omega`, `pers:phi`, `pers:kappa` | Panoramax publie `pers:pitch` et `pers:roll`, absents de la version 1.0.0 de l'extension déclarée | des angles conformes au standard, lisibles par les logiciels de photogrammétrie |
+| A4 | **Publier l'altitude** (`pers:perspective_center` et `pers:vertical_crs`), sans l'arrondir | l'altitude reste dans les EXIF ; le lecteur du serveur l'arrondit au mètre ; la géométrie est en deux dimensions | restitution en trois dimensions |
+| A5 | **Ajouter la hauteur de la caméra au-dessus du sol** | aucune métadonnée ; tag `camera:height` | position d'un point au sol depuis une seule photo |
+| A6 | **Publier une précision par grandeur** : verticale et orientation, en plus de l'horizontale | une seule précision horizontale | une incertitude calculable pour chaque objet relevé |
+
+### Chercher et lire
+
+| N° | Suggestion | Aujourd'hui | Gain |
+|---|---|---|---|
+| B1 | **Croiser plusieurs tags et comparer des nombres** dans `filter` | la spécification annonce un seul tag à la fois, en égalité ou `IN` | trouver les photos calibrées et assez précises en une requête |
+| B2 | **Porter ce qui est commun au niveau de la séquence**, comme le standard le conseille | le modèle d'objectif est répété sur chaque photo | réponses plus légères, une seule valeur à corriger |
+
+### Écrire et protéger
+
+| N° | Suggestion | Aujourd'hui | Gain |
+|---|---|---|---|
+| C1 | **Modifier les tags de plusieurs photos en une requête**, avec un résultat par photo | un `PATCH` par photo : 353 requêtes pour une campagne | corrections plus rapides, sans campagne à moitié modifiée |
+| C2 | **Laisser l'auteur réserver certains tags**, et publier qui a ajouté ou supprimé quoi | tout compte peut supprimer un tag ; la spécification n'expose pas d'historique | une calibration sur laquelle on peut compter |
+| C3 | **Accepter des annotations ponctuelles**, en coordonnées décimales | cadre ou polygone, en pixels entiers | pointer une marque au sol ou un point d'appui sans l'entourer |
+| C4 | **Relier les annotations d'un même objet d'une photo à l'autre** | chaque annotation est isolée | points homologues partagés, base d'un ajustement photogrammétrique |
+
+### Priorité proposée
+
+| Ordre | Suggestions | Pourquoi |
+|---|---|---|
+| 1 | A1, A4, A6 | champs standards ou données déjà présentes dans les fichiers |
+| 2 | C2, C1 | fiabilité et coût de la publication des calibrations |
+| 3 | A2, A3, A5, B1, B2, C3, C4 | demandent une convention avec la communauté ou avec le standard |
+
+La [documentation des tags](https://docs.panoramax.fr/tags/syntax/) recommande de discuter avec la communauté
+tout nouveau tag : le modèle du chapitre 4 peut servir de base à cet échange.
