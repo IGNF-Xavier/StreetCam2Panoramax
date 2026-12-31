@@ -319,6 +319,34 @@ def read_exposure(path: str) -> Dict[str, Tuple[List[float], List[float]]]:
     return out
 
 
+def read_gyroscope(path: str) -> Tuple[List[float], List[List[float]]]:
+    """(temps video, vitesses de rotation en rad/s : droite, bas, avant) de la camera (axes de la HERO11)."""
+    times: List[float] = []
+    rates: List[List[float]] = []
+    with open(path, "rb") as f:
+        stbl, timescale = _gpmd_track(f)
+        offsets, sizes, durations = _sample_layout(f, stbl)
+        t0 = 0.0
+        for off, size, dur in zip(offsets, sizes, durations):
+            f.seek(off)
+            streams: List[dict] = []
+            _parse_klv(f.read(size), streams)
+            span = dur / timescale
+            for strm in streams:
+                if "GYRO" not in strm:
+                    continue
+                _, width, count, data = strm["GYRO"][0]
+                if width != 6:
+                    continue
+                scale = _scales(strm, 3)
+                for i in range(min(count, len(data) // width)):
+                    z, x, y = (v / s for v, s in zip(struct.unpack(">3h", data[i * 6:i * 6 + 6]), scale))
+                    times.append(t0 + span * i / count)
+                    rates.append([-x, -z, -y])
+            t0 += span
+    return times, rates
+
+
 def nearest(times: List[float], t: float) -> int:
     """Indice de l'instant le plus proche de `t` dans une liste croissante."""
     i = bisect_left(times, t)

@@ -9,6 +9,7 @@ from fnmatch import fnmatchcase
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from . import catalog
+from .geometry import calibration_tags
 from .review import is_qualifier
 
 OTHER = "Autres"
@@ -54,6 +55,8 @@ def from_folder(data: dict) -> List[dict]:
     out = []
     for name in sorted(data):
         for i, a in enumerate(data[name].get("annotations") or []):
+            if calibration_tags.annotation_role(a):
+                continue
             family, kind = classify(a["semantics"])
             out.append({"uid": "%s#%d" % (name, i), "file": name, "index": i, "box": list(a["shape"]),
                         "semantics": a["semantics"], "family": family, "kind": kind, "state": MINE,

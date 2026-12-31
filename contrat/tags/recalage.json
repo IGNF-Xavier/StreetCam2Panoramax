@@ -1,6 +1,131 @@
 {
  "cas": [
   {
+   "nom": "jalon accepté sans repère",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":1,\"photo\":\"img_000115.jpg\",\"heure\":\"2026-12-07T09:18:40Z\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "passe": true,
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux jalons acceptés portés par la même photo",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":1,\"photo\":\"img_000115.jpg\",\"heure\":\"2026-12-07T09:18:40Z\"}"
+     },
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":1,\"photo\":\"img_000116.jpg\",\"heure\":\"2026-12-07T09:18:40Z\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "passe": true,
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "jalon accepté, version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":2,\"photo\":\"img_000115.jpg\",\"heure\":\"2026-12-07T09:18:40Z\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:skipped",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "repère avec sa visée dans la photo",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\",\"pixel\":[0.5123,0.7312]}"
+     }
+    ]
+   },
+   "attendu": {
+    "visees_reperes": {
+     "r1": [
+      0.5123,
+      0.7312
+     ]
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1"
+    ],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "visée hors de la photo : le repère reste, sans visée",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\",\"pixel\":[1.2,0.5]}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1"
+    ],
+    "ignores": []
+   }
+  },
+  {
    "nom": "décalage et un repère",
    "properties": {
     "semantics": [

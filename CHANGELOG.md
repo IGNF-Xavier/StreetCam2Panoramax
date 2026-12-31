@@ -2,6 +2,15 @@
 
 ## Non publié
 
+- Chaque photo issue d'une vidéo emporte les réglages de la vidéo (`camera:video`), son instant (`capture:frame`), la
+  précision de sa position (`position:accuracy`) et la rotation de la caméra pendant la pose (`camera:motion`, HERO11
+  Black)
+- Après recalage, la précision annoncée est l'écart mesuré entre repères (0,5 m au moins), dit sur les onglets
+  Recalage et Publier et dans le journal d'envoi ; avec moins de trois arrêts de repère, celle du GPS est gardée
+- L'identifiant de chaque photo est choisi à l'envoi : les repères et les jalons passés désignent leur photo
+- Les repères et les mesures de hauteur sont encadrés sur les photos (annotations, jamais comptées comme objets)
+- Les jalons acceptés sans repère partent avec les photos (`position:skipped`), et les repères avec leur pixel
+- Modifier une campagne accepte les tags corrigés depuis Panoramax2Vector
 - Les images extraites d'une vidéo GoPro portent la précision GPS du moment (`GPSDOP`, absente sans fixe), le temps de
   pose et la sensibilité (`ExposureTime`, `ISOSpeedRatings`)
 - Le numéro de série du boîtier n'est jamais écrit ; le géotaguage et l'envoi le retirent des photos qui le portaient (EXIF, bloc GoPro, XMP), sans toucher aux originaux

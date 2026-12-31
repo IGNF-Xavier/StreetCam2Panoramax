@@ -487,7 +487,7 @@ class MeasureHeightAlgorithm(PanoramaxAlgorithm):
             meters = calibration.measure_height(path, method, points,
                                                 self.parameterAsDouble(parameters, "SIZE", context),
                                                 self.parameterAsString(parameters, "LENS", context) or None)
-            kept = calibration.add_measure(files, os.path.basename(path), method, meters)
+            kept = calibration.add_measure(files, os.path.basename(path), method, meters, points)
         except (OSError, ValueError) as e:
             raise QgsProcessingException(str(e))
         feedback.pushInfo("Mesure : %.2f m. Hauteur retenue : %.2f m." % (meters, kept))
@@ -1359,7 +1359,8 @@ class EditTagsAlgorithm(PanoramaxAlgorithm):
                 retag.lens_wanted(camera)  # refuse tout de suite un modele inutilisable
             ident, ident_campaign = text["UPLOAD_SET"], campaign
             found = retag.pictures(client, ident)
-            by_name = retag.from_folder(text["FOLDER"], [p["name"] for p in found]) if text["FOLDER"] else {}
+            by_name = retag.from_folder(text["FOLDER"], [p["name"] for p in found],
+                                       {p["name"]: p["id"] for p in found}) if text["FOLDER"] else {}
             todo = retag.plan(found, common, by_name, split(text["PICTURES"]), camera)
             count = retag.campaign(client, ident, ident_campaign, dry_run=True)
             info = {"campaign": retag.campaign_tags(client, ident), "device": retag.device(found), "total": len(found)}

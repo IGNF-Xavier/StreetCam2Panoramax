@@ -1,0 +1,195 @@
+{
+ "pas_m": 0.5,
+ "portee_m": 40.0,
+ "tolerance_distance_m": 0.002,
+ "tolerance_position_m": 0.05,
+ "distances": [
+  {
+   "nom": "sol plat",
+   "hauteur_m": 1.2,
+   "site": -11.402,
+   "terrain": {
+    "pente": 0.0
+   },
+   "distance_m": 5.95
+  },
+  {
+   "nom": "rue qui monte de 8 %",
+   "hauteur_m": 1.2,
+   "site": -11.402,
+   "terrain": {
+    "pente": 0.08
+   },
+   "distance_m": 4.26
+  },
+  {
+   "nom": "rue qui descend de 8 %",
+   "hauteur_m": 1.2,
+   "site": -11.402,
+   "terrain": {
+    "pente": -0.08
+   },
+   "distance_m": 9.863
+  },
+  {
+   "nom": "trottoir de 15 cm à 3 m",
+   "hauteur_m": 1.2,
+   "site": -11.402,
+   "terrain": {
+    "pente": 0.0,
+    "marche": [
+     3.0,
+     0.15
+    ]
+   },
+   "distance_m": 5.206
+  },
+  {
+   "nom": "2,5 degrés sous l'horizon",
+   "hauteur_m": 1.2,
+   "site": -2.5,
+   "terrain": {
+    "pente": 0.0
+   },
+   "distance_m": 27.485
+  },
+  {
+   "nom": "moins de 2 degrés sous l'horizon",
+   "hauteur_m": 1.2,
+   "site": -1.5,
+   "terrain": {
+    "pente": 0.0
+   },
+   "erreur": "too_flat"
+  },
+  {
+   "nom": "au-dessus de l'horizon",
+   "hauteur_m": 1.2,
+   "site": 3.0,
+   "terrain": {
+    "pente": 0.0
+   },
+   "erreur": "too_flat"
+  },
+  {
+   "nom": "sans altitude",
+   "hauteur_m": 1.2,
+   "site": -11.402,
+   "terrain": null,
+   "erreur": "no_altitude"
+  },
+  {
+   "nom": "sol à plus de 40 m",
+   "hauteur_m": 2.0,
+   "site": -2.5,
+   "terrain": {
+    "pente": 0.0
+   },
+   "erreur": "not_reached"
+  }
+ ],
+ "croisements": [
+  {
+   "nom": "objet sur le côté",
+   "premiere": [
+    2.4272,
+    48.8478
+   ],
+   "seconde": [
+    2.4272,
+    48.847871938
+   ],
+   "azimuts": [
+    51.340192,
+    128.659808
+   ],
+   "attendu": [
+    2.427268125,
+    48.847835969
+   ]
+  },
+  {
+   "nom": "objet de l'autre côté",
+   "premiere": [
+    2.4272,
+    48.8478
+   ],
+   "seconde": [
+    2.4272,
+    48.847871938
+   ],
+   "azimuts": [
+    333.434949,
+    303.690068
+   ],
+   "attendu": [
+    2.42711825,
+    48.847907907
+   ]
+  },
+  {
+   "nom": "prises de vue trop proches",
+   "premiere": [
+    2.4272,
+    48.8478
+   ],
+   "seconde": [
+    2.4272,
+    48.847804496
+   ],
+   "azimuts": [
+    51.340192,
+    55.00798
+   ],
+   "erreur": "too_close"
+  },
+  {
+   "nom": "visées trop parallèles",
+   "premiere": [
+    2.4272,
+    48.8478
+   ],
+   "seconde": [
+    2.4272,
+    48.847871938
+   ],
+   "azimuts": [
+    0.477454,
+    0.550904
+   ],
+   "erreur": "too_parallel"
+  },
+  {
+   "nom": "croisement à plus de 250 m",
+   "premiere": [
+    2.4272,
+    48.8478
+   ],
+   "seconde": [
+    2.42829,
+    48.8478
+   ],
+   "azimuts": [
+    7.594643,
+    352.405357
+   ],
+   "erreur": "too_far"
+  },
+  {
+   "nom": "visées qui s'écartent",
+   "premiere": [
+    2.4272,
+    48.8478
+   ],
+   "seconde": [
+    2.4272,
+    48.847871938
+   ],
+   "azimuts": [
+    308.659808,
+    51.340192
+   ],
+   "erreur": "diverging"
+  }
+ ]
+}

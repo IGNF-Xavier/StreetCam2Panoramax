@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
 from typing import Dict, Callable, List, Optional
 
-from . import attitude, calibration, lens, precheck, tags
+from . import attitude, calibration, capture, lens, precheck, tags
 from .history import UploadHistory, file_digest
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -167,6 +168,7 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
                 raise
             log("Le lot précédent n'existe plus sur le serveur : nouveau lot.")
             us_id = None
+    ids = dict(state.get("pictures") or {}) if us_id else {}
     if not us_id:
         distance = None
         if len(precheck.described(files)) > 1:
@@ -181,6 +183,11 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
             json.dump({"api_url": client.base_url, "upload_set_id": us_id}, f)
         history.add(client.base_url, us_id, title, folder, len(files))
         log("Lot créé : %s" % us_id)
+    # identifiant de chaque photo, choisi avant l'envoi : les reperes la designent, une reprise garde le meme
+    for path in files:
+        ids.setdefault(os.path.basename(path), str(uuid.uuid4()))
+    with open(state_path, "w", encoding="utf-8") as f:
+        json.dump({"api_url": client.base_url, "upload_set_id": us_id, "pictures": ids}, f)
     picture_tags = tags.load(folder)
     sequence_tags = list(semantics or [])
     done = {x["file_name"] for x in client.list_files(us_id)}
@@ -192,7 +199,11 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         log("Objectif refusé : %s. Ces modèles ne sont pas joints." % lens.describe_refused(refused))
     tilts = attitude.upload_fields(todo)
     tilt_tags = attitude.tags(todo)
-    calibrated = calibration.tags(todo)
+    calibrated = calibration.tags(files, ids)
+    captured = capture.tags(files, folder)
+    framed = calibration.annotations(files)
+    if any(t["key"] == calibration.SHIFT for found in calibrated.values() for t in found):
+        log(calibration.accuracy_note(folder))
     if tilt_tags:
         log("Inclinaison jointe à %d photo(s)." % len(tilt_tags))
     sent: List[str] = []
@@ -212,8 +223,10 @@ def upload_folder(client: PanoramaxClient, folder: str, files: List[str], title:
         else:
             semantics += tilt_tags.get(name, [])
         semantics += [tag for tag in calibrated.get(name, []) if tag["key"] not in keys]
-        client.add_file(us_id, path, semantics=semantics or None, annotations=entry.get("annotations"),
-                        fields=fields)
+        semantics += [tag for tag in captured.get(name, []) if tag["key"] not in keys]
+        client.add_file(us_id, path, semantics=semantics or None,
+                        annotations=(entry.get("annotations") or []) + framed.get(name, []) or None,
+                        fields=dict(fields or {}, picture_id=ids[name]))
         sent.append(file_digest(path))
         progress(i, len(todo))
     history.add_sent(client.base_url, us_id, sent)

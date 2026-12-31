@@ -1,0 +1,375 @@
+{
+ "cas": [
+  {
+   "nom": "valide",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "video": {
+     "largeur": 1920,
+     "hauteur": 1080,
+     "ips": 30.0,
+     "champ": "Large",
+     "stabilisation": "non",
+     "lecture_ms": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "avec le temps de lecture du capteur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\",\"lecture_ms\":15.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "video": {
+     "largeur": 1920,
+     "hauteur": 1080,
+     "ips": 30.0,
+     "champ": "Large",
+     "stabilisation": "non",
+     "lecture_ms": 15.4
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "obligatoires seuls",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":3840,\"hauteur\":2160,\"ips\":29.97}"
+     }
+    ]
+   },
+   "attendu": {
+    "video": {
+     "largeur": 3840,
+     "hauteur": 2160,
+     "ips": 29.97,
+     "champ": "",
+     "stabilisation": "",
+     "lecture_ms": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "temps de lecture hors bornes : absent",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\",\"lecture_ms\":900}"
+     }
+    ]
+   },
+   "attendu": {
+    "video": {
+     "largeur": 1920,
+     "hauteur": 1080,
+     "ips": 30.0,
+     "champ": "Large",
+     "stabilisation": "non",
+     "lecture_ms": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "largeur absente",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "images par seconde absentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "largeur non entière",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920.5,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "hauteur nulle",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":0,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "images par seconde hors bornes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":5000,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":2,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "illisible",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{v:1"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "trop long",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\",\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "too_long"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux fois la même valeur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     },
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "video": {
+     "largeur": 1920,
+     "hauteur": 1080,
+     "ips": 30.0,
+     "champ": "Large",
+     "stabilisation": "non",
+     "lecture_ms": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux valeurs différentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     },
+     {
+      "key": "camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"SuperView\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:video",
+      "conflict"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "properties": {
+    "semantics": [
+     {
+      "key": "sc|camera:video",
+      "value": "{\"v\":1,\"largeur\":1920,\"hauteur\":1080,\"ips\":30,\"champ\":\"Large\",\"stabilisation\":\"non\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "video": {
+     "largeur": 1920,
+     "hauteur": 1080,
+     "ips": 30.0,
+     "champ": "Large",
+     "stabilisation": "non",
+     "lecture_ms": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

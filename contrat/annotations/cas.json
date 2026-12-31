@@ -1,0 +1,175 @@
+{
+ "lecture": [
+  {
+   "nom": "repère de recalage",
+   "annotation": {
+    "semantics": [
+     {
+      "key": "photogrammetry:role",
+      "value": "landmark"
+     },
+     {
+      "key": "photogrammetry:landmark",
+      "value": "r1"
+     }
+    ]
+   },
+   "attendu": {
+    "role": "landmark",
+    "repere": "r1"
+   }
+  },
+  {
+   "nom": "mesure de hauteur",
+   "annotation": {
+    "semantics": [
+     {
+      "key": "photogrammetry:role",
+      "value": "height_reference"
+     }
+    ]
+   },
+   "attendu": {
+    "role": "height_reference",
+    "repere": ""
+   }
+  },
+  {
+   "nom": "rôle inconnu : ce n'est pas un objet pour autant",
+   "annotation": {
+    "semantics": [
+     {
+      "key": "photogrammetry:role",
+      "value": "autre"
+     }
+    ]
+   },
+   "attendu": {
+    "role": "autre",
+    "repere": ""
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "annotation": {
+    "semantics": [
+     {
+      "key": "sc|photogrammetry:role",
+      "value": "height_reference"
+     }
+    ]
+   },
+   "attendu": {
+    "role": "height_reference",
+    "repere": ""
+   }
+  },
+  {
+   "nom": "panneau détecté : un objet",
+   "annotation": {
+    "semantics": [
+     {
+      "key": "osm|traffic_sign",
+      "value": "FR:B1"
+     }
+    ]
+   },
+   "attendu": null
+  }
+ ],
+ "carres": [
+  {
+   "nom": "au milieu d'une image 1920 x 1080",
+   "pixel": [
+    0.5,
+    0.5
+   ],
+   "largeur": 1920,
+   "hauteur": 1080,
+   "attendu": [
+    [
+     951,
+     531
+    ],
+    [
+     970,
+     531
+    ],
+    [
+     970,
+     550
+    ],
+    [
+     951,
+     550
+    ],
+    [
+     951,
+     531
+    ]
+   ]
+  },
+  {
+   "nom": "côté minimal de 8 px",
+   "pixel": [
+    0.25,
+    0.5
+   ],
+   "largeur": 400,
+   "hauteur": 300,
+   "attendu": [
+    [
+     96,
+     146
+    ],
+    [
+     104,
+     146
+    ],
+    [
+     104,
+     154
+    ],
+    [
+     96,
+     154
+    ],
+    [
+     96,
+     146
+    ]
+   ]
+  },
+  {
+   "nom": "au coin : le carré reste dans l'image",
+   "pixel": [
+    0.0,
+    1.0
+   ],
+   "largeur": 1920,
+   "hauteur": 1080,
+   "attendu": [
+    [
+     0,
+     1061
+    ],
+    [
+     19,
+     1061
+    ],
+    [
+     19,
+     1080
+    ],
+    [
+     0,
+     1080
+    ],
+    [
+     0,
+     1061
+    ]
+   ]
+  }
+ ]
+}

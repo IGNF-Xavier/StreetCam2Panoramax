@@ -1,0 +1,352 @@
+{
+ "cas": [
+  {
+   "nom": "ajouter",
+   "actuels": [],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "add",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "remplacer : supprimer puis ajouter",
+   "actuels": [
+    {
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.4,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "delete",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.4,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    },
+    {
+     "action": "add",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "déjà à jour : rien",
+   "actuels": [
+    {
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": []
+  },
+  {
+   "nom": "même contenu écrit autrement : rien",
+   "actuels": [
+    {
+     "key": "camera:height",
+     "value": "{\n \"v\": 1,\n \"m\": 1.2,\n \"methode\": \"ruban\",\n \"statut\": \"saisie\"\n}"
+    }
+   ],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": []
+  },
+  {
+   "nom": "retirer",
+   "actuels": [
+    {
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ],
+   "voulus": {
+    "camera:height": []
+   },
+   "envoi": [
+    {
+     "action": "delete",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "clé préfixée d'une autre valeur : supprimée sous son nom",
+   "actuels": [
+    {
+     "key": "sc|camera:height",
+     "value": "{\"v\":1,\"m\":1.4,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "delete",
+     "key": "sc|camera:height",
+     "value": "{\"v\":1,\"m\":1.4,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    },
+    {
+     "action": "add",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "valeur illisible : remplacée",
+   "actuels": [
+    {
+     "key": "camera:height",
+     "value": "{v:1"
+    }
+   ],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "delete",
+     "key": "camera:height",
+     "value": "{v:1"
+    },
+    {
+     "action": "add",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "clé non gérée : laissée",
+   "actuels": [
+    {
+     "key": "osm|surface",
+     "value": "asphalt"
+    }
+   ],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "add",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "plusieurs repères : seuls les écarts partent",
+   "actuels": [
+    {
+     "key": "position:landmark",
+     "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+    },
+    {
+     "key": "position:landmark",
+     "value": "{\"v\":1,\"id\":\"r2\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"BD ORTHO\",\"jeu\":\"a1f3\"}"
+    }
+   ],
+   "voulus": {
+    "position:landmark": [
+     {
+      "v": 1,
+      "id": "r1",
+      "photo": "img_000001.jpg",
+      "heure": "2026-12-07T09:15:02Z",
+      "calcule": [
+       2.42728,
+       48.84778
+      ],
+      "vrai": [
+       2.4272993,
+       48.8477924
+      ],
+      "ref": "PCRS",
+      "jeu": "a1f3"
+     },
+     {
+      "v": 1,
+      "id": "r2",
+      "photo": "img_000001.jpg",
+      "heure": "2026-12-07T09:15:02Z",
+      "calcule": [
+       2.42728,
+       48.84778
+      ],
+      "vrai": [
+       2.4272993,
+       48.8477924
+      ],
+      "ref": "PCRS",
+      "jeu": "a1f3"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "delete",
+     "key": "position:landmark",
+     "value": "{\"v\":1,\"id\":\"r2\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"BD ORTHO\",\"jeu\":\"a1f3\"}"
+    },
+    {
+     "action": "add",
+     "key": "position:landmark",
+     "value": "{\"v\":1,\"id\":\"r2\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\"}"
+    }
+   ]
+  },
+  {
+   "nom": "une valeur voulue deux fois n'est envoyée qu'une",
+   "actuels": [],
+   "voulus": {
+    "camera:height": [
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     },
+     {
+      "v": 1,
+      "m": 1.2,
+      "methode": "ruban",
+      "statut": "saisie"
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "add",
+     "key": "camera:height",
+     "value": "{\"v\":1,\"m\":1.2,\"methode\":\"ruban\",\"statut\":\"saisie\"}"
+    }
+   ]
+  },
+  {
+   "nom": "objectif étiré à la place d'un objectif simple",
+   "actuels": [
+    {
+     "key": "camera:distortion",
+     "value": "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+    }
+   ],
+   "voulus": {
+    "camera:distortion": [],
+    "camera:warp": [
+     {
+      "type": "polynomial",
+      "width": 1920,
+      "height": 1080,
+      "x": [
+       [
+        1,
+        0,
+        0.9
+       ],
+       [
+        3,
+        0,
+        0.4
+       ]
+      ],
+      "y": [
+       [
+        0,
+        1,
+        1.0
+       ],
+       [
+        2,
+        1,
+        0.05
+       ]
+      ],
+      "camera": {
+       "projection_type": "perspective",
+       "width": 4000,
+       "height": 3000,
+       "focal": 0.6
+      }
+     }
+    ]
+   },
+   "envoi": [
+    {
+     "action": "delete",
+     "key": "camera:distortion",
+     "value": "{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.73,\"k1\":-0.05,\"k2\":0.01}"
+    },
+    {
+     "action": "add",
+     "key": "camera:warp",
+     "value": "{\"type\":\"polynomial\",\"width\":1920,\"height\":1080,\"x\":[[1,0,0.9],[3,0,0.4]],\"y\":[[0,1,1.0],[2,1,0.05]],\"camera\":{\"projection_type\":\"perspective\",\"width\":4000,\"height\":3000,\"focal\":0.6}}"
+    }
+   ]
+  }
+ ]
+}

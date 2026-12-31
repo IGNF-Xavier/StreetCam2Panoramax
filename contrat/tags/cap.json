@@ -1,0 +1,184 @@
+{
+ "cas": [
+  {
+   "nom": "cap établi : aucune correction à ajouter",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1,\"source\":\"cori\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "cap_etabli": "cori",
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "origine absente",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:heading",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":2,\"source\":\"cori\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:heading",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "illisible",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{v:1"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:heading",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "trop long",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1,\"source\":\"cori\",\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:heading",
+      "too_long"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux fois la même valeur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1,\"source\":\"cori\"}"
+     },
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1,\"source\":\"cori\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "cap_etabli": "cori",
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux valeurs différentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1,\"source\":\"cori\"}"
+     },
+     {
+      "key": "camera:heading",
+      "value": "{\"v\":1,\"source\":\"repere\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:heading",
+      "conflict"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "properties": {
+    "semantics": [
+     {
+      "key": "sc|camera:heading",
+      "value": "{\"v\":1,\"source\":\"cori\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "cap_etabli": "cori",
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

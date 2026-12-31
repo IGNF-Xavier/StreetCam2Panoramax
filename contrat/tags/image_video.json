@@ -1,0 +1,284 @@
+{
+ "cas": [
+  {
+   "nom": "valide",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":12.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "image_video": {
+     "video": "GX011654.MP4",
+     "t": 12.4
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "début de la vidéo",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":0}"
+     }
+    ]
+   },
+   "attendu": {
+    "image_video": {
+     "video": "GX011654.MP4",
+     "t": 0.0
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "fichier absent",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"t\":12.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "nom de fichier vide",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"\",\"t\":12.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "instant absent",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "instant négatif",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":-1}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":2,\"video\":\"GX011654.MP4\",\"t\":12.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "illisible",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{v:1"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "trop long",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":12.4,\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "too_long"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux fois la même valeur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":12.4}"
+     },
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":12.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "image_video": {
+     "video": "GX011654.MP4",
+     "t": 12.4
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux valeurs différentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":12.4}"
+     },
+     {
+      "key": "capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":13.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "capture:frame",
+      "conflict"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "properties": {
+    "semantics": [
+     {
+      "key": "sc|capture:frame",
+      "value": "{\"v\":1,\"video\":\"GX011654.MP4\",\"t\":12.4}"
+     }
+    ]
+   },
+   "attendu": {
+    "image_video": {
+     "video": "GX011654.MP4",
+     "t": 12.4
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

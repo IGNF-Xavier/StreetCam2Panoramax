@@ -124,7 +124,7 @@ def geotag_folder(
 ) -> GeotagResult:
     from PIL import Image
 
-    from . import attitude, calibration, lens
+    from . import attitude, capture, calibration, lens
     from .exif import add_gps, splice_exif
     from .serial import scrub_file
     from .service import Cancelled, jpeg_files
@@ -175,6 +175,7 @@ def geotag_folder(
     written = [os.path.basename(f) for f in files if os.path.exists(os.path.join(dst, os.path.basename(f)))]
     lens.carry(src, dst, written)
     attitude.carry(src, dst, written)
+    capture.carry(src, dst, written)
     calibration.carry(src, dst, written)
     if res.tagged:
         res.notes.append("premiere image géotaguée : %s UTC" % res.tagged[0][0].point.utc.strftime("%Y-%m-%d %H:%M:%S"))

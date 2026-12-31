@@ -10,6 +10,7 @@ import json
 import math
 import os
 import secrets
+import statistics
 from datetime import timedelta
 from typing import Dict, List, Optional, Sequence
 
@@ -20,7 +21,10 @@ FILE = "calibration.json"
 HEIGHT = calibration_tags.HEIGHT
 SHIFT = calibration_tags.SHIFT
 LANDMARK = calibration_tags.LANDMARK
+SKIPPED = calibration_tags.SKIPPED
 KEYS = (HEIGHT, SHIFT, LANDMARK)
+#: l'ecart entre reperes dit leur accord, pas l'erreur du fond sur lequel ils sont pointes
+MIN_FIXED_ACCURACY_M = 0.5
 HEIGHT_RANGE = calibration_tags.HEIGHT_RANGE_M  # metres, du centre optique au sol
 BANDE, OBJET = "bande_pietonne", "objet_connu"
 MILESTONE_M = route.MILESTONE_M
@@ -127,11 +131,85 @@ def taped(files: List[str]) -> bool:
     return any(v[HEIGHT].get("statut") == "saisie" for v in of_files(files).values() if HEIGHT in v)
 
 
-def tags(files: List[str]) -> Dict[str, list]:
-    """{nom: tags a joindre} ; un repere donne un tag chacun."""
-    return {name: [{"key": key, "value": json.dumps(content, ensure_ascii=False, separators=(",", ":"))}
-                   for key, found in values.items() for content in (found if isinstance(found, list) else [found])]
-            for name, values in of_files(files).items() if values}
+def fixed_accuracy(folder: str) -> Optional[dict]:
+    """Precision des positions recalees, d'apres l'ecart entre reperes : {"h_m", "residu_m", "arrets"}.
+
+    Chaque arret de repere est predit par les autres ; il en faut trois pour mesurer cet ecart (sinon None).
+    """
+    found, _alone = shift_math.check(_marks(landmarks(folder)))
+    if not found:
+        return None
+    gap = statistics.median(g for g, _mark in found)
+    if gap > calibration_tags.MAX_SHIFT_M:
+        return None
+    return {"h_m": round(max(gap, MIN_FIXED_ACCURACY_M), 2), "residu_m": round(gap, 2), "arrets": len(found)}
+
+
+def accuracy_note(folder: str) -> str:
+    """Ce que l'envoi annoncera comme precision des photos recalees, a dire avant de publier."""
+    if not landmarks(folder):
+        return ""
+    found = fixed_accuracy(folder)
+    if found:
+        return ("Précision annoncée des photos recalées : %s m (écart entre repères : %s m)."
+                % (("%g" % found["h_m"]).replace(".", ","), ("%g" % found["residu_m"]).replace(".", ",")))
+    return ("Précision annoncée : celle du GPS, avant recalage. Posez des repères à trois endroits pour mesurer "
+            "et annoncer celle du recalage.")
+
+
+def _passed(files: List[str], ids: Dict[str, str]) -> Dict[str, list]:
+    """{nom de la photo porteuse: [contenu de position:skipped]} des jalons acceptes sans repere."""
+    folder = os.path.dirname(files[0])
+    accepted = _load(folder).get("passes", [])
+    if not accepted:
+        return {}
+    every = [os.path.join(folder, n) for n in os.listdir(folder) if n.lower().endswith((".jpg", ".jpeg"))]
+    where = positions(sorted(every))
+    steps = _steps(where, {})
+    sent = {os.path.basename(p) for p in files}
+    out: Dict[str, list] = {}
+    for step in steps:
+        name = step.shot.id
+        if name not in accepted:
+            continue
+        near = [s for s in steps if s.section == step.section and s.shot.id in sent]
+        if not near:
+            continue
+        carrier = min(near, key=lambda s: abs(s.along - step.along)).shot.id
+        content = {"v": 1, "photo": name, "heure": where[name]["heure"]}
+        if ids.get(name):
+            content["picture"] = ids[name]
+        out.setdefault(carrier, []).append(content)
+    return out
+
+
+def tags(files: List[str], ids: Optional[Dict[str, str]] = None) -> Dict[str, list]:
+    """{nom: tags a joindre} ; un repere donne un tag chacun.
+
+    `ids` : {nom de photo: identifiant Panoramax}, pour designer la photo pointee ou passee.
+    """
+    ids = ids or {}
+    values = of_files(files)
+    for name, passed in (_passed(files, ids) if files else {}).items():
+        values.setdefault(name, {})[SKIPPED] = passed
+    for found in values.values():
+        if LANDMARK in found:
+            found[LANDMARK] = [dict(mark, picture=ids[mark["photo"]]) if ids.get(mark.get("photo")) else mark
+                               for mark in found[LANDMARK]]
+    return {name: [{"key": key, "value": calibration_tags.written(content)}
+                   for key, found in entry.items() for content in (found if isinstance(found, list) else [found])]
+            for name, entry in values.items() if entry}
+
+
+def pixel_of(path: str, u: float, v: float) -> Optional[list]:
+    """(u, v) en fractions de la photo ; None si elle ne se lit plus."""
+    try:
+        width, height_px = picture_size(path)
+    except (OSError, ValueError):
+        return None
+    if not (0 <= u <= width and 0 <= v <= height_px):
+        return None
+    return [round(u / width, 4), round(v / height_px, 4)]
 
 
 def carry(src: str, dst: str, names: List[str]) -> None:
@@ -146,6 +224,43 @@ def carry(src: str, dst: str, names: List[str]) -> None:
         if entry and os.path.isfile(copy):
             doc["photos"][name] = dict(entry, octets=os.path.getsize(copy))
     _save(dst, doc)
+
+
+# ------------------------------------------------------- annotations des mesures --
+
+def annotations(files: List[str]) -> Dict[str, list]:
+    """{nom: annotations a poser a l'envoi} : les reperes pointes et ce qui a servi a mesurer la hauteur."""
+    out: Dict[str, list] = {}
+    if not files:
+        return out
+    folder = os.path.dirname(files[0])
+    doc = _load(folder)
+    sent = {os.path.basename(p): p for p in files}
+    for mark in doc.get("reperes", []):
+        path = sent.get(mark.get("photo"))
+        seen = path and pixel_of(path, mark["u"], mark["v"])
+        if not seen:
+            continue
+        out.setdefault(mark["photo"], []).append({
+            "shape": _outline(calibration_tags.landmark_square(tuple(seen), *picture_size(path))),
+            "semantics": [{"key": calibration_tags.ROLE, "value": calibration_tags.ROLE_LANDMARK},
+                          {"key": calibration_tags.ROLE_LANDMARK_ID, "value": mark["id"]}]})
+    for measure in doc.get("mesures", []):
+        path, points = sent.get(measure.get("photo")), measure.get("points")
+        if not path or not points:
+            continue
+        width, height_px = picture_size(path)
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        box = [max(0, int(min(xs)) - 4), max(0, int(min(ys)) - 4),
+               min(width, int(max(xs)) + 5), min(height_px, int(max(ys)) + 5)]
+        out.setdefault(measure["photo"], []).append({
+            "shape": box, "semantics": [{"key": calibration_tags.ROLE, "value": calibration_tags.ROLE_HEIGHT}]})
+    return out
+
+
+def _outline(square: list) -> list:
+    """[x1, y1, x2, y2], la forme des cadres de cet outil, d'apres le contour du contrat."""
+    return [square[0][0], square[0][1], square[2][0], square[2][1]]
 
 
 # ------------------------------------------------------------- viser dans une photo --
@@ -234,11 +349,14 @@ def _apply_measures(files: List[str], found: List[dict]) -> None:
     _refit(files)
 
 
-def add_measure(files: List[str], name: str, method: str, meters: float) -> float:
+def add_measure(files: List[str], name: str, method: str, meters: float, points: Sequence[tuple] = ()) -> float:
     """Garde une mesure et donne a toutes les photos la mediane des mesures. Retourne la hauteur retenue."""
     folder = os.path.dirname(files[0])
     doc = _load(folder)
-    doc.setdefault("mesures", []).append({"photo": name, "methode": method, "m": round(float(meters), 3)})
+    entry = {"photo": name, "methode": method, "m": round(float(meters), 3)}
+    if points:  # pour encadrer sur la photo ce qui a ete mesure
+        entry["points"] = [[round(float(u), 1), round(float(v), 1)] for u, v in points]
+    doc.setdefault("mesures", []).append(entry)
     _save(folder, doc)
     _apply_measures(files, doc["mesures"])
     return height(files)[0]
@@ -336,12 +454,13 @@ def remove_landmark(files: List[str], ident: str) -> None:
     apply_shifts(files)
 
 
-def _steps(where: Dict[str, dict], values: Dict[str, dict]) -> list:
+def _steps(where: Dict[str, dict], values: Dict[str, dict], passed: Sequence[str] = ()) -> list:
     """Le parcours (route.py, commun avec Panoramax2Vector), photos dans l'ordre de prise de vue."""
     names = sorted(where, key=lambda n: (where[n]["t"] is None, where[n]["t"] or 0, n))
     return route.walk([route.Shot(n, where[n]["lon"], where[n]["lat"], where[n]["t"],
                                   tagged=SHIFT in values.get(n, {}),
-                                  tag_marks=len(values.get(n, {}).get(LANDMARK) or [])) for n in names])
+                                  tag_marks=len(values.get(n, {}).get(LANDMARK) or []),
+                                  skipped=n in passed) for n in names])
 
 
 def _refit(files: List[str]) -> None:
@@ -370,6 +489,8 @@ def apply_shifts(files: List[str]) -> Dict[str, str]:
     steps = _steps(where, {})
     states = dict.fromkeys(where, NON_RECALE)
     by_id = {r["id"]: r for r in found}
+    folder = os.path.dirname(files[0]) if files else ""
+    seen = {r["id"]: pixel_of(os.path.join(folder, r["photo"]), r["u"], r["v"]) for r in found}
     for step, state in zip(steps, route.coverage(steps, marks) if marks else []):
         name, shot = step.shot.id, where[step.shot.id]
         place = (shot["lon"], shot["lat"])
@@ -383,7 +504,8 @@ def apply_shifts(files: List[str]) -> Dict[str, str]:
             SHIFT: {"v": 1, "e": round(shift[0], 2), "n": round(shift[1], 2), "ref": refs,
                     "origine": "repere" if any(r["photo"] == name for r in used) else "interpole", "jeu": jeu},
             LANDMARK: [{"v": 1, "id": r["id"], "photo": r["photo"], "heure": r["heure"], "calcule": r["calcule"],
-                        "vrai": r["vrai"], "ref": r["ref"], "jeu": jeu} for r in used],
+                        "vrai": r["vrai"], "ref": r["ref"], "jeu": jeu,
+                        **({"pixel": seen[r["id"]]} if seen[r["id"]] else {})} for r in used],
         }
     _update(files, values, (SHIFT, LANDMARK))
     return states
@@ -392,19 +514,20 @@ def apply_shifts(files: List[str]) -> Dict[str, str]:
 def _stops(steps: list, states: list, found: List[dict], passed: List[str]) -> List[dict]:
     """Les jalons de route.py avec leurs reperes. Etat : cale, passe (accepte sans repere) ou a_faire."""
     by_id = {r["id"]: r for r in found}
+    milestones = route.milestones(steps, states, _marks(found))
     stops = [{"m": round(one.step.along, 1), "photo": one.step.shot.id, "reperes": list(one.marks),
-              "virage": one.after_turn, "etat": "cale" if one.done else "a_faire"}
-             for one in route.milestones(steps, states, _marks(found))]
-    at = {step.shot.id: step.along for step in steps}
-    skipped = {min(range(len(stops)), key=lambda i: abs(stops[i]["m"] - at[p])): p
-               for p in passed if stops and p in at}
-    for i, stop in enumerate(stops):
+              "virage": one.after_turn, "etat": "cale" if one.done else "passe" if one.passed else "a_faire",
+              "accepte": None}
+             for one in milestones]
+    # la photo acceptee est notee sur le jalon de sa portion le plus proche, pour pouvoir la reprendre
+    for step in steps:
+        same = [i for i, one in enumerate(milestones) if one.step.section == step.section]
+        if step.shot.id in passed and same:
+            stops[min(same, key=lambda i: abs(milestones[i].along - step.along))]["accepte"] = step.shot.id
+    for stop in stops:
         marks = [by_id[ident] for ident in stop["reperes"]]
         stop["photos_reperes"] = [r["photo"] for r in marks]
         stop["decalage"] = round(sum(math.hypot(r["e"], r["n"]) for r in marks) / len(marks), 2) if marks else None
-        stop["accepte"] = skipped.get(i)
-        if stop["etat"] != "cale" and i in skipped:
-            stop["etat"] = "passe"
     return stops
 
 
@@ -414,7 +537,7 @@ def status(files: List[str]) -> dict:
     found = landmarks(folder) if files else []
     where = positions(files)
     values = of_files(files)
-    steps = _steps(where, values)
+    steps = _steps(where, values, _load(folder).get("passes", []) if files else [])
     states = [state if SHIFT in values.get(step.shot.id, {}) else NON_RECALE
               for step, state in zip(steps, route.coverage(steps, _marks(found)))]
     track, meters, along = [], {ENCADRE: 0.0, PROLONGE: 0.0, NON_RECALE: 0.0}, 0.0
@@ -428,4 +551,5 @@ def status(files: List[str]) -> dict:
             "reperes": found, "trace": track, "metres": {k: round(v) for k, v in meters.items()}, "jalons": stops,
             "montage": _load(folder).get("montage", "") if files else "",
             "decalees": sum(SHIFT in v for v in values.values()),
+            "precision": accuracy_note(folder) if files else "",
             "inclinees": len(attitude.tags(files))}

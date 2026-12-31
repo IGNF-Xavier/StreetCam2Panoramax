@@ -10,7 +10,8 @@ import os
 from collections import Counter
 from typing import Callable, Dict, List, Optional, Sequence
 
-from . import attitude, calibration, lens
+from . import attitude, calibration, capture, lens
+from .geometry import calibration_tags
 from .panoramax_api import ApiError, PanoramaxClient
 
 Wanted = Dict[str, List[str]]
@@ -34,13 +35,37 @@ def as_wanted(tags: Sequence[dict] = (), remove: Sequence[str] = ()) -> Wanted:
 
 
 def changes(current: Sequence[dict], wanted: Wanted) -> List[dict]:
-    """Les actions a envoyer pour passer des tags `current` a l'etat voulu."""
+    """Les actions a envoyer pour passer des tags `current` a l'etat voulu.
+
+    Les tags du contrat peuvent avoir ete corriges par Panoramax2Vector, avec un prefixe d'origine ou des champs
+    dans un autre ordre : ils se comparent par leur cle sans prefixe et par leur contenu, comme le serveur, qui
+    refuse d'ajouter une valeur deja la.
+    """
     out = []
     for key, values in wanted.items():
-        have = [t["value"] for t in current or [] if t["key"] == key]
-        out += [{"key": key, "value": v, "action": "delete"} for v in have if v not in values]
-        out += [{"key": key, "value": v, "action": "add"} for v in values if v not in have]
+        shared = key in calibration_tags.KEYS
+        have = [t for t in current or [] if (t["key"].rsplit("|", 1)[-1] if shared else t["key"]) == key]
+        missing = list(values)
+        deleted = []
+        for tag in have:
+            same = next((v for v in missing if _same(v, tag["value"], shared)), None)
+            if same is None:
+                deleted.append({"key": tag["key"], "value": tag["value"], "action": "delete"})
+            else:
+                missing.remove(same)
+        out += deleted + [{"key": key, "value": v, "action": "add"} for v in missing]
     return out
+
+
+def _same(first: str, second: str, shared: bool) -> bool:
+    if first == second:
+        return True
+    if not shared:
+        return False
+    try:
+        return json.loads(first) == json.loads(second)
+    except ValueError:
+        return False
 
 
 def pictures(client: PanoramaxClient, ident: str) -> List[dict]:
@@ -83,11 +108,14 @@ def height_wanted(meters: float) -> Wanted:
     return {calibration.HEIGHT: [json.dumps(content, ensure_ascii=False, separators=(",", ":"))]}
 
 
-def from_folder(folder: str, names: Sequence[str]) -> Dict[str, Wanted]:
-    """Calage, inclinaison et objectif lus dans les fichiers du dossier, par nom de photo."""
+def from_folder(folder: str, names: Sequence[str], ids: Optional[Dict[str, str]] = None) -> Dict[str, Wanted]:
+    """Calage, inclinaison, objectif et reglages de la video lus dans le dossier, par nom de photo.
+
+    `ids` : {nom: identifiant sur le serveur}, pour que les reperes designent leur photo.
+    """
     files = [p for p in (os.path.join(folder, n) for n in names) if os.path.isfile(p)]
     out: Dict[str, Wanted] = {}
-    for source in (lens.tags(files), attitude.tags(files), calibration.tags(files)):
+    for source in (lens.tags(files), attitude.tags(files), calibration.tags(files, ids), capture.tags(files, folder)):
         for name, tags in source.items():
             out.setdefault(name, {}).update(as_wanted(tags))
     return out

@@ -55,6 +55,8 @@ class Shot:
     #: it carries a shift tag, and how many landmarks its tags name
     tagged: bool = False
     tag_marks: int = 0
+    #: its tags say a milestone was accepted there without a landmark
+    skipped: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,7 @@ class Milestone:
     marks: tuple  # names of the landmarks which belong to it
     done: bool
     after_turn: bool = False  # suggested, the route does not require it
+    passed: bool = False  # accepted without a landmark
 
 
 def _place(shot: Shot) -> tuple:
@@ -296,25 +299,27 @@ def milestones(steps: list, states: list, marks: list) -> list:
     places = {step.shot.id: step for step in steps}
     state = {step.shot.id: value for step, value in zip(steps, states)}
     near: list = [[] for _ in wanted]
+
+    def closest(where: Step) -> int | None:
+        same = [i for i, one in enumerate(wanted) if one[0].section == where.section]
+        if not same:
+            return None
+        return min(same, key=lambda i: abs(wanted[i][0].along - where.along))
+
     for mark in shift_math.active(marks):
         where = places.get(mark.picture_id)
-        if where is None:
-            continue
-        same = [i for i, one in enumerate(wanted) if one[0].section == where.section]
-        if same:
-            index = min(same, key=lambda i: abs(wanted[i][0].along - where.along))
+        index = None if where is None else closest(where)
+        if index is not None:
             near[index].append(mark.id)
-    return [
-        Milestone(
-            number,
-            step.along,
-            step,
-            tuple(names),
-            bool(names) or (not turn and state[step.shot.id] in (FRAMED, RTK)),
-            turn,
+    skipped = {closest(step) for step in steps if step.shot.skipped}
+    found = []
+    for index, ((step, turn), names) in enumerate(zip(wanted, near)):
+        done = bool(names) or (not turn and state[step.shot.id] in (FRAMED, RTK))
+        passed = index in skipped and not done
+        found.append(
+            Milestone(index + 1, step.along, step, tuple(names), done, turn, passed)
         )
-        for number, ((step, turn), names) in enumerate(zip(wanted, near), start=1)
-    ]
+    return found
 
 
 def _gaps(marks: list) -> dict:

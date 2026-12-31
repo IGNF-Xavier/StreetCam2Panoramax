@@ -8,13 +8,32 @@ import unittest
 from pathlib import Path
 
 from streetcam2panoramax_cli import attitude, calibration, lens
-from streetcam2panoramax_cli.geometry import calibration_tags, height_calibration, lens_math, route, shift_math
+from streetcam2panoramax_cli.geometry import (calibration_tags, ground_math, height_calibration, lens_math, route,
+                                                shift_math)
 
 CONTRACT = Path(__file__).resolve().parents[2] / "contrat"
 
 
 def content(name):
     return json.loads((CONTRACT / name).read_text(encoding="utf-8"))
+
+
+def optional(read):
+    """Les cles presentes seulement quand elles sont lues (contrat/README.md)."""
+    video, precision, frame, motion = read.video, read.accuracy, read.frame, read.motion
+    return {
+        "passe": True if read.skipped else None,
+        "visees_reperes": {m.id: list(m.pixel) for m in read.landmarks if m.pixel},
+        "photos_reperes": {m.id: m.picture for m in read.landmarks if m.picture},
+        "photos_passees": list(read.skipped_pictures),
+        "video": video and {"largeur": video.width, "hauteur": video.height, "ips": video.fps, "champ": video.field,
+                            "stabilisation": video.stabilisation, "lecture_ms": video.readout_ms},
+        "precision": precision and {"h_m": precision.meters, "origine": precision.origin, "dop": precision.dop,
+                                    "fixe": precision.fix, "residu_m": precision.residual},
+        "image_video": frame and {"video": frame.video, "t": frame.seconds},
+        "mouvement": motion and {"rotation_dps": motion.rotation_dps, "flou_px": motion.blur_px},
+        "cap_etabli": read.heading_source,
+    }
 
 
 class ContractTest(unittest.TestCase):
@@ -25,19 +44,50 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(found, content("MANIFESTE.json")["sha256"], "relancer sync_geometry.py")
 
     def test_tags(self):
-        for name in ("attitude", "hauteur", "recalage"):
+        for name in ("attitude", "hauteur", "recalage", "video", "precision", "image_video", "mouvement", "cap",
+                     "identifiants"):
             for case in content("tags/%s.json" % name)["cas"]:
                 with self.subTest("%s : %s" % (name, case["nom"])):
                     read = calibration_tags.read(case["properties"])
                     tilt, height, shift = read.attitude, read.height, read.shift
-                    self.assertEqual({
+                    found = {
                         "attitude": tilt and {"tangage": tilt.pitch, "roulis": tilt.roll, "origine": tilt.origin,
                                               "source": tilt.source, "incertitude": tilt.uncertainty},
                         "hauteur": height and {"m": height.meters, "verifiee": height.checked},
                         "recalage": shift and [shift.east, shift.north],
                         "reperes": [mark.id for mark in read.landmarks],
                         "ignores": [[p.key, p.reason] for p in read.problems],
-                    }, case["attendu"])
+                    }
+                    found.update({k: v for k, v in optional(read).items() if k in case["attendu"] or v})
+                    self.assertEqual(found, case["attendu"])
+
+    def test_annotations_and_attachment(self):
+        reference = content("annotations/cas.json")
+        for case in reference["lecture"]:
+            with self.subTest(case["nom"]):
+                found = calibration_tags.annotation_role(case["annotation"])
+                self.assertEqual(found and {"role": found[0], "repere": found[1]}, case["attendu"])
+        for case in reference["carres"]:
+            with self.subTest(case["nom"]):
+                self.assertEqual(calibration_tags.landmark_square(tuple(case["pixel"]), case["largeur"],
+                                                                  case["hauteur"]), case["attendu"])
+        reference = content("recalage/rattachement.json")
+        pictures = [tuple(p) for p in reference["photos"]]
+        for case in reference["cas"]:
+            with self.subTest(case["nom"]):
+                index, found = calibration_tags.pointed_picture(case["picture"], case["heure_s"], pictures)
+                self.assertEqual({"rang": index, "trouvee": found}, case["attendu"])
+
+    def test_accepted_milestones(self):
+        for case in content("route/cas.json")["jalons_passes"]:
+            with self.subTest(case["nom"]):
+                marks = [shift_math.Landmark(case["photos"][m["photo"]][0], case["photos"][m["photo"]][1], m["e"],
+                                             m["n"], "p%d" % m["photo"], case["photos"][m["photo"]][2], id="r%d" % n)
+                         for n, m in enumerate(case["reperes"])]
+                steps = route.walk([route.Shot("p%d" % i, lon, lat, time=t, skipped=i in case["passes"])
+                                    for i, (lon, lat, t) in enumerate(case["photos"])])
+                found = route.milestones(steps, route.coverage(steps, marks), marks)
+                self.assertEqual([m.number for m in found if m.passed], case["passes_attendus"])
 
     def test_optics_verdicts(self):
         for case in content("optique/verdicts.json")["cas"]:

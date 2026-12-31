@@ -154,6 +154,8 @@ class Landmark:
     computed: tuple | None = field(default=None, compare=False)
     true: tuple | None = field(default=None, compare=False)
     active: bool = True
+    #: (x, y) of the mark in the picture, fractions from its top left corner
+    pixel: tuple | None = field(default=None, compare=False)
 
 
 def parse_time(text) -> float | None:
@@ -207,6 +209,7 @@ def measure(
     picture_id: str = "",
     time: float | None = None,
     reference: str = "",
+    pixel: tuple | None = None,
 ) -> Landmark:
     """A landmark from where the picture put it and where it really is.
 
@@ -226,6 +229,7 @@ def measure(
         reference,
         computed=(computed[0], computed[1]),
         true=(true[0], true[1]),
+        pixel=pixel,
     )
 
 
@@ -403,6 +407,7 @@ def _record(mark: Landmark, name: str) -> dict:
         "heure": None if mark.time is None else _iso(mark.time),
         "ref": mark.reference,
         "actif": mark.active,
+        **({"pixel": [round(v, 4) for v in mark.pixel]} if mark.pixel else {}),
     }
 
 
@@ -445,6 +450,7 @@ def _landmark(record: dict) -> Landmark:
         computed=computed,
         true=true,
         active=used,
+        pixel=_pair(record["pixel"]) if record.get("pixel") else None,
     )
 
 

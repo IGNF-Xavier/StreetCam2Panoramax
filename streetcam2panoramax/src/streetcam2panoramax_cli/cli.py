@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from .curation import trim_ends
-from . import attitude, lens, precheck, tags
+from . import attitude, capture, lens, precheck, tags
 from . import __version__
 from .auth import AuthError, FileTokenStore, login, login_with_token, revoke
 from .export import frames_geojson, quality_summary, track_geojson
@@ -119,7 +119,7 @@ def cmd_extract(args) -> int:
             all_items.extend((p, "plan_%06d.jpg" % (index + i)) for i, p in enumerate(plans))
             index += len(plans)
             continue
-        from .frames import extract_frames
+        from .frames import extract_frames, video_info
 
         def progress(done, total):
             if done % 25 == 0 or done == total:
@@ -141,6 +141,12 @@ def cmd_extract(args) -> int:
             tilts, without = {}, len(written)
             _out("  - inclinaison illisible : %s" % e)
         attitude.remember(args.output, tilts, names)
+        try:
+            found = capture.of_video(video, written, video_info(video))
+        except (OSError, ValueError, KeyError, IndexError, TelemetryError, struct.error) as e:
+            found = {}
+            _out("  - réglages de la vidéo illisibles : %s" % e)
+        capture.remember(args.output, found, names)
         if tilts:
             _out("  - inclinaison : %d photo(s), %d sans valeur" % (len(tilts), without))
         if warp:

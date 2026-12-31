@@ -1,0 +1,344 @@
+{
+ "cas": [
+  {
+   "nom": "valide",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "precision": {
+     "h_m": 3.3,
+     "origine": "gps",
+     "dop": 1.1,
+     "fixe": 3,
+     "residu_m": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "après recalage, avec l'écart restant",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"h_m\":0.4,\"origine\":\"recalage\",\"residu_m\":0.35}"
+     }
+    ]
+   },
+   "attendu": {
+    "precision": {
+     "h_m": 0.4,
+     "origine": "recalage",
+     "dop": null,
+     "fixe": null,
+     "residu_m": 0.35
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "fixe inconnu et dop illisible : absents",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":\"1.1\",\"fixe\":5,\"h_m\":3.3,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "precision": {
+     "h_m": 3.3,
+     "origine": "gps",
+     "dop": null,
+     "fixe": null,
+     "residu_m": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "précision absente",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "origine absente",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "origine inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"rtk\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "précision nulle",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":0,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "précision de plus de 100 m",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":250,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":2,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "illisible",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{v:1"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "trop long",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\",\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "too_long"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux fois la même valeur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\"}"
+     },
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "precision": {
+     "h_m": 3.3,
+     "origine": "gps",
+     "dop": 1.1,
+     "fixe": 3,
+     "residu_m": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux valeurs différentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\"}"
+     },
+     {
+      "key": "position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":5.0,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "position:accuracy",
+      "conflict"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "properties": {
+    "semantics": [
+     {
+      "key": "sc|position:accuracy",
+      "value": "{\"v\":1,\"dop\":1.1,\"fixe\":3,\"h_m\":3.3,\"origine\":\"gps\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "precision": {
+     "h_m": 3.3,
+     "origine": "gps",
+     "dop": 1.1,
+     "fixe": 3,
+     "residu_m": null
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

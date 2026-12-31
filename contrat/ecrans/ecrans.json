@@ -1,0 +1,71 @@
+{
+ "recalage": {
+  "jalons": {
+   "cale": {
+    "libelle": "calé",
+    "couleur": "#1f9d55"
+   },
+   "a_faire": {
+    "libelle": "à faire",
+    "couleur": "#f08c00"
+   },
+   "passe": {
+    "libelle": "accepté sans repère",
+    "couleur": "#8a8a8a"
+   }
+  },
+  "parcours": {
+   "encadre": {
+    "libelle": "encadré par deux repères",
+    "couleur": "#1f9d55"
+   },
+   "prolonge": {
+    "libelle": "prolongé d'un seul côté",
+    "couleur": "#f08c00"
+   },
+   "non_recale": {
+    "libelle": "non recalé",
+    "couleur": "#d63a2f"
+   }
+  },
+  "libelles": {
+   "un_repere": "repère posé, décalage {metres} m",
+   "plusieurs_reperes": "{nombre} repères, décalage {metres} m",
+   "par_les_voisins": "calé par les repères voisins",
+   "virage": "conseillé après un virage",
+   "a_verifier": "à vérifier",
+   "prochain": "Prochain à faire : {numero}",
+   "rien": "Rien à faire",
+   "passer": "Passer ce jalon",
+   "reprendre": "Reprendre ce jalon",
+   "retirer": "Retirer le repère",
+   "pointer": "Pointer sur la carte"
+  },
+  "couleurs": {
+   "visee": "#d500f9",
+   "selection": "#d500f9",
+   "visee_en_cours": "#ffd400"
+  },
+  "gestes": {
+   "portee_du_clic_px": 14,
+   "accrochage_px": 12,
+   "demi_cote_du_zoom_m": 12.0
+  },
+  "ecart_refuse_m": 30.0
+ },
+ "hauteur": {
+  "methodes": [
+   "Bande piétonne",
+   "Objet connu",
+   "Saisie au mètre"
+  ],
+  "largeur_bande_m": 0.5,
+  "hauteur_objet_m": 1.0
+ },
+ "objectif": {
+  "lignes": [
+   "Objectif",
+   "Tangage et roulis"
+  ]
+ }
+}

@@ -1,0 +1,284 @@
+{
+ "cas": [
+  {
+   "nom": "valide",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":15.6}"
+     }
+    ]
+   },
+   "attendu": {
+    "mouvement": {
+     "rotation_dps": 24.0,
+     "flou_px": 15.6
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "caméra immobile",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":0,\"flou_px\":0}"
+     }
+    ]
+   },
+   "attendu": {
+    "mouvement": {
+     "rotation_dps": 0.0,
+     "flou_px": 0.0
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "rotation absente",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"flou_px\":15.6}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "flou absent",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "missing"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "rotation négative",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":-1,\"flou_px\":15.6}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "flou de plus de 1000 px",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":4000}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "out_of_range"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "version inconnue",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":2,\"rotation_dps\":24.0,\"flou_px\":15.6}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "unknown_version"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "illisible",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{v:1"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "unreadable"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "trop long",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":15.6,\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "too_long"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "deux fois la même valeur",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":15.6}"
+     },
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":15.6}"
+     }
+    ]
+   },
+   "attendu": {
+    "mouvement": {
+     "rotation_dps": 24.0,
+     "flou_px": 15.6
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux valeurs différentes",
+   "properties": {
+    "semantics": [
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":15.6}"
+     },
+     {
+      "key": "camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":3.0}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": [
+     [
+      "camera:motion",
+      "conflict"
+     ]
+    ]
+   }
+  },
+  {
+   "nom": "clé préfixée par sa source",
+   "properties": {
+    "semantics": [
+     {
+      "key": "sc|camera:motion",
+      "value": "{\"v\":1,\"rotation_dps\":24.0,\"flou_px\":15.6}"
+     }
+    ]
+   },
+   "attendu": {
+    "mouvement": {
+     "rotation_dps": 24.0,
+     "flou_px": 15.6
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

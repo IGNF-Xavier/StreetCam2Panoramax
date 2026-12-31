@@ -1,0 +1,137 @@
+{
+ "cas": [
+  {
+   "nom": "repère qui désigne sa photo",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\",\"picture\":\"0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "photos_reperes": {
+     "r1": "0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d"
+    },
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1"
+    ],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "identifiant illisible : le repère reste, sans lui",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\",\"picture\":\"photo-12\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1"
+    ],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "identifiant qui n'est pas un texte",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:shift",
+      "value": "{\"v\":1,\"e\":1.42,\"n\":-0.85,\"ref\":\"PCRS\",\"origine\":\"interpole\",\"jeu\":\"a1f3\"}"
+     },
+     {
+      "key": "position:landmark",
+      "value": "{\"v\":1,\"id\":\"r1\",\"photo\":\"img_000001.jpg\",\"heure\":\"2026-12-07T09:15:02Z\",\"calcule\":[2.42728,48.84778],\"vrai\":[2.4272993,48.8477924],\"ref\":\"PCRS\",\"jeu\":\"a1f3\",\"picture\":12}"
+     }
+    ]
+   },
+   "attendu": {
+    "attitude": null,
+    "hauteur": null,
+    "recalage": [
+     1.42,
+     -0.85
+    ],
+    "reperes": [
+     "r1"
+    ],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "jalon accepté qui désigne sa photo",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":1,\"photo\":\"img_000115.jpg\",\"heure\":\"2026-12-07T09:18:40Z\",\"picture\":\"0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "passe": true,
+    "photos_passees": [
+     "0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d"
+    ],
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  },
+  {
+   "nom": "deux jalons acceptés sur la même photo porteuse",
+   "properties": {
+    "semantics": [
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":1,\"photo\":\"img_000115.jpg\",\"heure\":\"2026-12-07T09:18:40Z\",\"picture\":\"0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d\"}"
+     },
+     {
+      "key": "position:skipped",
+      "value": "{\"v\":1,\"photo\":\"img_000115.jpg\",\"heure\":\"2026-12-07T09:18:40Z\",\"picture\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\"}"
+     }
+    ]
+   },
+   "attendu": {
+    "passe": true,
+    "photos_passees": [
+     "0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d",
+     "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+    ],
+    "attitude": null,
+    "hauteur": null,
+    "recalage": null,
+    "reperes": [],
+    "ignores": []
+   }
+  }
+ ]
+}

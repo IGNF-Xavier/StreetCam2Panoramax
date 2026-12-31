@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Iterable, List, Optional, Sequence
 
+from .geometry import calibration_tags
 from .tags import format_tags
 
 OVERLAP = 0.5  # part commune / reunion a partir de laquelle deux cadres designent le meme objet
@@ -42,6 +43,8 @@ def server_objects(items: dict, collection: str = "") -> List[dict]:
     for feature in items.get("features", []):
         props = feature.get("properties", {})
         for annotation in props.get("annotations") or []:
+            if calibration_tags.annotation_role(annotation):
+                continue
             semantics = [{"key": t["key"], "value": t["value"]} for t in annotation.get("semantics") or []]
             box = bbox(annotation.get("shape"))
             out.append({

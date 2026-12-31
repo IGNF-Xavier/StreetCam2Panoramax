@@ -10,11 +10,16 @@ ce script, on le relance, puis on passe les tests des deux côtés.
 | Dossier | Contenu |
 |---|---|
 | `tags/` | propriétés d'une photo (comme dans l'API) et ce qu'il faut en tirer |
+| `annotations/cas.json` | rôle d'une annotation de mesure, ou objet ; carré d'un repère, au pixel près |
+| `recalage/rattachement.json` | dans quelle photo un repère a été pointé : identifiant, puis heure |
+| `publication/cas.json` | tags d'une photo et valeurs voulues, ce qu'une correction envoie |
 | `optique/valides`, `optique/invalides` | caméras et étirements, avec le verdict dans `optique/verdicts.json` |
 | `optique/directions.json` | pixel et direction attendue, à 0,05° près |
 | `hauteur/cas.json` | visées et hauteur de caméra attendue, au millimètre |
 | `recalage/cas.json` | repères et instants, décalage attendu, priorités, au centimètre |
-| `route/cas.json` | photos d'un parcours (`[lon, lat, secondes]`), portions, jalons à 5 m près, état de chaque photo, repères à vérifier |
+| `route/cas.json` | photos d'un parcours (`[lon, lat, secondes]`), portions, jalons à 5 m près, état de chaque photo, jalons acceptés sans repère, repères à vérifier |
+| `sol/cas.json` | hauteur, site et terrain (pente, marche), distance attendue au millimètre près ou refus ; croisements de deux visées, à 5 cm près |
+| `ecrans/ecrans.json` | libellés, couleurs et gestes des écrans communs |
 
 ## Lecture des tags
 
@@ -28,6 +33,12 @@ ce script, on le relance, puis on passe les tests des deux côtés.
 - `hauteur` : `m` et `verifiee` (statut `etalonnee` ou `saisie`) ;
 - `recalage` : `[e, n]` en mètres ;
 - `reperes` : identifiants des repères lus ;
+- `passe` : présent, et vrai, seulement quand la photo porte `position:skipped` ;
+- `visees_reperes` : `{id: [x, y]}`, présent seulement quand un repère porte un `pixel` utilisable ;
+- `photos_reperes` : `{id: identifiant}`, présent seulement quand un repère porte un `picture` utilisable ;
+- `photos_passees` : les `picture` des tags `position:skipped`, présent seulement quand il y en a ;
+- `video`, `precision`, `image_video` : présents seulement quand `camera:video`, `position:accuracy`,
+  `capture:frame` sont lus ; un champ facultatif absent vaut vide ou `null` ;
 - `ignores` : `[clé, raison]`, avec `too_long`, `unreadable`, `unknown_version`, `missing`,
   `out_of_range` ou `conflict`.
 
@@ -36,7 +47,8 @@ Précisions apportées au contrat, à reprendre des deux côtés :
 - un angle au-delà de 45° n'est pas une inclinaison plausible ; les angles publiés entre 0 et 360°
   sont ramenés autour de zéro (348,5 vaut −11,5) ;
 - une clé à valeur unique (`camera:attitude`, `camera:height`, `position:shift`) portée deux fois avec
-  des valeurs différentes est ignorée (`conflict`) ; `position:landmark` admet plusieurs valeurs ;
+  des valeurs différentes est ignorée (`conflict`) ; `position:landmark` et `position:skipped` admettent
+  plusieurs valeurs ;
 - une hauteur dont le statut n'est ni `etalonnee` ni `saisie` est appliquée mais signalée à vérifier ;
 - une position RTK fixée n'est pas décalée ;
 - des repères posés dans Panoramax2Vector remplacent les tags pour toute la campagne, y compris là où

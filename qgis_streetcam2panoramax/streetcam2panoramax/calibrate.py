@@ -725,6 +725,8 @@ class CalibratePanel(QWidget):
         self.coverage.setText("Vert : calé. Orange : à faire. Gris : accepté sans repère." if stops else "")
         if s and not s["hauteur"][0]:
             self.coverage.setText("Renseignez d'abord la hauteur de la caméra (onglet 2).")
+        elif s.get("precision"):  # ce que les photos recalees annonceront : a savoir avant de publier
+            self.coverage.setText(self.coverage.text() + "<br>" + s["precision"])
         self.stop_table.clear()
         self.rows = []
         names = [os.path.basename(f) for f in self.files]
@@ -787,6 +789,8 @@ class CalibratePanel(QWidget):
         if s["reperes"] and missing:
             self.publish_warning.setText("%d photo(s) non recalée(s). Vous pouvez publier ainsi ou ajouter un jalon."
                                          % missing)
+        if s["decalees"] and s.get("precision"):
+            self.publish_warning.setText("<br>".join(t for t in (self.publish_warning.text(), s["precision"]) if t))
 
     def show_send_count(self):
         """Le bouton annonce les photos qui partiront, doublons deduits."""

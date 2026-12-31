@@ -1,8 +1,10 @@
 {
  "contrat": 2,
  "sha256": {
-  "CONTRAT.md": "8af5415d79d52cd1dc7c531a176419abb99da50c9ec8874f77e2e43de27f359d",
-  "generer.py": "dba483f5b5c842c1004671d67a9e299f530a6c45256383acfe2c01d298d589e6",
+  "annotations/cas.json": "103c845a3316b9700a251af5e426d0c631c66a6ae182e349c4ac84f0c787e1db",
+  "CONTRAT.md": "f5cd2cfff3ca4c269a272d27d31aa297fbc4044df39d29e51d27eb1639a31254",
+  "ecrans/ecrans.json": "4c7dd6842d63c1590c93914d887e46ed3881addbdcd945a7e9c16bc8cf08c744",
+  "generer.py": "b30731850d3320b1808fbbad60c2b091bae2ac4672b9025b02d38ca6634ec8da",
   "hauteur/cas.json": "06d53135ddb7cf03f4268666083ad6b17c6c999fc1cef43e249a239f846978d0",
   "optique/directions.json": "d15dec5a023dcc3226674d8d339581274889eb7b91b9cc862a723c18400ef306",
   "optique/invalides/distorsion_non_inversible.json": "67fe7cdc6826a488fcfe665df80a7fbea727e719faee28bf7006d18e956f5d4d",
@@ -23,11 +25,20 @@
   "optique/valides/perspective.json": "8ffef246dc56b5f7a270b0eba3cffa1fcd44cb23d279bd3e80ed2db32f96a720",
   "optique/valides/warp.json": "360b6d4d0fb202995de632c7474192bc56a156b3fa17aee4c35267b6f03e2164",
   "optique/verdicts.json": "0477c73aef15a1eb6f393fedf67c51110ce7bd6d9b77da0015aa510bf7eab8c0",
-  "README.md": "78605056cce4498bbb0db949ea3e5cd750c6f896c67cbe26ac448a0ff4ab23b7",
+  "publication/cas.json": "f4d25a502d7c82d3d1ded40e34ac8e6e960bec005dd5f98753ae965ae048a21e",
+  "README.md": "6198d026f226db2861d3f1fb0102bc97f14e6de8eef563c226b721d5b2495322",
   "recalage/cas.json": "853a35d0d58578a1e8239c7691385d5b1f99a317b6195ad9ce03f81e334148d0",
-  "route/cas.json": "441ee5bf66793546622ce3dd700d380ba98925ae5b78581c021c5459f4f70f43",
+  "recalage/rattachement.json": "0c5fe354619348d91f7cd57fbc9c144ab713afa95b06a379608d675fa2a5bc93",
+  "route/cas.json": "92283807096f35e29232f53e0d7e5231c3bacceb8ec1b0b7ecca5b8171b0e258",
+  "sol/cas.json": "4df7f9c7927edb41bc7dc1c968e1d056c5829e37d87b032460901d50492b09d7",
   "tags/attitude.json": "0cd241b57cb0542b7bfc7bdcc6435be17b0bbe1639eb1a9cf67ae9860babdb97",
+  "tags/cap.json": "69ba95a3c03c6875d95b249e9b55389bc78d6a3e885b59b422984293eaf57ae6",
   "tags/hauteur.json": "c756037bc7d1dc7703b02789c4c9f3f369dc3b99559d9c45be46c986f73d22a5",
-  "tags/recalage.json": "3d0e8bfeb22d90b4f071e4ec795c9058f939c5430e1c550437c5b10fa91cfcc4"
+  "tags/identifiants.json": "9a83cc7b2b1562d0036466888431b09bfa4cb2143a4031c2463b32e7167007bb",
+  "tags/image_video.json": "455aa9446037ff0676b1dcb3b2616c3ebb6d54fb4880af72681d0b86c5589177",
+  "tags/mouvement.json": "67f209f44c4f4a69c215226350b0481149ff21b31e2b1269d26c610ccc574a8b",
+  "tags/precision.json": "e99a0f25bcf9c88c2cdbdd69df271a3a93566d900c14fe7eb5a18bffd407c7ce",
+  "tags/recalage.json": "bda4590a7c7164c1b344297b6b4bc24bdc8a09fe02fa417654de3a38dd4e3c8f",
+  "tags/video.json": "47ae191605ca47666115f83333e988b6d0a2e46fc29f02c95fd8f8818e3928ba"
  }
 }

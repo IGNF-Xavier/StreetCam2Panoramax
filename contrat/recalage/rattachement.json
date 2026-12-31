@@ -1,0 +1,72 @@
+{
+ "photos": [
+  [
+   "0b6f7d2e-5c1a-4e8b-9a3d-2f4c6e8a0b1d",
+   100.0
+  ],
+  [
+   "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+   102.0
+  ],
+  [
+   "3f2b8c1a-9d4e-4f6a-8b7c-1a2b3c4d5e6f",
+   null
+  ]
+ ],
+ "cas": [
+  {
+   "nom": "par l'identifiant",
+   "picture": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+   "heure_s": 100.0,
+   "attendu": {
+    "rang": 1,
+    "trouvee": true
+   }
+  },
+  {
+   "nom": "par l'identifiant, photo sans heure",
+   "picture": "3f2b8c1a-9d4e-4f6a-8b7c-1a2b3c4d5e6f",
+   "heure_s": null,
+   "attendu": {
+    "rang": 2,
+    "trouvee": true
+   }
+  },
+  {
+   "nom": "identifiant inconnu : par l'heure",
+   "picture": "00000000-0000-4000-8000-000000000000",
+   "heure_s": 102.4,
+   "attendu": {
+    "rang": 1,
+    "trouvee": true
+   }
+  },
+  {
+   "nom": "sans identifiant : par l'heure",
+   "picture": "",
+   "heure_s": 100.9,
+   "attendu": {
+    "rang": 0,
+    "trouvee": true
+   }
+  },
+  {
+   "nom": "heure à plus d'une seconde : la plus proche, non trouvée",
+   "picture": "",
+   "heure_s": 110.0,
+   "attendu": {
+    "rang": 1,
+    "trouvee": false
+   }
+  },
+  {
+   "nom": "ni identifiant ni heure",
+   "picture": "",
+   "heure_s": null,
+   "attendu": {
+    "rang": null,
+    "trouvee": false
+   }
+  }
+ ]
+}
