@@ -1261,6 +1261,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-suggestions-à-léquipe-de-lapi-panoramax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Suggestions à l'équipe de l'API Panoramax
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Suggestions à l&#39;équipe de l&#39;API Panoramax">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#décrire-la-prise-de-vue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Décrire la prise de vue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chercher-et-lire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chercher et lire
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#écrire-et-protéger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Écrire et protéger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#priorité-proposée" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Priorité proposée
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1542,6 +1603,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-suggestions-à-léquipe-de-lapi-panoramax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Suggestions à l'équipe de l'API Panoramax
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Suggestions à l&#39;équipe de l&#39;API Panoramax">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#décrire-la-prise-de-vue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Décrire la prise de vue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chercher-et-lire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chercher et lire
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#écrire-et-protéger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Écrire et protéger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#priorité-proposée" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Priorité proposée
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1571,7 +1693,8 @@
 <p>Cette page est commune à <a href="https://ignf-xavier.github.io/StreetCam2Panoramax/">StreetCam2Panoramax</a>, qui publie les
 photos, et à <a href="https://ignf-xavier.github.io/Panoramax2Vector/">Panoramax2Vector</a>, qui en tire des données vecteur.
 Elle dit ce que l'API de Panoramax permet, ce qu'elle ne permet pas, fait le point sur les enrichissements qui
-ne demandent aucun écran nouveau, et donne le modèle de tags complet.</p>
+ne demandent aucun écran nouveau, donne le modèle de tags complet et suggère, au chapitre 5, des évolutions à l'équipe de
+l'API Panoramax.</p>
 <p>Relevé du 31 décembre 2026 sur <a href="https://panoramax.ign.fr/api/docs/swagger">panoramax.ign.fr</a>, API 2.17.1 : la
 spécification OpenAPI, la <a href="https://docs.panoramax.fr/">documentation</a>, le
 <a href="https://gitlab.com/panoramax/server/geo-picture-tag-reader">lecteur de métadonnées du serveur</a> et la lecture des
@@ -1986,6 +2109,152 @@ P2V Panoramax2Vector. « Fait » veut dire développé : la version diffusée de
 </tr>
 </tbody>
 </table>
+<h2 id="5-suggestions-à-léquipe-de-lapi-panoramax">5. Suggestions à l'équipe de l'API Panoramax<a class="headerlink" href="#5-suggestions-à-léquipe-de-lapi-panoramax" title="Permanent link">&para;</a></h2>
+<p>Ces évolutions portent sur l'API et les données, sans interface. Elles visent la restitution photogrammétrique :
+garder ce que les caméras et les campagnes savent, et le rendre lisible par tous les outils, pas seulement par
+les deux extensions. Elles s'appuient sur le relevé ci-dessus et sur
+<a href="https://github.com/stac-extensions/perspective-imagery">l'extension STAC perspective-imagery</a>, que les photos
+de Panoramax déclarent déjà.</p>
+<h3 id="décrire-la-prise-de-vue">Décrire la prise de vue<a class="headerlink" href="#décrire-la-prise-de-vue" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Suggestion</th>
+<th>Aujourd'hui</th>
+<th>Gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td><strong>Publier la calibration de l'objectif</strong> dans <code>pers:interior_orientation</code> : <code>principal_point_offset</code>, <code>radial_distortion</code>, <code>affine_distortion</code>, <code>pixel_spacing</code>, <code>calibration_date</code>, <code>camera_id</code>, et les accepter à l'envoi</td>
+<td>le standard prévoit ces champs ; l'API publie la marque, le modèle, la focale, le champ de vue et les dimensions</td>
+<td>tout outil peut redresser une visée sans convention particulière</td>
+</tr>
+<tr>
+<td>A2</td>
+<td><strong>Reconnaître les modèles que le standard ne décrit pas</strong> : grand angle (<code>fisheye_opencv</code>) et images étirées, sur la base de <code>camera:distortion</code> et <code>camera:warp</code></td>
+<td>tags libres, connus des seuls outils qui les attendent</td>
+<td>les caméras d'action, très déformantes, deviennent exploitables</td>
+</tr>
+<tr>
+<td>A3</td>
+<td><strong>Compléter l'orientation</strong> : proposer <code>pers:yaw</code>, <code>pers:pitch</code> et <code>pers:roll</code> à l'extension, ou publier aussi <code>pers:omega</code>, <code>pers:phi</code>, <code>pers:kappa</code></td>
+<td>Panoramax publie <code>pers:pitch</code> et <code>pers:roll</code>, absents de la version 1.0.0 de l'extension déclarée</td>
+<td>des angles conformes au standard, lisibles par les logiciels de photogrammétrie</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><strong>Publier l'altitude</strong> (<code>pers:perspective_center</code> et <code>pers:vertical_crs</code>), sans l'arrondir</td>
+<td>l'altitude reste dans les EXIF ; le lecteur du serveur l'arrondit au mètre ; la géométrie est en deux dimensions</td>
+<td>restitution en trois dimensions</td>
+</tr>
+<tr>
+<td>A5</td>
+<td><strong>Ajouter la hauteur de la caméra au-dessus du sol</strong></td>
+<td>aucune métadonnée ; tag <code>camera:height</code></td>
+<td>position d'un point au sol depuis une seule photo</td>
+</tr>
+<tr>
+<td>A6</td>
+<td><strong>Publier une précision par grandeur</strong> : verticale et orientation, en plus de l'horizontale</td>
+<td>une seule précision horizontale</td>
+<td>une incertitude calculable pour chaque objet relevé</td>
+</tr>
+</tbody>
+</table>
+<h3 id="chercher-et-lire">Chercher et lire<a class="headerlink" href="#chercher-et-lire" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Suggestion</th>
+<th>Aujourd'hui</th>
+<th>Gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td><strong>Croiser plusieurs tags et comparer des nombres</strong> dans <code>filter</code></td>
+<td>la spécification annonce un seul tag à la fois, en égalité ou <code>IN</code></td>
+<td>trouver les photos calibrées et assez précises en une requête</td>
+</tr>
+<tr>
+<td>B2</td>
+<td><strong>Porter ce qui est commun au niveau de la séquence</strong>, comme le standard le conseille</td>
+<td>le modèle d'objectif est répété sur chaque photo</td>
+<td>réponses plus légères, une seule valeur à corriger</td>
+</tr>
+</tbody>
+</table>
+<h3 id="écrire-et-protéger">Écrire et protéger<a class="headerlink" href="#écrire-et-protéger" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Suggestion</th>
+<th>Aujourd'hui</th>
+<th>Gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td><strong>Modifier les tags de plusieurs photos en une requête</strong>, avec un résultat par photo</td>
+<td>un <code>PATCH</code> par photo : 353 requêtes pour une campagne</td>
+<td>corrections plus rapides, sans campagne à moitié modifiée</td>
+</tr>
+<tr>
+<td>C2</td>
+<td><strong>Laisser l'auteur réserver certains tags</strong>, et publier qui a ajouté ou supprimé quoi</td>
+<td>tout compte peut supprimer un tag ; la spécification n'expose pas d'historique</td>
+<td>une calibration sur laquelle on peut compter</td>
+</tr>
+<tr>
+<td>C3</td>
+<td><strong>Accepter des annotations ponctuelles</strong>, en coordonnées décimales</td>
+<td>cadre ou polygone, en pixels entiers</td>
+<td>pointer une marque au sol ou un point d'appui sans l'entourer</td>
+</tr>
+<tr>
+<td>C4</td>
+<td><strong>Relier les annotations d'un même objet d'une photo à l'autre</strong></td>
+<td>chaque annotation est isolée</td>
+<td>points homologues partagés, base d'un ajustement photogrammétrique</td>
+</tr>
+</tbody>
+</table>
+<h3 id="priorité-proposée">Priorité proposée<a class="headerlink" href="#priorité-proposée" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Ordre</th>
+<th>Suggestions</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A1, A4, A6</td>
+<td>champs standards ou données déjà présentes dans les fichiers</td>
+</tr>
+<tr>
+<td>2</td>
+<td>C2, C1</td>
+<td>fiabilité et coût de la publication des calibrations</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A2, A3, A5, B1, B2, C3, C4</td>
+<td>demandent une convention avec la communauté ou avec le standard</td>
+</tr>
+</tbody>
+</table>
+<p>La <a href="https://docs.panoramax.fr/tags/syntax/">documentation des tags</a> recommande de discuter avec la communauté
+tout nouveau tag : le modèle du chapitre 4 peut servir de base à cet échange.</p>
 
 
 
