@@ -16,6 +16,7 @@ ce script, on le relance, puis on passe les tests des deux côtés.
 | `optique/valides`, `optique/invalides` | caméras et étirements, avec le verdict dans `optique/verdicts.json` |
 | `optique/directions.json` | pixel et direction attendue, à 0,05° près |
 | `hauteur/cas.json` | visées et hauteur de caméra attendue, au millimètre |
+| `recalage/precision.json` | précision des positions après un recalage (`fixed_accuracy`) |
 | `recalage/cas.json` | repères et instants, décalage attendu, priorités, au centimètre |
 | `route/cas.json` | photos d'un parcours (`[lon, lat, secondes]`), portions, jalons à 5 m près, état de chaque photo, jalons acceptés sans repère, repères à vérifier |
 | `sol/cas.json` | hauteur, site et terrain (pente, marche), distance attendue au millimètre près ou refus ; croisements de deux visées, à 5 cm près |

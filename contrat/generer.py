@@ -565,6 +565,26 @@ def fixes() -> None:
     })
 
 
+def fixed_accuracies() -> None:
+    """Accuracy written with the pictures a fix moves.
+
+    Stops 80 m and 100 s apart. With shifts 0, 2 and 0 to the east, each stop
+    predicted from the two others misses by 2 m.
+    """
+    def stops_(*east: float) -> list:
+        return [mark(0, 80 * i, shift, 0.0, 100 * i) for i, shift in enumerate(east)]
+
+    cases = [
+        {"nom": name, "reperes": stops_(*east), "attendu": expected_}
+        for name, east, expected_ in (
+            ("deux arrêts : l'écart ne se mesure pas", (1.0, 1.0), None),
+            ("trois arrêts d'accord : jamais mieux que 0,5 m", (1.0, 1.0, 1.0), {"h_m": 0.5, "residu_m": 0.0}),
+            ("trois arrêts en désaccord : l'écart médian", (0.0, 2.0, 0.0), {"h_m": 2.0, "residu_m": 2.0}),
+        )
+    ]
+    write("recalage/precision.json", {"tolerance_m": 0.01, "cas": cases})
+
+
 # -- route ------------------------------------------------------------------
 
 
@@ -764,6 +784,7 @@ if __name__ == "__main__":
     optics()
     heights()
     fixes()
+    fixed_accuracies()
     routes()
     ground()
     screens()

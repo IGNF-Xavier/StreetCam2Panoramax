@@ -87,10 +87,10 @@ vaut 1. Une autre version est ignorée, avec un message. Une clé peut être pr�
 | `position:landmark` | toute photo qui porte `position:shift`, un tag par repère dont vient son décalage | `id`, `photo` (nom du fichier d'origine), `heure`, `calcule` [lon, lat], `vrai` [lon, lat], `ref`, `jeu`, et `pixel` [x, y], `picture` (facultatifs) |
 | `position:skipped` | la photo d'un jalon accepté sans repère | `photo` (nom du fichier d'origine), `heure`, et `picture` (facultatif) |
 | `position:accuracy` | chaque photo | `h_m` (précision horizontale en mètres, de 0,01 à 100), `origine` (`gps` ou `recalage`) ; facultatifs : `dop` (0 à 100), `fixe` (0, 2 ou 3), `residu_m` (écart restant après recalage, 0 à 30 m) |
-| `camera:video` | chaque photo | `largeur`, `hauteur` (pixels de la vidéo, entiers de 16 à 16384), `ips` (images par seconde, de 1 à 1000) ; facultatifs : `champ` (réglage de la caméra), `stabilisation` (texte, `non` si coupée, vide si inconnue), `lecture_ms` (temps de lecture du capteur, 0 à 200 ms) |
+| `camera:video` | chaque photo | `largeur`, `hauteur` (pixels de la vidéo, entiers de 16 à 16384), `ips` (images par seconde, de 1 à 1000) ; facultatifs : `champ` (réglage de la caméra), `stabilisation` (texte : `non` si l'image n'est pas stabilisée, vide si on ne sait pas, toute autre valeur dit qu'elle l'est), `lecture_ms` (temps de lecture du capteur, 0 à 200 ms) |
 | `capture:frame` | chaque photo | `video` (nom du fichier), `t` (secondes depuis le début de la vidéo, de 0 à 86400) |
 | `camera:heading` | chaque photo dont le cap a été établi autrement que par la direction du déplacement | `source` (texte obligatoire : ce qui l'a établi, par exemple `cori` ou `repere`) |
-| `camera:motion` | chaque photo dont la vidéo a les flux gyroscope et temps de pose | `rotation_dps` (vitesse de rotation moyenne pendant la pose, de 0 à 2000 °/s), `flou_px` (déplacement dû à cette rotation, de 0 à 1000 pixels de la photo publiée) |
+| `camera:motion` | chaque photo dont la vidéo a les flux gyroscope et temps de pose, pour une caméra dont les axes sont vérifiés (HERO11 Black) et un modèle d'objectif connu | `rotation_dps` (vitesse de rotation moyenne pendant la pose, de 0 à 2000 °/s), `flou_px` (déplacement dû à cette rotation, de 0 à 1000 pixels de la photo publiée) |
 
 ```json
 camera:attitude    {"v":1,"tangage":6.2,"roulis":-0.8,"source":"gopro","incertitude":0.5}
@@ -123,6 +123,20 @@ proche dans la même portion.
 
 `flou_px` est une estimation : seule la rotation est comptée, pas l'avancée du véhicule.
 
+**Stabilisation d'une HERO11 Black.** `non` quand la stabilisation électronique est coupée (`EISE=N`), sinon la
+valeur de `HSGT`, sinon `oui` (`HSGT=OFF` avec `EISE=Y` : l'image est corrigée, le tag dit `oui`).
+
+### Précision après un recalage
+
+Qui écrit le recalage d'une campagne met à jour `position:accuracy` des photos qu'il décale :
+
+| Arrêts de repère (`shift_math.stops`) | `position:accuracy` |
+|---|---|
+| 3 ou plus | `origine` `recalage` ; `residu_m` : la médiane des écarts de `shift_math.check` ; `h_m` : la plus grande de `residu_m` et 0,5 |
+| moins de 3, ou aucun écart mesurable | l'écart ne se mesure pas : la précision du GPS est gardée (`origine` `gps`) |
+
+`shift_math.fixed_accuracy` fait ce calcul (cas de référence `recalage/precision.json`).
+
 ### Cap
 
 Le cap d'une visée est celui de la photo publiée (`GPSImgDirection`). Quand StreetCam2Panoramax saura établir
@@ -139,6 +153,8 @@ Une annotation qui porte `photogrammetry:role` encadre une mesure : ce n'est jam
 |---|---|---|
 | Repère de recalage | carré centré sur le pixel pointé, de côté 1 % de la largeur et 8 px au moins, tenu dans l'image | `photogrammetry:role=landmark`, `photogrammetry:landmark=r1` (l'`id` de `position:landmark`) |
 | Mesure de hauteur | cadre autour de la bande ou de l'objet mesuré | `photogrammetry:role=height_reference` |
+
+La forme s'envoie au choix comme cadre `[x1,y1,x2,y2]` ou comme contour fermé : l'API accepte les deux.
 
 Elle est posée à l'envoi, sur la photo pointée ou mesurée. Un rôle inconnu écarte aussi l'annotation des objets.
 
@@ -187,11 +203,12 @@ Champs EXIF et XMP lus pour l'inclinaison, chaque angle séparément : `Xmp.Came
 |---|---|
 | Sur quelles photos | les seules photos du compte connecté |
 | Quand | à la demande, jamais automatiquement. Avant l'envoi sont montrés ce qui sera ajouté, remplacé et supprimé, et le nombre de photos concernées |
-| Quoi | `camera:height` ; `camera:distortion` ou `camera:warp` (publier l'un supprime l'autre) ; pour une inclinaison mesurée, `camera:attitude` et le tangage et le roulis de la photo (`pitch`, `roll`) ; `position:shift`, `position:landmark`, `position:skipped` |
+| Quoi | `camera:height` ; `camera:distortion` ou `camera:warp` (publier l'un supprime l'autre) ; pour une inclinaison mesurée, `camera:attitude` et le tangage et le roulis de la photo (`pitch`, `roll`) ; `position:shift`, `position:landmark`, `position:skipped`, et avec eux `position:accuracy` |
 | Jamais | la latitude, la longitude, le cap, l'heure, les fichiers des photos |
 | Remplacer | suppression puis ajout (`PATCH`, `semantics`, actions `delete` et `add`) dans la même requête. L'instance supprime d'abord et refuse d'ajouter une valeur déjà là : seul l'écart est envoyé |
 | Portée | une clé publiée est remplacée quel que soit son préfixe d'origine (`origine\|clé`) ; les autres clés ne sont pas touchées |
 | Recalage | les repères publiés remplacent tous ceux de la photo ; une photo que plus aucun repère n'atteint perd `position:shift` |
+| Précision | publier un recalage met aussi à jour `position:accuracy` (§ 3). Quand l'écart ne se mesure pas, une précision d'`origine` `recalage` est supprimée : celle de l'instance (`quality:horizontal_accuracy`) reprend |
 | Après l'envoi | les photos sont relues. Celles où la correction manque sont nommées ; relancer n'envoie que ce qui manque |
 
 ## 5. Recalage : portions, jalons, repères

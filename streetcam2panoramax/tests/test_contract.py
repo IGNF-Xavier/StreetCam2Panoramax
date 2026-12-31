@@ -78,6 +78,15 @@ class ContractTest(unittest.TestCase):
                 index, found = calibration_tags.pointed_picture(case["picture"], case["heure_s"], pictures)
                 self.assertEqual({"rang": index, "trouvee": found}, case["attendu"])
 
+    def test_accuracy_after_a_fix(self):
+        reference = content("recalage/precision.json")
+        for case in reference["cas"]:
+            with self.subTest(case["nom"]):
+                marks = [shift_math.Landmark(m["lon"], m["lat"], m["e"], m["n"], "", m["t"]) for m in case["reperes"]]
+                expected = case["attendu"]
+                self.same(shift_math.fixed_accuracy(marks), expected and (expected["h_m"], expected["residu_m"]),
+                          reference["tolerance_m"])
+
     def test_accepted_milestones(self):
         for case in content("route/cas.json")["jalons_passes"]:
             with self.subTest(case["nom"]):

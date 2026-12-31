@@ -24,6 +24,7 @@ import json
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from statistics import median
 
 #: how far from a landmark its shift still holds, in meters
 REACH_M = 200.0
@@ -156,6 +157,10 @@ class Landmark:
     active: bool = True
     #: (x, y) of the mark in the picture, fractions from its top left corner
     pixel: tuple | None = field(default=None, compare=False)
+
+
+#: best accuracy claimed for a position after a fix, in meters
+MIN_FIXED_ACCURACY_M = 0.5
 
 
 def parse_time(text) -> float | None:
@@ -354,6 +359,19 @@ def check(landmarks: list) -> tuple[list, int]:
         east, north = _mean(group)
         found.append((math.hypot(predicted[0] - east, predicted[1] - north), group[0]))
     return found, alone
+
+
+def fixed_accuracy(landmarks: list) -> tuple[float, float] | None:
+    """(``h_m``, ``residu_m``) of the positions a fix gives, in meters.
+
+    The gap is the median of those :func:`check` measures. None when it cannot
+    be measured: the accuracy of the GPS then stands.
+    """
+    gaps = [gap for gap, _stop in check(landmarks)[0]]
+    if not gaps:
+        return None
+    residual = median(gaps)
+    return max(residual, MIN_FIXED_ACCURACY_M), residual
 
 
 def summary(landmarks: list) -> tuple[float, float, float]:

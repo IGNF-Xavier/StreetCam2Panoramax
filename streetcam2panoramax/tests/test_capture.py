@@ -123,7 +123,7 @@ class CaptureTest(unittest.TestCase):
         original = calibration.shift_math.check
         self.addCleanup(setattr, calibration.shift_math, "check", original)
         calibration.shift_math.check = lambda marks: ([(0.2, None), (1.4, None), (2.0, None)], 0)
-        self.assertEqual(calibration.fixed_accuracy(self.folder), {"h_m": 1.4, "residu_m": 1.4, "arrets": 3})
+        self.assertEqual(calibration.fixed_accuracy(self.folder), {"h_m": 1.4, "residu_m": 1.4})
         calibration.shift_math.check = lambda marks: ([(0.1, None)] * 3, 0)
         self.assertEqual(calibration.fixed_accuracy(self.folder)["h_m"], 0.5)
 

@@ -10,7 +10,6 @@ import json
 import math
 import os
 import secrets
-import statistics
 from datetime import timedelta
 from typing import Dict, List, Optional, Sequence
 
@@ -23,8 +22,7 @@ SHIFT = calibration_tags.SHIFT
 LANDMARK = calibration_tags.LANDMARK
 SKIPPED = calibration_tags.SKIPPED
 KEYS = (HEIGHT, SHIFT, LANDMARK)
-#: l'ecart entre reperes dit leur accord, pas l'erreur du fond sur lequel ils sont pointes
-MIN_FIXED_ACCURACY_M = 0.5
+
 HEIGHT_RANGE = calibration_tags.HEIGHT_RANGE_M  # metres, du centre optique au sol
 BANDE, OBJET = "bande_pietonne", "objet_connu"
 MILESTONE_M = route.MILESTONE_M
@@ -132,17 +130,14 @@ def taped(files: List[str]) -> bool:
 
 
 def fixed_accuracy(folder: str) -> Optional[dict]:
-    """Precision des positions recalees, d'apres l'ecart entre reperes : {"h_m", "residu_m", "arrets"}.
+    """{"h_m", "residu_m"} des positions recalees (regle commune, `shift_math.fixed_accuracy`), ou None.
 
-    Chaque arret de repere est predit par les autres ; il en faut trois pour mesurer cet ecart (sinon None).
+    L'ecart entre reperes dit leur accord, pas l'erreur du fond sur lequel ils sont pointes.
     """
-    found, _alone = shift_math.check(_marks(landmarks(folder)))
-    if not found:
+    found = shift_math.fixed_accuracy(_marks(landmarks(folder)))
+    if not found or found[1] > calibration_tags.MAX_SHIFT_M:
         return None
-    gap = statistics.median(g for g, _mark in found)
-    if gap > calibration_tags.MAX_SHIFT_M:
-        return None
-    return {"h_m": round(max(gap, MIN_FIXED_ACCURACY_M), 2), "residu_m": round(gap, 2), "arrets": len(found)}
+    return {"h_m": round(found[0], 2), "residu_m": round(found[1], 2)}
 
 
 def accuracy_note(folder: str) -> str:
