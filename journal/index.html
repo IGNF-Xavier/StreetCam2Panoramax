@@ -1071,6 +1071,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-panoramax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Panoramax et restitution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1225,6 +1253,17 @@
       Table des matières
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#140---2026-12-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4.0 - 2026-12-31
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#130---2026-12-31" class="md-nav__link">
@@ -1522,6 +1561,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#140---2026-12-31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4.0 - 2026-12-31
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#130---2026-12-31" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1800,6 +1850,29 @@
 
 
 <h1 id="journal-des-modifications">Journal des modifications<a class="headerlink" href="#journal-des-modifications" title="Permanent link">&para;</a></h1>
+<h2 id="140---2026-12-31">1.4.0 - 2026-12-31<a class="headerlink" href="#140---2026-12-31" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Chaque photo issue d'une vidéo emporte les réglages de la vidéo (<code>camera:video</code>), son instant (<code>capture:frame</code>), la
+  précision de sa position (<code>position:accuracy</code>) et la rotation de la caméra pendant la pose (<code>camera:motion</code>, HERO11
+  Black)</li>
+<li>Après recalage, la précision annoncée est l'écart mesuré entre repères (0,5 m au moins), dit sur les onglets
+  Recalage et Publier et dans le journal d'envoi ; avec moins de trois arrêts de repère, celle du GPS est gardée</li>
+<li>L'identifiant de chaque photo est choisi à l'envoi : les repères et les jalons passés désignent leur photo</li>
+<li>Les repères et les mesures de hauteur sont encadrés sur les photos (annotations, jamais comptées comme objets)</li>
+<li>Les jalons acceptés sans repère partent avec les photos (<code>position:skipped</code>), et les repères avec leur pixel</li>
+<li>Modifier une campagne accepte les tags corrigés depuis Panoramax2Vector</li>
+<li>Le point visé pour un repère suit le terrain (raster choisi dans l'algorithme, sinon altimétrie de l'IGN) au lieu
+  d'un sol plat ; visée refusée à moins de 2° sous l'horizon</li>
+<li>Une même marque visée depuis deux photos se place au croisement, sans terrain ni hauteur</li>
+<li>Pendant la visée la carte se cadre à 12 m, le pointage s'accroche aux sommets d'une référence vecteur (PCRS), les
+  repères douteux sont signalés « à vérifier » ; la hauteur d'après un objet tient compte du dénivelé</li>
+<li>Nouvel algorithme « Situer un point du sol visé dans une photo »</li>
+<li>Les images extraites d'une vidéo GoPro portent la précision GPS du moment (<code>GPSDOP</code>, absente sans fixe), le temps de
+  pose et la sensibilité (<code>ExposureTime</code>, <code>ISOSpeedRatings</code>)</li>
+<li>Le numéro de série du boîtier n'est jamais écrit ; le géotaguage et l'envoi le retirent des photos qui le portaient
+  (EXIF, bloc GoPro, XMP), sans toucher aux originaux</li>
+<li>Documentation : page « API Panoramax et restitution photogrammétrique »</li>
+</ul>
 <h2 id="130---2026-12-31">1.3.0 - 2026-12-31<a class="headerlink" href="#130---2026-12-31" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Présentation aux couleurs de Panoramax : en-tête, onglets, titres et boutons à icônes, bleu pour avancer, contour

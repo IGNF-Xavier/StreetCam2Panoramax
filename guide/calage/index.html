@@ -1164,6 +1164,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api-panoramax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Panoramax et restitution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1437,14 +1465,23 @@ rond) et l'écart entre les deux. Un anneau violet entoure le choix. Glisser la 
 <ol>
 <li>Cliquez un jalon, ou <strong>Prochain à faire</strong> : la photo et la carte s'y placent.</li>
 <li>Cliquez dans la photo un élément au sol bien net (angle de marquage, tampon, pied de poteau).</li>
-<li>Une croix jaune montre sur la carte où la photo le place : cliquez sa vraie position.</li>
+<li>La carte se cadre autour d'une croix jaune, là où la photo le place : cliquez sa vraie position. Près d'un sommet
+   d'une couche vecteur de référence (PCRS) choisie dans la liste, le point s'y accroche.</li>
 </ol>
+<p>La croix jaune tient compte du terrain : l'altimétrie de l'IGN est interrogée le long de la visée (LiDAR HD, sinon
+RGE ALTI). Un autre raster d'altitudes peut être donné à l'algorithme <em>Situer un point du sol visé dans une photo</em>. La
+visée doit être à au moins 2° sous l'horizon et toucher le sol à moins de 40 m.</p>
+<p>Quand elle est refusée ou que l'altitude manque, visez <strong>la même marque depuis une autre photo</strong> : les deux visées sont
+croisées, sans terrain ni hauteur. Elles doivent partir de points éloignés d'au moins 0,75 m et faire entre elles un
+angle d'au moins 12°. Le repère est rattaché à la première photo.</p>
 <p>Si rien n'est reconnaissable à un jalon, <strong>Passer ce jalon</strong> l'accepte sans repère ; <strong>Reprendre ce jalon</strong> annule.
 Ses photos gardent le décalage des repères voisins quand ils sont assez proches, sinon elles restent non recalées.
 <strong>Retirer le repère</strong> supprime celui du jalon choisi.</p>
 <p>Posez un repère tous les 150 à 200 m. Chaque photo reçoit le décalage interpolé entre les repères qui l'entourent. Un
 repère vaut au plus 200 m et 10 minutes autour de lui ; au-delà, la photo reste non recalée. Un écart de plus de 30 m
-est refusé.</p>
+est refusé. Un repère qui contredit ses voisins est signalé <strong>à vérifier</strong> : retirez-le et repointez-le s'il est faux.</p>
+<p>Avec des repères à trois endroits ou plus, l'écart entre eux se mesure : il devient la précision annoncée avec les
+photos recalées (0,5 m au mieux). Sinon c'est celle du GPS qui part. Les onglets Recalage et Publier disent laquelle.</p>
 <h2 id="4-publier">4 Publier<a class="headerlink" href="#4-publier" title="Permanent link">&para;</a></h2>
 <p><img alt="Onglet Publier : ce qui partira avec les photos" src="../../images/calage-publier.png" /></p>
 <p>La liste de ce qui partira avec les photos, et le parcours coloré sur la carte : vert entre deux repères, orange

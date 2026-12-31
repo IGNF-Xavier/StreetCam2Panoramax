@@ -1164,6 +1164,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api-panoramax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Panoramax et restitution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1463,6 +1491,36 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 <td>après un <a href="../calage/">recalage</a></td>
 </tr>
 <tr>
+<td><code>position:skipped</code></td>
+<td>jalon accepté sans repère, JSON</td>
+<td>la photo du jalon, ou la plus proche envoyée</td>
+<td>si vous avez « passé » un jalon</td>
+</tr>
+<tr>
+<td><code>position:accuracy</code></td>
+<td>précision de la position en mètres : celle du GPS, ou l'écart mesuré entre repères, JSON</td>
+<td>chaque photo</td>
+<td>photos tirées d'une vidéo, ou recalées</td>
+</tr>
+<tr>
+<td><code>camera:video</code></td>
+<td>réglages de la vidéo : définition, images par seconde, champ, stabilisation, JSON</td>
+<td>chaque photo</td>
+<td>photos tirées d'une vidéo</td>
+</tr>
+<tr>
+<td><code>capture:frame</code></td>
+<td>vidéo et instant dont la photo est tirée, JSON</td>
+<td>chaque photo</td>
+<td>photos tirées d'une vidéo</td>
+</tr>
+<tr>
+<td><code>camera:motion</code></td>
+<td>rotation de la caméra et flou estimé pendant la pose, JSON</td>
+<td>chaque photo</td>
+<td>vidéo d'une HERO11 Black, objectif reconnu</td>
+</tr>
+<tr>
 <td><code>osm\|clé</code></td>
 <td>valeur OpenStreetMap, par exemple <code>osm\|amenity=bench</code></td>
 <td>une photo ou un cadre dans la photo</td>
@@ -1476,7 +1534,7 @@ StreetCam2Panoramax peut écrire. Ils sont visibles de ceux qui peuvent voir les
 </tr>
 </tbody>
 </table>
-<p><code>weather=snow</code>, <code>temperature</code>, <code>precipitation</code>, <code>camera:distortion</code>, <code>camera:warp</code>, <code>camera:attitude</code>, <code>camera:height</code>, <code>position:shift</code> et <code>position:landmark</code> ne figurent pas parmi les valeurs habituelles
+<p><code>weather=snow</code>, <code>temperature</code>, <code>precipitation</code>, <code>camera:distortion</code>, <code>camera:warp</code>, <code>camera:attitude</code>, <code>camera:height</code>, <code>position:shift</code>, <code>position:landmark</code>, <code>position:skipped</code>, <code>position:accuracy</code>, <code>camera:video</code>, <code>capture:frame</code> et <code>camera:motion</code> ne figurent pas parmi les valeurs habituelles
 de Panoramax : ils sont propres à cet outil.</p>
 <h2 id="ce-que-vous-saisissez-lemporte">Ce que vous saisissez l'emporte<a class="headerlink" href="#ce-que-vous-saisissez-lemporte" title="Permanent link">&para;</a></h2>
 <p>Un tag que vous saisissez remplace celui que l'outil aurait ajouté avec la même clé.</p>
